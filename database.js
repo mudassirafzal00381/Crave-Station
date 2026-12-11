@@ -261,16 +261,6 @@ function createSchema() {
       meta        TEXT DEFAULT '{}'
     );
 
-    -- Roti Counter module was removed (not relevant to this restaurant). Table is
-    -- kept, unused, only so any historical records already in it aren't lost.
-    CREATE TABLE IF NOT EXISTS roti_orders (
-      id      INTEGER PRIMARY KEY,
-      qty     INTEGER DEFAULT 0,
-      total   REAL DEFAULT 0,
-      time    TEXT,
-      printed INTEGER DEFAULT 0
-    );
-
     CREATE TABLE IF NOT EXISTS settings (
       key   TEXT PRIMARY KEY,
       value TEXT
@@ -680,38 +670,17 @@ function saveAllData(data) {
 }
 
 
-// ── empty-database check (used to guard the one-time localStorage migration) ──
+// ── empty-database check (reported by /api/status) ──
 function isDbEmpty() {
   const tables = [
     'menu_items', 'menu_categories', 'tables', 'orders', 'unpaid_bills',
     'inventory', 'employees', 'petty_cash', 'sales_ledger', 'expense_ledger',
-    'roti_orders', 'settings', 'deals', 'cancelled_orders', 'daily_closeouts',
+    'settings', 'deals', 'cancelled_orders', 'daily_closeouts',
   ];
   for (const t of tables) {
     const { count } = db.prepare(`SELECT COUNT(*) AS count FROM ${t}`).get();
     if (count > 0) return false;
   }
-  return true;
-}
-
-// ── one-time migration of legacy localStorage data into SQLite ──
-function migrateFromLocalStorage(legacy) {
-  const tx = db.transaction((legacy) => {
-    if (legacy.inventory) saveInventory(legacy.inventory);
-    if (legacy.employees) saveEmployees(legacy.employees);
-    if (legacy.pettyCash) savePettyCash(legacy.pettyCash);
-    if (legacy.salesLedger) saveSalesLedger(legacy.salesLedger);
-    if (legacy.expenseLedger) saveExpenseLedger(legacy.expenseLedger);
-    if (legacy.menuItems) saveMenuItems(legacy.menuItems);
-    if (legacy.menuCategories) saveMenuCategories(legacy.menuCategories);
-    if (legacy.tables) saveTables(legacy.tables);
-    if (legacy.orders) saveOrders(legacy.orders);
-    if (legacy.unpaidBills) saveUnpaidBills(legacy.unpaidBills);
-    if (legacy.settings) saveSettings(legacy.settings);
-    if (legacy.cancelledOrders) saveCancelledOrders(legacy.cancelledOrders);
-    if (legacy.dailyCloseouts) saveDailyCloseouts(legacy.dailyCloseouts);
-  });
-  tx(legacy);
   return true;
 }
 
@@ -732,7 +701,7 @@ function clearAllData() {
   const tables = [
     'menu_items', 'menu_categories', 'tables', 'orders', 'unpaid_bills',
     'inventory', 'employees', 'petty_cash', 'sales_ledger', 'expense_ledger',
-    'roti_orders', 'settings', 'deals', 'cancelled_orders', 'daily_closeouts',
+    'settings', 'deals', 'cancelled_orders', 'daily_closeouts',
   ];
   const tx = db.transaction(() => {
     for (const t of tables) {
@@ -808,7 +777,6 @@ module.exports = {
   getAllData, saveAllData,
   isDbEmpty,
   clearAllData,
-  migrateFromLocalStorage,
 };
 
 

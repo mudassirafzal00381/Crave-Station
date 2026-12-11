@@ -730,11 +730,6 @@ tr:hover td{background:rgba(201,168,76,.04)}
 
 <script>
 
-// ── PURGE OBSOLETE LEGACY KEYS ONLY ──
-(function(){
-  const legacyKeys = ['hfc_supabase_url','hfc_supabase_key','hfc_menu_items','db_menu_items','desi-bites'];
-  legacyKeys.forEach(k => localStorage.removeItem(k));
-})();
 
 
 // ── API CONFIG ──
@@ -812,10 +807,10 @@ function updateServerStatus(connected) {
 let currentRole = 'Admin';
 let currentUser = 'Admin';
 
-// ── ADMIN CRDogarTIALS ──
+// ── ADMIN CREDENTIALS ──
 const ADMIN_CREDENTIALS = { username: 'admin', password: '1234' };
 
-const ROLE_CRDogarTIALS = {};
+const ROLE_CREDENTIALS = {};
 const SALES_RESTRICTED_ROLES = [];
 
 const ROLES = {
@@ -2571,8 +2566,8 @@ function printKitchenCancellationTicket(order, cancelledItems, isFullCancellatio
   <div class="center" style="font-size:10px;margin-top:4px">— End of Cancellation Ticket —</div>
   </body></html>`;
 
-  const printerDevice = localStorage.getItem('crave_kitchen_printer') || localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('kitchen');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     window.api.printReceipt(htmlContent, {
@@ -2873,8 +2868,8 @@ function printKitchenUpdateTicket(id){
   <div class="center" style="font-size:10px;margin-top:2px">— End of Ticket —</div>
   </body></html>`;
 
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('kitchen');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     window.api.printReceipt(htmlContent, {
@@ -3016,8 +3011,8 @@ function printKitchenTicket(id){
   <div class="center" style="font-size:10px;margin-top:4px">— End of Ticket —</div>
   </body></html>`;
 
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('kitchen');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     window.api.printReceipt(htmlContent, {
@@ -3643,8 +3638,8 @@ function printCustomerInvoice() {
     return;
   }
 
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('bill');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     toast('Printing Customer Invoice...', 'info');
@@ -3703,9 +3698,9 @@ async function openPrinterSettings() {
   `);
 
   const printers = await getAvailablePrinters();
-  const kitchenDevice = localStorage.getItem('crave_kitchen_printer') || localStorage.getItem('hfc_printer_device') || '';
-  const billDevice = localStorage.getItem('crave_bill_printer') || localStorage.getItem('hfc_printer_device') || '';
-  const currentSilent = localStorage.getItem('crave_silent_print') !== 'false';
+  const kitchenDevice = getPrinterDevice('kitchen');
+  const billDevice = getPrinterDevice('bill');
+  const currentSilent = isSilentPrintEnabled();
 
   const makeOptions = (selectedName) => {
     if (printers.length === 0) return '<option value="">-- System Default Printer --</option>';
@@ -3787,6 +3782,15 @@ async function testDualPrint(target) {
 
   toast(`Sending test print to ${target} printer...`, 'info');
   await sendPrintJob(testHtml, targetPrinter, silent);
+}
+
+// Printer routing chosen in "Dual Receipt Printer Settings".
+// kind: 'kitchen' (KOT / update / cancellation tickets) or 'bill' (bills, invoices, reports).
+function getPrinterDevice(kind) {
+  return localStorage.getItem(kind === 'kitchen' ? 'crave_kitchen_printer' : 'crave_bill_printer') || '';
+}
+function isSilentPrintEnabled() {
+  return localStorage.getItem('crave_silent_print') !== 'false';
 }
 
 async function sendPrintJob(htmlContent, deviceName, silent = true) {
@@ -3928,8 +3932,8 @@ function printBill(){
     toast('No bill to print','error'); return;
   }
 
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('bill');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     toast('Printing final receipt & settling...', 'info');
@@ -3953,7 +3957,7 @@ function printBill(){
 }
 
 async function fallbackPrintWindow(htmlContent, finalize = true) {
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
+  const printerDevice = getPrinterDevice('bill');
   try {
     const res = await fetch('/api/print', {
       method: 'POST',
@@ -4954,8 +4958,8 @@ function reprintCloseoutReceipt(closeoutId) {
   <div class="center" style="font-size:9px;margin-top:2px;font-weight:500">Crave Station POS System &bull; Day Closeout</div>
   </body></html>`;
 
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('bill');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     toast('Reprinting Owner End Day Sales Receipt...', 'info');
@@ -5187,8 +5191,8 @@ async function printEndDaySalesReport() {
 
   </body></html>`;
 
-  const printerDevice = localStorage.getItem('hfc_printer_device') || '';
-  const silentPrint = localStorage.getItem('hfc_silent_print') !== 'false';
+  const printerDevice = getPrinterDevice('bill');
+  const silentPrint = isSilentPrintEnabled();
 
   if (window.api && window.api.printReceipt) {
     toast('Printing Owner End Day Sales Receipt...', 'info');
@@ -6110,37 +6114,6 @@ async function apiCall(endpoint, method = 'GET', data = null) {
   }
 }
 
-async function migrateBrowserLocalStorageToApi() {
-  try {
-    const isDone = localStorage.getItem('crave_browser_api_migrated');
-    if (isDone) return;
-    const legacy = {
-      inventory: JSON.parse(localStorage.getItem('crave_web_inventory') || 'null'),
-      employees: JSON.parse(localStorage.getItem('crave_web_employees') || 'null'),
-      pettyCash: JSON.parse(localStorage.getItem('crave_web_petty_cash') || 'null'),
-      salesLedger: JSON.parse(localStorage.getItem('crave_web_sales_ledger') || 'null'),
-      expenseLedger: JSON.parse(localStorage.getItem('crave_web_expense_ledger') || 'null'),
-      menuItems: JSON.parse(localStorage.getItem('crave_web_menu_items') || 'null'),
-      menuCategories: JSON.parse(localStorage.getItem('crave_web_menu_cats') || 'null'),
-      deals: JSON.parse(localStorage.getItem('crave_web_deals') || 'null'),
-      tables: JSON.parse(localStorage.getItem('crave_web_tables') || 'null'),
-      orders: JSON.parse(localStorage.getItem('crave_web_orders') || 'null'),
-      unpaidBills: JSON.parse(localStorage.getItem('crave_web_unpaid_bills') || 'null'),
-      cancelledOrders: JSON.parse(localStorage.getItem('crave_web_cancelled_orders') || 'null'),
-      dailyCloseouts: JSON.parse(localStorage.getItem('crave_web_daily_closeouts') || 'null'),
-      settings: { nextPettyId: parseInt(localStorage.getItem('crave_web_next_petty_id') || '1') }
-    };
-
-    const hasData = Object.values(legacy).some(v => v !== null && (!Array.isArray(v) || v.length > 0));
-    if (hasData) {
-      await apiCall('migrate-legacy', 'POST', legacy);
-    }
-    localStorage.setItem('crave_browser_api_migrated', 'true');
-  } catch (err) {
-    console.warn('Migration warning:', err);
-  }
-}
-
 let isDataLoaded = false;
 
 async function saveToLocal(force = false) {
@@ -6458,7 +6431,6 @@ async function loadFromLocal() {
     // 1. Electron SQLite (Desktop app mode)
     if (window.api && typeof window.api.getMenuItems === 'function') {
       try {
-        await migrateLocalStorageIfNeeded();
         const [inv, emp, pc, sl, el, mi, mc, dl, tb, ord, ub, settings, usr, co, dc] = await Promise.all([
           window.api.getInventory(),
           window.api.getEmployees(),
@@ -6510,7 +6482,6 @@ async function loadFromLocal() {
 
     // 2. Central Backend REST API (Web Browser Mode across Profile A & B)
     if (!loadedFromCentral) {
-      await migrateBrowserLocalStorageToApi();
       const res = await apiCall('data');
       if (res && res.success && res.data) {
         const d = res.data;
@@ -7077,19 +7048,6 @@ setInterval(() => {
     }).catch(err => console.warn('Periodic sync background error:', err));
   }
 }, 7000);
-
-// ── ONE-TIME MIGRATION: old localStorage data → SQLite ──
-// Runs once per install; marks itself done afterwards so it never re-runs
-// and never overwrites real database data with a stale old snapshot.
-const LEGACY_LOCALSTORAGE_KEYS = [
-  'db_inventory','db_employees','db_pettyCash','db_salesLedger','db_expenseLedger',
-  'db_menuItems','db_menuCats','db_tables','db_orders','db_unpaidBills','db_nextPettyId',
-];
-
-async function migrateLocalStorageIfNeeded(){
-  // Legacy migration is permanently completed.
-  return;
-}
 
 // Boot initialization: load users & show Sign-In screen
 document.addEventListener('DOMContentLoaded', async () => {

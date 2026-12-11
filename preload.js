@@ -51,7 +51,6 @@ contextBridge.exposeInMainWorld('api', {
 
   isDbEmpty: () => ipcRenderer.invoke('db:isEmpty'),
   clearAllData: () => ipcRenderer.invoke('db:clearAllData'),
-  migrateFromLocalStorage: (legacy) => ipcRenderer.invoke('db:migrateFromLocalStorage', legacy),
 
   backupDatabase: () => ipcRenderer.invoke('db:backup'),
   saveCSV: (options) => ipcRenderer.invoke('file:saveCSV', options),

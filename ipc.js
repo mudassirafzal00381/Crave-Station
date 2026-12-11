@@ -74,7 +74,6 @@ function registerIpcHandlers(db) {
 
     'db:isEmpty': () => db.isDbEmpty(),
     'db:clearAllData': () => db.clearAllData(),
-    'db:migrateFromLocalStorage': (e, legacy) => db.migrateFromLocalStorage(legacy),
 
     // ── DATABASE BACKUP ──
     'db:backup': async () => {
