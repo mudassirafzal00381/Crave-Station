@@ -10,3 +10,9 @@ renderer/logo_base64.txt
 .env.*
 !.env.example
 renderer/env-config.js
+
+# New app (Phase 4)
+app/dev-dist/
+app/test-results/
+app/playwright-report/
+app/blob-report/
