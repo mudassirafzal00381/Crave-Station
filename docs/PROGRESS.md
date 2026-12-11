@@ -26,7 +26,7 @@ owner confirms them.
 | Fresh-history repo, first commit "Initial import from Dogar Sajji RMS", branch `crave-station` | Done locally |
 | Remote repo attached and pushed | Waiting — target repo not found |
 | CLAUDE.md and this file | Done |
-| New empty Supabase project `crave-station` | Waiting — owner decision |
+| New empty Supabase project `crave-station` | Done — ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai), created at $0 (no cost confirmation requested by Supabase) |
 | Migrations | None applied (by design for Phase 0) |
 | Secret scan | Done — see Secret scan |
 | Read-only CSV backup of old Dogar Sajji DB | Optional, not requested |
@@ -37,7 +37,11 @@ owner confirms them.
 - Existing project (not created in this phase, not modified): ref
   `erldcdaxnhxasrudbiyi`, "Crave Station", ap-south-1. It holds the legacy schema
   (15 tables, open policies) from the earlier handover work.
-- New project `crave-station`: not created yet.
+- **New project `crave-station`: ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai),
+  created 2026-12-11 via the connector.** Checked right after creation: status
+  ACTIVE_HEALTHY, 0 tables in `public`, 0 migrations. This is the project for the
+  rewrite; Phase 1 migrations go here.
+- The org is now at the free-plan limit (2 active projects).
 
 ### Secret scan (2026-12-11)
 
