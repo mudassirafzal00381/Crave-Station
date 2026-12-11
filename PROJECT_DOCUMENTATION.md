@@ -76,7 +76,7 @@ The system uses a **mirrored relational + document-hybrid schema** across both *
 11. **`employees`**: `id` (PK), `name`, `cnic`, `phone`, `designation` (`Waiter` | `Chef` | `Cashier` | `Manager`), `salary`, `status` (`Present` | `Absent` | `Late`), `address`, `salary_payments` (JSON), `advances` (JSON), `attendance_log` (JSON).
 12. **`petty_cash`**: `id` (PK), `name`, `category` (`Tea` | `Cleaning` | `Transport` | `Misc`), `amount`, `date`, `notes`, `closed`, `closeout_id`.
 13. **`expense_ledger`**: `id` (PK), `date`, `category`, `amount`, `description`, `meta` (JSON).
-14. **`app_users`**: `username` (PK — `admin`, `order1`, `order2`), `password`, `role` (`Admin` | `Manager` | `Order Taker` | `Cashier`), `name`.
+14. **`app_users`**: legacy, empty since Phase 2 (no password column); accounts are in Supabase Auth + `profiles`.
 15. **`settings`**: `key` (PK — e.g., `nextPettyId`, `supabaseConfig`), `value` (JSON).
 
 ### Notable Database Engineering Highlights (Great for Interviews!)
@@ -93,12 +93,11 @@ The system uses a **mirrored relational + document-hybrid schema** across both *
 
 ## 5. Deep-Dive: Core Functional Modules & Workflows
 
-### Module 1: Role-Based Access Control (RBAC) & Authentication
-- **Key Functions**: `handleLoginForm()`, `performUserSessionLogin()`, `buildNav()`.
-- **Pre-configured Accounts**:
-  - `admin` (`Master Admin / Manager`) — Full access to all 7 tabs (`dashboard`, `menu`, `orders`, `kitchen`, `inventory`, `employees`, `finance`), password management, user creation, table configuration, and database backups.
-  - `order1` & `order2` (`Order Taker`) — Strictly sandboxed to the **Take Order (`ordersView = 'new'`)** screen. Cannot view financial reports, cannot settle bills, and cannot delete orders.
-- **Quick-Select Terminal Login**: Touch-friendly account cards on the login screen allow fast switching on POS touchscreens while requiring PIN verification (default `1234`, customizable with a live password strength meter in `evalPasswordStrength()`).
+### Module 1: Role-Based Access Control (RBAC) & Authentication (Phase 2)
+- **Accounts** live in Supabase Auth + `public.profiles` (roles `owner`, `manager`, `cashier`, `kitchen`). No account is pre-configured: the first-run setup creates the Owner.
+- **Owner** signs in with email + password. **Staff** sign in with username + PIN through the Edge Function `crave-auth` (bcrypt hash, 5 wrong PINs → 5-minute lockout, every attempt logged).
+- **Permissions** are enforced by the database (role-based RLS, migration 0003); `renderer/auth.js` mirrors them so a device only syncs what its user may touch.
+- **Key Functions**: `handleStaffLogin()`, `handleOwnerLogin()`, `enterAppForSession()`, `buildNav()`, `openManageUsers()`, idle auto-logout (`startIdleTimer()`).
 
 ### Module 2: Bilingual Menu, Variants & Deal Bundles
 - **Key Functions**: `renderMenu()`, `openAddItem()`, `resetToDogarSajjiMenu()`.

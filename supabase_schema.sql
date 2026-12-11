@@ -1,14 +1,20 @@
 -- ══════════════════════════════════════════════════════════════════════════════
 -- ⚡ CRAVE STATION RMS — DATABASE SCHEMA (safe to run more than once)
 -- ══════════════════════════════════════════════════════════════════════════════
--- Creates every table, policy, grant, realtime setting and sync trigger the app
--- needs, and the default 12 tables and 3 users. It NEVER drops or empties
--- anything: existing tables and rows are left as they are, so it is safe to
--- run on a database that already holds real data.
+-- Creates the app's tables, the default 12 dine-in tables and the realtime
+-- setting. It NEVER drops or empties anything: existing tables and rows are
+-- left as they are, so it is safe to run on a database that already holds data.
+-- It creates NO accounts and NO access policies: with only this file the app's
+-- tables are closed to everyone (RLS on, no policy).
 --
 -- How to use (new Supabase project):
 -- 1. Supabase Dashboard → SQL Editor → New query
 -- 2. Paste this whole file and click RUN
+-- 3. Then run every file in supabase/migrations in number order
+--    (0001, 0002, 0003, …). Migration 0003 adds login (Supabase Auth +
+--    profiles), role-based security policies and the audit log.
+-- 4. Deploy the Edge Function supabase/functions/crave-auth, open the app and
+--    complete the first-run setup (creates the Owner account).
 --
 -- To wipe a DEVELOPMENT database instead, see
 -- supabase/dev-only/RESET_DANGER_drops_all_tables.sql (never on a live system).
@@ -152,10 +158,10 @@ CREATE TABLE IF NOT EXISTS public.settings (
   value JSONB DEFAULT '{}'::jsonb
 );
 
--- ── 13. APP USERS ──
+-- ── 13. APP USERS (legacy, unused since Phase 2 — accounts are in Supabase
+--    Auth + public.profiles; migration 0003 empties it and drops password) ──
 CREATE TABLE IF NOT EXISTS public.app_users (
   username TEXT PRIMARY KEY,
-  password TEXT NOT NULL,
   role TEXT DEFAULT 'Admin',
   name TEXT DEFAULT ''
 );
@@ -207,15 +213,10 @@ ON CONFLICT (id) DO NOTHING;
 -- Menu categories, items and deals start empty: the client adds its own
 -- from the Menu screen.
 
--- Seed App Users
-INSERT INTO public.app_users (username, password, role, name) VALUES
-  ('admin', '1234', 'Admin', 'Master Admin / Manager'),
-  ('order1', '1234', 'Order Taker', 'Order Taker 1'),
-  ('order2', '1234', 'Order Taker', 'Order Taker 2')
-ON CONFLICT (username) DO NOTHING;
+-- No accounts are seeded: the Owner is created by the app's first-run setup.
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- ENABLE ROW LEVEL SECURITY & OPEN POLICIES (FOR POS CLIENT ACCESS)
+-- ENABLE ROW LEVEL SECURITY (policies come from supabase/migrations/0003)
 -- ══════════════════════════════════════════════════════════════════════════════
 
 ALTER TABLE public.menu_categories ENABLE ROW LEVEL SECURITY;
@@ -234,24 +235,6 @@ ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cancelled_orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_closeouts ENABLE ROW LEVEL SECURITY;
 
--- Create Open Full Access Policies
-DO $$ 
-DECLARE
-  t text;
-BEGIN
-  FOR t IN SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' LOOP
-    EXECUTE format('DROP POLICY IF EXISTS "Public Full Access" ON public.%I', t);
-    EXECUTE format('CREATE POLICY "Public Full Access" ON public.%I FOR ALL USING (true) WITH CHECK (true)', t);
-  END LOOP;
-END $$;
-
--- Newer Supabase projects no longer grant table access to the API roles
--- automatically; without this every app request fails with 42501
--- "permission denied" even though the policies above allow it.
-GRANT USAGE ON SCHEMA public TO anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
-
 -- ══════════════════════════════════════════════════════════════════════════════
 -- ENABLE REALTIME LIVE SUBSCRIPTIONS
 -- ══════════════════════════════════════════════════════════════════════════════
@@ -261,8 +244,8 @@ DECLARE
   tables_to_add text[] := ARRAY[
     'orders', 'tables', 'unpaid_bills', 'menu_items', 
     'menu_categories', 'deals', 'inventory', 'employees', 
-    'petty_cash', 'sales_ledger', 'expense_ledger', 'settings', 
-    'app_users', 'cancelled_orders', 'daily_closeouts'
+    'petty_cash', 'sales_ledger', 'expense_ledger', 'settings',
+    'cancelled_orders', 'daily_closeouts'
   ];
 BEGIN
   FOREACH tbl_name IN ARRAY tables_to_add LOOP
@@ -282,121 +265,7 @@ BEGIN
 END $$;
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- SYNC VERSIONING — same SQL as supabase/migrations/0001 and 0002
--- (both are idempotent, so re-running is harmless)
+-- NEXT: run supabase/migrations/0001… in order (sync versioning, version RPC,
+-- login + role-based policies, …). They are not copied here so the two can
+-- never drift apart.
 -- ══════════════════════════════════════════════════════════════════════════════
-
--- 0001 sync versioning: updated_at + tombstones + stale-write guard
---
--- Phase 1 fixes #3 (deleted rows reappearing) and #4 (stale overwrite) for the
--- legacy app's Supabase sync (renderer/cloud-sync.js).
---
--- Every synced table gets:
---   updated_at  timestamptz NOT NULL  — row version, set by the server
---   deleted_at  timestamptz NULL      — tombstone; the app hides such rows
---
--- Trigger public.sync_guard(key_column):
---   * UPDATE: the client sends the updated_at it based its change on. If that
---     is not the row's current updated_at the write is stale and is skipped
---     (the row is not returned, so the app knows and reloads). Otherwise the
---     server sets updated_at = now().
---     Writes that do not mention updated_at at all keep OLD.updated_at and are
---     accepted (explicit one-off updates in the legacy code).
---   * INSERT with updated_at NULL: a new row; updated_at = now(). If the key
---     already exists, ON CONFLICT turns it into an UPDATE whose base (now()) is
---     not current, so it is skipped: an unaware device cannot overwrite.
---   * INSERT with a non-NULL updated_at: an update of a row the client saw
---     earlier. If the row no longer exists it was deleted meanwhile and is not
---     recreated.
-
-create or replace function public.sync_guard()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-declare
-  key_col text := tg_argv[0];
-  row_exists boolean;
-begin
-  if tg_op = 'INSERT' then
-    if new.updated_at is null then
-      new.updated_at := now();
-      return new;
-    end if;
-    execute format('select exists (select 1 from %I.%I where %I::text = $1)',
-                   tg_table_schema, tg_table_name, key_col)
-      into row_exists
-      using (to_jsonb(new) ->> key_col);
-    if not row_exists then
-      return null;
-    end if;
-    return new;
-  end if;
-
-  if new.updated_at is distinct from old.updated_at then
-    return null;
-  end if;
-  new.updated_at := now();
-  return new;
-end;
-$$;
-
-do $$
-declare
-  t record;
-begin
-  for t in
-    select * from (values
-      ('menu_categories', 'name'),
-      ('menu_items',      'id'),
-      ('deals',           'id'),
-      ('tables',          'id'),
-      ('orders',          'id'),
-      ('unpaid_bills',    'bill_key'),
-      ('inventory',       'id'),
-      ('employees',       'id'),
-      ('petty_cash',      'id'),
-      ('sales_ledger',    'id'),
-      ('expense_ledger',  'id'),
-      ('settings',        'key'),
-      ('app_users',       'username'),
-      ('cancelled_orders','id'),
-      ('daily_closeouts', 'id')
-    ) as v(tbl, key_col)
-  loop
-    execute format('alter table public.%I add column if not exists updated_at timestamptz not null default now()', t.tbl);
-    execute format('alter table public.%I add column if not exists deleted_at timestamptz', t.tbl);
-    execute format('drop trigger if exists sync_guard on public.%I', t.tbl);
-    execute format('create trigger sync_guard before insert or update on public.%I for each row execute function public.sync_guard(%L)', t.tbl, t.key_col);
-  end loop;
-end $$;
-
--- 0002 sync_table_versions(): one cheap call that tells the app which tables
--- changed, so the background poll (Phase 1 fix #10) fetches only those.
--- A table changed when its max(updated_at) or its row count differs from what
--- the device saw last time (the count also catches any hard delete).
-
-create or replace function public.sync_table_versions()
-returns table (table_name text, max_updated_at timestamptz, row_count bigint)
-language sql
-stable
-set search_path = ''
-as $$
-  select 'menu_categories', max(updated_at), count(*) from public.menu_categories
-  union all select 'menu_items',       max(updated_at), count(*) from public.menu_items
-  union all select 'deals',            max(updated_at), count(*) from public.deals
-  union all select 'tables',           max(updated_at), count(*) from public.tables
-  union all select 'orders',           max(updated_at), count(*) from public.orders
-  union all select 'unpaid_bills',     max(updated_at), count(*) from public.unpaid_bills
-  union all select 'inventory',        max(updated_at), count(*) from public.inventory
-  union all select 'employees',        max(updated_at), count(*) from public.employees
-  union all select 'petty_cash',       max(updated_at), count(*) from public.petty_cash
-  union all select 'sales_ledger',     max(updated_at), count(*) from public.sales_ledger
-  union all select 'expense_ledger',   max(updated_at), count(*) from public.expense_ledger
-  union all select 'settings',         max(updated_at), count(*) from public.settings
-  union all select 'app_users',        max(updated_at), count(*) from public.app_users
-  union all select 'cancelled_orders', max(updated_at), count(*) from public.cancelled_orders
-  union all select 'daily_closeouts',  max(updated_at), count(*) from public.daily_closeouts
-$$;
-
-grant execute on function public.sync_table_versions() to anon, authenticated;

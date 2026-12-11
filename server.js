@@ -1,17 +1,57 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // ⚡ Crave Station — CENTRAL BACKEND HTTP API SERVER
 // ══════════════════════════════════════════════════════════════════════════════
-// Provides a unified REST API and static file web server running on port 4850.
-// Allows all browser profiles (Chrome/Edge Profile A & B), mobile devices,
-// and Electron windows on the same network/PC to connect to one central database.
+// Provides a REST API and static file web server on port 4850 for the
+// Electron app (silent printing, local SQLite) and, in LAN mode, other devices.
+//
+// Security (Phase 2):
+//  * Every /api route needs a valid Supabase access token
+//    (Authorization: Bearer <jwt>), verified locally against the project's
+//    public signing keys (jwt-verify.js).
+//  * CORS only for the app's own origins (CRAVE_ALLOWED_ORIGINS adds more).
+//  * Listens on 127.0.0.1 only, unless LAN mode is switched on with
+//    CRAVE_LAN_MODE=1 (then 0.0.0.0, so phones on the Wi-Fi can reach it).
+//  * /api/save-all (overwrite the whole database) and /api/app-users
+//    (plain-text passwords) were removed.
 
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { exec } = require('child_process');
 const database = require('./database');
+const { createVerifier } = require('./jwt-verify');
 
 const DEFAULT_PORT = 4850;
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+
+// Supabase URL: environment first, else the app's generated env-config.js.
+function resolveSupabaseUrl() {
+  if (process.env.CRAVE_SUPABASE_URL) return process.env.CRAVE_SUPABASE_URL;
+  try {
+    const text = fs.readFileSync(path.join(__dirname, 'renderer', 'env-config.js'), 'utf8');
+    const m = text.match(/window\.CRAVE_ENV\s*=\s*(\{[\s\S]*?\});/);
+    if (m) return JSON.parse(m[1]).SUPABASE_URL || '';
+  } catch (e) { /* not generated yet */ }
+  return '';
+}
+
+function isLanMode() {
+  return process.env.CRAVE_LAN_MODE === '1' || process.env.CRAVE_LAN_MODE === 'true';
+}
+
+// Origins allowed to call the API from a browser. Electron pages loaded from
+// file:// send "Origin: null". Without a valid token every call fails anyway.
+function defaultAllowedOrigins(port) {
+  const list = [`http://localhost:${port}`, `http://127.0.0.1:${port}`, 'null'];
+  const extra = String(process.env.CRAVE_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  return list.concat(extra);
+}
+
+let serverConfig = {
+  allowedOrigins: defaultAllowedOrigins(DEFAULT_PORT),
+  verifyToken: null,
+};
 
 function getWindowsSpoolerPrinters() {
   return new Promise((resolve) => {
@@ -36,10 +76,33 @@ function getWindowsSpoolerPrinters() {
   });
 }
 
-function setCorsHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+function setCorsHeaders(req, res) {
+  const origin = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (origin && serverConfig.allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+}
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+// Returns the token payload, or sends 401 and returns null.
+async function authenticate(req, res) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) { sendJson(res, 401, { error: 'Sign in required' }); return null; }
+  try {
+    return await serverConfig.verifyToken(token);
+  } catch (err) {
+    sendJson(res, 401, { error: 'Invalid or expired session' });
+    return null;
+  }
 }
 
 function sendNotFound(res, message) {
@@ -50,10 +113,15 @@ function sendNotFound(res, message) {
 function parseJsonBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
+    let tooLarge = false;
     req.on('data', chunk => {
+      if (tooLarge) return;
       body += chunk.toString();
-      if (body.length > 50 * 1024 * 1024) { // 50MB safety limit
-        reject(new Error('Payload too large'));
+      if (body.length > MAX_BODY_BYTES) {
+        tooLarge = true;
+        const err = new Error('Payload too large');
+        err.statusCode = 413;
+        reject(err);
       }
     });
     req.on('end', () => {
@@ -73,10 +141,13 @@ function serveStaticFile(reqPath, res) {
   if (relativePath.startsWith('/renderer')) {
     relativePath = relativePath.replace('/renderer', '');
   }
-  let filePath = path.join(__dirname, 'renderer', relativePath);
+  const rendererDir = path.join(__dirname, 'renderer');
+  let filePath = path.join(rendererDir, relativePath);
 
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(__dirname, 'renderer', 'index.html');
+  // Never serve anything outside renderer/.
+  if (!filePath.startsWith(rendererDir + path.sep) ||
+      !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(rendererDir, 'index.html');
   }
 
   const ext = path.extname(filePath).toLowerCase();
@@ -100,19 +171,27 @@ function serveStaticFile(reqPath, res) {
       res.end('404 Not Found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': contentType });
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+    });
     res.end(data);
   });
 }
 
 async function handleApiRequest(req, res, urlPath) {
-  setCorsHeaders(res);
+  setCorsHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();
     return;
   }
+
+  const user = await authenticate(req, res);
+  if (!user) return;
 
   try {
     // ── Health Check ──
@@ -127,15 +206,6 @@ async function handleApiRequest(req, res, urlPath) {
       const data = database.getAllData();
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, data }));
-      return;
-    }
-
-    // ── Save All Data (Batch) ──
-    if (urlPath === '/api/save-all' && req.method === 'POST') {
-      const body = await parseJsonBody(req);
-      database.saveAllData(body);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, message: 'All data saved to central database' }));
       return;
     }
 
@@ -371,19 +441,6 @@ async function handleApiRequest(req, res, urlPath) {
       }
     }
 
-    if (urlPath === '/api/app-users') {
-      if (req.method === 'GET') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify(database.getAppUsers()));
-      }
-      if (req.method === 'POST') {
-        const body = await parseJsonBody(req);
-        database.saveAppUsers(body);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: true }));
-      }
-    }
-
     if (urlPath === '/api/cancelled-orders') {
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -400,13 +457,22 @@ async function handleApiRequest(req, res, urlPath) {
     res.writeHead(404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Endpoint not found' }));
   } catch (err) {
+    if (err && err.statusCode === 413) return sendJson(res, 413, { error: 'Payload too large' });
     console.error('API Error:', err);
-    res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: err.message }));
+    sendJson(res, 500, { error: 'Server error' });
   }
 }
 
-function startServer(port = DEFAULT_PORT) {
+// options (tests): host, allowedOrigins, verifyToken(token) → payload.
+function startServer(port = DEFAULT_PORT, options = {}) {
+  const host = options.host || (isLanMode() ? '0.0.0.0' : '127.0.0.1');
+  serverConfig = {
+    allowedOrigins: options.allowedOrigins || defaultAllowedOrigins(port),
+    verifyToken: options.verifyToken || createVerifier({
+      supabaseUrl: resolveSupabaseUrl(),
+      cacheFile: path.join(os.tmpdir(), 'crave-station-jwks.json'),
+    }),
+  };
   return new Promise((resolve) => {
     database.initDatabase();
 
@@ -431,9 +497,9 @@ function startServer(port = DEFAULT_PORT) {
       }
     });
 
-    server.listen(port, '0.0.0.0', () => {
+    server.listen(port, host, () => {
       activeServer = server;
-      console.log(`🚀 Central Backend HTTP API Server listening on http://localhost:${port}`);
+      console.log(`🚀 Backend HTTP API Server listening on http://${host}:${port}${host === '0.0.0.0' ? ' (LAN mode)' : ''}`);
       resolve(true);
     });
   });

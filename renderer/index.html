@@ -11,10 +11,11 @@
     window.supabase = supabase;
   }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="env-config.js"></script>
 <script src="supabase-config.js"></script>
 <script src="business-date.js"></script>
 <script src="cloud-sync.js"></script>
+<script src="auth.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
 
@@ -627,6 +628,7 @@ tr:hover td{background:rgba(201,168,76,.04)}
   .mobile-nav-item.active { color: var(--gold); font-weight: 600; }
   .mobile-nav-item span { font-size: 1.1rem; margin-bottom: 2px; }
 }
+.lbl-sm{font-size:.78rem;color:var(--text2);display:block;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.8px}
 </style>
 </head>
 <body>
@@ -640,51 +642,78 @@ tr:hover td{background:rgba(201,168,76,.04)}
       <p class="login-subtitle">Restaurant Management & Terminal Access</p>
     </div>
 
-    <div class="quick-accounts-title">Quick Select Account</div>
-    <div class="quick-accounts">
-      <div class="quick-account-card active" id="card-admin" onclick="selectQuickUser('admin')">
-        <div class="account-icon">👑</div>
-        <div class="account-info">
-          <div class="account-name">Master Admin</div>
-          <div class="account-role">Full Access</div>
-        </div>
-      </div>
-      <div class="quick-account-card" id="card-order1" onclick="selectQuickUser('order1')">
-        <div class="account-icon">🛍️</div>
-        <div class="account-info">
-          <div class="account-name">Order Taker 1</div>
-          <div class="account-role">Take Order Only</div>
-        </div>
-      </div>
-      <div class="quick-account-card" id="card-order2" onclick="selectQuickUser('order2')">
-        <div class="account-icon">📝</div>
-        <div class="account-info">
-          <div class="account-name">Order Taker 2</div>
-          <div class="account-role">Take Order Only</div>
-        </div>
-      </div>
+    <!-- First-run setup (shown only until the Owner account exists) -->
+    <div id="setup-panel" style="display:none">
+      <div class="quick-accounts-title">First-time setup — create the Owner account</div>
+      <form class="login-form" onsubmit="handleSetupForm(event); return false;" autocomplete="off">
+        <div id="setup-error-msg" class="login-error" style="display:none"></div>
+        <div class="form-group"><label for="setup-biz-name">Business name</label>
+          <input type="text" id="setup-biz-name" class="input-field" maxlength="120" required></div>
+        <div class="form-group"><label for="setup-biz-address">Address</label>
+          <input type="text" id="setup-biz-address" class="input-field" maxlength="300"></div>
+        <div class="form-group"><label for="setup-biz-phone">Phone</label>
+          <input type="tel" id="setup-biz-phone" class="input-field" maxlength="40"></div>
+        <div class="form-group"><label for="setup-owner-name">Owner name</label>
+          <input type="text" id="setup-owner-name" class="input-field" maxlength="80" required></div>
+        <div class="form-group"><label for="setup-owner-email">Owner email</label>
+          <input type="email" id="setup-owner-email" class="input-field" maxlength="254" required autocomplete="username"></div>
+        <div class="form-group"><label for="setup-owner-password">Password (at least 10 characters)</label>
+          <input type="password" id="setup-owner-password" class="input-field" minlength="10" required autocomplete="new-password"></div>
+        <div class="form-group"><label for="setup-owner-password2">Confirm password</label>
+          <input type="password" id="setup-owner-password2" class="input-field" minlength="10" required autocomplete="new-password"></div>
+        <button type="submit" class="login-btn" id="setup-submit-btn"><span>Create Owner Account</span> ➔</button>
+      </form>
     </div>
 
-    <form onsubmit="handleLoginForm(event); return false;" class="login-form">
+    <!-- Sign in -->
+    <div id="signin-panel">
+      <div class="quick-accounts-title">Sign in as</div>
+      <div class="quick-accounts">
+        <div class="quick-account-card active" id="mode-staff" onclick="setLoginMode('staff')">
+          <div class="account-icon">🧑‍🍳</div>
+          <div class="account-info">
+            <div class="account-name">Staff</div>
+            <div class="account-role">Username + PIN</div>
+          </div>
+        </div>
+        <div class="quick-account-card" id="mode-owner" onclick="setLoginMode('owner')">
+          <div class="account-icon">👑</div>
+          <div class="account-info">
+            <div class="account-name">Owner</div>
+            <div class="account-role">Email + Password</div>
+          </div>
+        </div>
+      </div>
+
       <div id="login-error-msg" class="login-error" style="display:none"></div>
 
-      <div class="form-group">
-        <label for="login-username">Username</label>
-        <input type="text" id="login-username" class="input-field" placeholder="Username (admin / order1 / order2)" required autocomplete="username" value="admin">
-      </div>
+      <form id="staff-login-form" class="login-form" onsubmit="handleStaffLogin(event); return false;" autocomplete="off">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" class="input-field" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+        </div>
+        <div class="form-group">
+          <label for="login-pin">PIN</label>
+          <input type="password" id="login-pin" class="input-field" required inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off">
+        </div>
+        <button type="submit" class="login-btn"><span>Sign In</span> ➔</button>
+      </form>
 
-      <div class="form-group">
-        <label for="login-password">Password / PIN</label>
-        <input type="password" id="login-password" class="input-field" placeholder="Password (default: 1234)" required autocomplete="current-password" value="1234">
-      </div>
-
-      <button type="button" onclick="handleLoginForm(event)" class="login-btn">
-        <span>Sign In to Terminal</span> ➔
-      </button>
-    </form>
+      <form id="owner-login-form" class="login-form" style="display:none" onsubmit="handleOwnerLogin(event); return false;">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" class="input-field" required autocomplete="username" maxlength="254">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="input-field" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="login-btn"><span>Sign In</span> ➔</button>
+      </form>
+    </div>
 
     <div class="login-footer">
-      <span>🔒 Default PIN: <strong>1234</strong> · Secure Terminal Access</span>
+      <span id="login-footer-text">🔒 Secure Terminal Access</span>
     </div>
   </div>
 </div>
@@ -701,14 +730,15 @@ tr:hover td{background:rgba(201,168,76,.04)}
     </div>
     <div class="topbar-right">
       <div class="user-badge">
-        <span id="user-display">Admin</span>
-        <span class="user-role" id="role-display">admin</span>
+        <span id="user-display"></span>
+        <span class="user-role" id="role-display"></span>
       </div>
 
-      <button class="icon-btn" id="btn-cloud-sync" onclick="openCloudConfigModal()" title="Cloud Database Synchronization Settings" style="border-color:var(--gold)">☁️ Cloud DB</button>
+      <button class="icon-btn" id="btn-cloud-sync" onclick="openCloudConfigModal()" title="Cloud Database Synchronization Status" style="border-color:var(--gold)">☁️ Cloud DB</button>
       <button class="icon-btn" id="btn-printer-settings" onclick="openPrinterSettings()" title="Thermal Receipt Printer Settings">🖨 Printer</button>
       <button class="icon-btn" id="btn-db-backup" onclick="performDbBackup()" title="Backup Database File">💾 Backup Data</button>
-      <button class="icon-btn" id="btn-change-pwd" onclick="openChangePassword()" style="display:none">🔑 Password</button>
+      <button class="icon-btn" id="btn-manage-staff" onclick="openManageUsers()" style="display:none">👥 Staff</button>
+      <button class="icon-btn" id="btn-change-pwd" onclick="openChangePassword()" style="display:none">🔑 PIN</button>
       <button class="icon-btn" id="btn-logout" onclick="doLogout()" title="Sign out of system" style="border-color:var(--red);color:var(--red)">🚪 Logout</button>
     </div>
   </div>
@@ -755,9 +785,19 @@ function jsArg(value) {
   return escapeHtml(JSON.stringify(String(value ?? '')));
 }
 
+// Every call to the LAN server (server.js) carries the signed-in user's
+// Supabase access token; the server refuses requests without a valid one.
+let currentAccessToken = '';
+function apiHeaders(json) {
+  const h = {};
+  if (json) h['Content-Type'] = 'application/json';
+  if (currentAccessToken) h['Authorization'] = 'Bearer ' + currentAccessToken;
+  return h;
+}
+
 async function apiGet(endpoint) {
   try {
-    const r = await fetch(API_BASE + endpoint);
+    const r = await fetch(API_BASE + endpoint, { headers: apiHeaders(false) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } catch(e) {
@@ -770,7 +810,7 @@ async function apiPost(endpoint, body) {
   try {
     const r = await fetch(API_BASE + endpoint, {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
+      headers: apiHeaders(true),
       body: JSON.stringify(body)
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -785,7 +825,7 @@ async function apiPut(endpoint, body) {
   try {
     const r = await fetch(API_BASE + endpoint, {
       method: 'PUT',
-      headers: {'Content-Type':'application/json'},
+      headers: apiHeaders(true),
       body: JSON.stringify(body)
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -798,7 +838,7 @@ async function apiPut(endpoint, body) {
 
 async function apiDelete(endpoint) {
   try {
-    const r = await fetch(API_BASE + endpoint, {method:'DELETE'});
+    const r = await fetch(API_BASE + endpoint, {method:'DELETE', headers: apiHeaders(false)});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } catch(e) {
@@ -822,19 +862,18 @@ function updateServerStatus(connected) {
 }
 
 // ── DATA ──
-let currentRole = 'Admin';
-let currentUser = 'Admin';
+// Set at sign-in from the user's row in public.profiles (see enterAppForSession).
+let currentProfile = null;   // { user_id, username, name, role: owner|manager|cashier|kitchen }
+let currentRole = '';        // screen role: 'Admin' | 'Manager' | 'Order Taker' | 'Kitchen'
+let currentUser = '';        // display name written on orders, bills and closeouts
 
-// ── ADMIN CREDENTIALS ──
-const ADMIN_CREDENTIALS = { username: 'admin', password: '1234' };
-
-const ROLE_CREDENTIALS = {};
 const SALES_RESTRICTED_ROLES = [];
 
 const ROLES = {
   Admin: ['dashboard','menu','orders','kitchen','inventory','employees','finance'],
   Manager: ['dashboard','menu','orders','kitchen','inventory','employees','finance'],
-  'Order Taker': ['orders']
+  'Order Taker': ['orders'],
+  Kitchen: ['kitchen']
 };
 
 const TABS = {
@@ -886,46 +925,12 @@ let activeSection = '';
 // Tracks unpaid bills: { tableId: { orderId, items, total, time } }
 let unpaidBills = {};
 
-// ── USERS & AUTHENTICATION ──
-let appUsers = [
-  { username: 'admin', password: '1234', role: 'Admin', name: 'Master Admin / Manager' },
-  { username: 'order1', password: '1234', role: 'Order Taker', name: 'Order Taker 1' },
-  { username: 'order2', password: '1234', role: 'Order Taker', name: 'Order Taker 2' }
-];
-
-async function loadAppUsers(){
-  const defaultUsers = [
-    { username: 'admin', password: '1234', role: 'Admin', name: 'Master Admin / Manager' },
-    { username: 'order1', password: '1234', role: 'Order Taker', name: 'Order Taker 1' },
-    { username: 'order2', password: '1234', role: 'Order Taker', name: 'Order Taker 2' }
-  ];
-
-  try {
-    if (window.api && window.api.getAppUsers) {
-      const dbUsers = await window.api.getAppUsers();
-      if (Array.isArray(dbUsers) && dbUsers.length > 0) {
-        appUsers = dbUsers;
-      }
-    } else if (typeof apiCall === 'function') {
-      const res = await apiCall('app-users').catch(() => null);
-      if (res && Array.isArray(res) && res.length > 0) {
-        appUsers = res;
-      }
-    }
-  } catch(e) { console.warn('Failed loading app users:', e); }
-
-  // Failsafe: Ensure default system accounts always exist in appUsers
-  for (const defU of defaultUsers) {
-    const existing = appUsers.find(u => String(u.username).toLowerCase() === defU.username.toLowerCase());
-    if (!existing) {
-      appUsers.push({ ...defU });
-    } else {
-      if (!existing.password) existing.password = '1234';
-      if (!existing.role) existing.role = defU.role;
-      if (!existing.name) existing.name = defU.name;
-    }
-  }
-}
+// ── SIGN-IN, FIRST-RUN SETUP AND SESSION ──
+// Accounts live in Supabase Auth + public.profiles (renderer/auth.js,
+// migration 0003). This page never stores a password or PIN.
+let loginMode = 'staff';
+let idleTimer = null;
+let securitySettings = null; // settings row 'security' (idle minutes per role)
 
 function showLoginError(msg) {
   const errBox = document.getElementById('login-error-msg');
@@ -933,152 +938,218 @@ function showLoginError(msg) {
     errBox.innerHTML = '<strong>⚠️ Alert:</strong> ' + escapeHtml(msg);
     errBox.style.display = 'block';
   }
-  if (typeof toast === 'function') toast(msg, 'error');
 }
-
-function selectQuickUser(username) {
-  let user = appUsers.find(u => String(u.username).toLowerCase() === String(username).toLowerCase());
-  if (!user) {
-    const defaultUsers = [
-      { username: 'admin', password: '1234', role: 'Admin', name: 'Master Admin / Manager' },
-      { username: 'order1', password: '1234', role: 'Order Taker', name: 'Order Taker 1' },
-      { username: 'order2', password: '1234', role: 'Order Taker', name: 'Order Taker 2' }
-    ];
-    user = defaultUsers.find(u => String(u.username).toLowerCase() === String(username).toLowerCase());
-  }
-
-  const usernameInput = document.getElementById('login-username');
-  const passwordInput = document.getElementById('login-password');
-  
-  if (usernameInput) usernameInput.value = username;
-  if (passwordInput) passwordInput.value = (user && user.password != null && user.password !== '') ? String(user.password) : '1234';
-
-  document.querySelectorAll('.quick-account-card').forEach(card => card.classList.remove('active'));
-  const activeCard = document.getElementById('card-' + username);
-  if (activeCard) activeCard.classList.add('active');
-
+function clearLoginError() {
   const errBox = document.getElementById('login-error-msg');
   if (errBox) errBox.style.display = 'none';
 }
+function showSetupError(msg) {
+  const errBox = document.getElementById('setup-error-msg');
+  if (errBox) {
+    errBox.innerHTML = '<strong>⚠️ Alert:</strong> ' + escapeHtml(msg);
+    errBox.style.display = 'block';
+  }
+}
 
-function handleLoginForm(e) {
+function setLoginMode(mode) {
+  loginMode = mode === 'owner' ? 'owner' : 'staff';
+  document.getElementById('mode-staff')?.classList.toggle('active', loginMode === 'staff');
+  document.getElementById('mode-owner')?.classList.toggle('active', loginMode === 'owner');
+  const staffForm = document.getElementById('staff-login-form');
+  const ownerForm = document.getElementById('owner-login-form');
+  if (staffForm) staffForm.style.display = loginMode === 'staff' ? '' : 'none';
+  if (ownerForm) ownerForm.style.display = loginMode === 'owner' ? '' : 'none';
+  clearLoginError();
+}
+
+function showSetupPanel(show) {
+  const setup = document.getElementById('setup-panel');
+  const signin = document.getElementById('signin-panel');
+  if (setup) setup.style.display = show ? '' : 'none';
+  if (signin) signin.style.display = show ? 'none' : '';
+}
+
+function showLoginScreen() {
+  const loginScr = document.getElementById('login-screen');
+  if (loginScr) loginScr.style.display = 'flex';
+  const appScr = document.getElementById('app');
+  if (appScr) appScr.style.display = 'none';
+}
+
+function requireCloud() {
+  if (!supabaseClient) initSupabaseFromStorage();
+  if (supabaseClient) return true;
+  showLoginError('This device is not connected to the Crave Station cloud database. Ask the owner to install the app with the correct settings.');
+  return false;
+}
+
+async function handleSetupForm(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (!requireCloud()) return false;
+  const val = id => (document.getElementById(id)?.value || '').trim();
+  const password = document.getElementById('setup-owner-password')?.value || '';
+  const password2 = document.getElementById('setup-owner-password2')?.value || '';
+  const owner = { name: val('setup-owner-name'), email: val('setup-owner-email').toLowerCase(), password };
+  const business = { name: val('setup-biz-name'), address: val('setup-biz-address'), phone: val('setup-biz-phone') };
+  if (!business.name || !owner.name || !owner.email) { showSetupError('Please fill in business name, owner name and email.'); return false; }
+  if (password.length < 10) { showSetupError('Password must be at least 10 characters.'); return false; }
+  if (password !== password2) { showSetupError('The two passwords do not match.'); return false; }
+  const btn = document.getElementById('setup-submit-btn');
+  if (btn) btn.disabled = true;
   try {
-    const usernameVal = document.getElementById('login-username')?.value.trim() || '';
-    const passwordVal = document.getElementById('login-password')?.value || '';
-
-    if (!usernameVal) {
-      showLoginError('Please enter your username.');
-      return false;
-    }
-
-    const defaultUsers = [
-      { username: 'admin', password: '1234', role: 'Admin', name: 'Master Admin / Manager' },
-      { username: 'order1', password: '1234', role: 'Order Taker', name: 'Order Taker 1' },
-      { username: 'order2', password: '1234', role: 'Order Taker', name: 'Order Taker 2' }
-    ];
-
-    if (!Array.isArray(appUsers)) appUsers = defaultUsers;
-
-    let user = appUsers.find(u => u && String(u.username).toLowerCase() === usernameVal.toLowerCase());
-    if (!user) {
-      user = defaultUsers.find(u => u && String(u.username).toLowerCase() === usernameVal.toLowerCase());
-      if (user) appUsers.push({ ...user });
-    }
-
-    if (!user) {
-      showLoginError('Invalid username. Default accounts: admin, order1, order2.');
-      return false;
-    }
-
-    const expectedPwd = String(user.password != null && user.password !== '' ? user.password : '1234');
-    const isMatch = (passwordVal === expectedPwd) || (passwordVal === '1234' && ['admin','order1','order2'].includes(usernameVal.toLowerCase()));
-
-    if (!isMatch) {
-      showLoginError('Incorrect password/PIN. Default PIN is 1234.');
-      return false;
-    }
-
-    performUserSessionLogin(user);
+    await CraveAuth.callAuthFunction(supabaseClient, 'setup_owner', { owner, business });
+    const { error } = await supabaseClient.auth.signInWithPassword({ email: owner.email, password });
+    if (error) throw new Error('Owner created. Please sign in with your email and password.');
+    showSetupPanel(false);
+    await enterAppForSession();
   } catch (err) {
-    console.error('Login error:', err);
-    showLoginError('Login error: ' + err.message);
+    showSetupError(err.message || 'Setup failed');
+    if (/already complete/i.test(err.message || '')) { showSetupPanel(false); setLoginMode('owner'); }
+  } finally {
+    if (btn) btn.disabled = false;
+    ['setup-owner-password', 'setup-owner-password2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   }
   return false;
 }
 
-async function performUserSessionLogin(user) {
+async function handleStaffLogin(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  clearLoginError();
+  if (!requireCloud()) return false;
+  const username = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+  const pinInput = document.getElementById('login-pin');
+  const pin = pinInput?.value || '';
+  if (!username) { showLoginError('Please enter your username.'); return false; }
+  if (!CraveAuth.isValidPin(pin)) { showLoginError('PIN is 4 to 8 digits.'); return false; }
   try {
-    currentUser = user.username;
-    currentRole = user.role || 'Admin';
-
-    if (typeof ADMIN_CREDENTIALS !== 'undefined') {
-      ADMIN_CREDENTIALS.username = user.username;
-      ADMIN_CREDENTIALS.password = String(user.password || '1234');
-    }
-
-    const userDisp = document.getElementById('user-display');
-    if (userDisp) userDisp.textContent = user.name || user.username;
-
-    const roleDisp = document.getElementById('role-display');
-    if (roleDisp) roleDisp.textContent = currentRole;
-
-    if (typeof buildNav === 'function') buildNav();
-
-    if (typeof loadFromLocal === 'function') {
-      await loadFromLocal().catch(e => console.warn('Load local error:', e));
-    }
-
-    const loginScr = document.getElementById('login-screen');
-    if (loginScr) loginScr.style.display = 'none';
-
-    const appScr = document.getElementById('app');
-    if (appScr) appScr.style.display = 'flex';
-
-    const targetSec = (currentRole === 'Order Taker') ? 'orders' : 'dashboard';
-    if (currentRole === 'Order Taker') ordersView = 'new';
-    if (typeof showSection === 'function') showSection(targetSec);
-
-    if (typeof toast === 'function') toast(`Welcome ${user.name || user.username}!`, 'success');
+    const res = await CraveAuth.callAuthFunction(supabaseClient, 'pin_login', { username, pin });
+    const { error } = await supabaseClient.auth.setSession(res.session);
+    if (error) throw new Error('Sign-in failed. Try again.');
+    await enterAppForSession();
   } catch (err) {
-    console.error('Session login error:', err);
-    showLoginError('Error entering system: ' + err.message);
+    showLoginError(err.message || 'Sign-in failed');
+  } finally {
+    if (pinInput) pinInput.value = '';
   }
+  return false;
 }
 
-function quickLogin(accountType) {
-  const target = (Array.isArray(appUsers) ? appUsers : []).find(u => u && String(u.username).toLowerCase() === String(accountType).toLowerCase()) || appUsers[0];
-  performUserSessionLogin(target);
+async function handleOwnerLogin(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  clearLoginError();
+  if (!requireCloud()) return false;
+  const email = (document.getElementById('login-email')?.value || '').trim().toLowerCase();
+  const pwdInput = document.getElementById('login-password');
+  const password = pwdInput?.value || '';
+  if (!email || !password) { showLoginError('Please enter email and password.'); return false; }
+  try {
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(/rate|too many/i.test(error.message || '') ? 'Too many attempts. Wait a few minutes.' : 'Wrong email or password.');
+    await enterAppForSession();
+  } catch (err) {
+    showLoginError(err.message || 'Sign-in failed');
+  } finally {
+    if (pwdInput) pwdInput.value = '';
+  }
+  return false;
 }
 
-function doLogout(){
-  currentUser = '';
-  currentRole = '';
-  
+// Opens the app for the stored Supabase session, if any.
+async function enterAppForSession() {
+  const { data } = await supabaseClient.auth.getSession();
+  const session = data && data.session;
+  if (!session) { showLoginScreen(); return false; }
+  currentAccessToken = session.access_token;
+  const { data: prof, error } = await supabaseClient.from('profiles')
+    .select('user_id, username, name, role, active').eq('user_id', session.user.id).maybeSingle();
+  if (error || !prof || !prof.active) {
+    await supabaseClient.auth.signOut().catch(() => {});
+    currentAccessToken = '';
+    showLoginScreen();
+    showLoginError(error ? 'Could not load your account. Check the internet connection.' : 'This account is not active. Ask the owner or a manager.');
+    return false;
+  }
+  currentProfile = { user_id: prof.user_id, username: prof.username, name: prof.name || prof.username, role: prof.role };
+  currentRole = CraveAuth.screenRole(prof.role);
+  currentUser = currentProfile.name;
+
+  const userDisp = document.getElementById('user-display');
+  if (userDisp) userDisp.textContent = currentUser;
+  const roleDisp = document.getElementById('role-display');
+  if (roleDisp) roleDisp.textContent = CraveAuth.roleLabel(prof.role);
+
+  buildNav();
+  setupRealtimeSubscriptions();
+  validateSupabaseConnection();
+  await loadFromLocal().catch(e => console.warn('Load error:', e));
+
   const loginScr = document.getElementById('login-screen');
-  if (loginScr) loginScr.style.display = 'flex';
-
+  if (loginScr) loginScr.style.display = 'none';
   const appScr = document.getElementById('app');
-  if (appScr) appScr.style.display = 'none';
+  if (appScr) appScr.style.display = 'flex';
 
-  const errBox = document.getElementById('login-error-msg');
-  if (errBox) errBox.style.display = 'none';
+  const targetSec = currentRole === 'Order Taker' ? 'orders' : (currentRole === 'Kitchen' ? 'kitchen' : 'dashboard');
+  if (currentRole === 'Order Taker') ordersView = 'new';
+  showSection(targetSec);
+  startIdleTimer();
+  toast(`Welcome ${currentUser}!`, 'success');
+  return true;
+}
 
-  if (typeof toast === 'function') toast('Signed out successfully', 'info');
+// ── IDLE AUTO-LOGOUT ──
+function startIdleTimer() {
+  stopIdleTimer();
+  if (!currentProfile) return;
+  const minutes = CraveAuth.idleMinutesFor(currentProfile.role, securitySettings);
+  idleTimer = CraveAuth.createIdleTimer({ timeoutMs: minutes * 60000, onIdle: () => doLogout('idle') });
+}
+function stopIdleTimer() {
+  if (idleTimer) idleTimer.stop();
+  idleTimer = null;
+}
+['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove'].forEach(ev =>
+  document.addEventListener(ev, () => { if (idleTimer) idleTimer.activity(); }, { passive: true, capture: true }));
+
+// Browser copies of app data (crave_web_*) are removed at sign-out so the next
+// person on this device cannot read the previous user's data from storage.
+function clearLocalDataCaches() {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('crave_web_')).forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+}
+
+async function doLogout(reason) {
+  stopIdleTimer();
+  currentProfile = null;
+  currentRole = '';
+  currentUser = '';
+  try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (e) {}
+  currentAccessToken = '';
+  clearLocalDataCaches();
+  try { sessionStorage.setItem('crave_logout_reason', reason === 'idle' ? 'idle' : 'manual'); } catch (e) {}
+  // Reload so nothing of the previous user's data stays in memory.
+  location.reload();
 }
 
 // ── NAV ──
 function buildNav(){
   const nav=document.getElementById('nav-tabs');if(!nav)return;
-  const allowed=ROLES[currentRole]||ROLES.Admin;
+  const allowed=ROLES[currentRole]||[];
   nav.innerHTML=allowed.map(t=>{
     const label = (currentRole === 'Order Taker' && t === 'orders') ? '🛍️ Take Order' : (TABS[t] || t);
     return `<div class="nav-tab ${activeSection===t?'active':''}" data-section="${t}" onclick="showSection(${jsArg(t)})">${label}</div>`;
   }).join('');
 
-  // Topbar visibility based on role
-  const rolesBtn = document.getElementById('btn-change-pwd');
-  if (rolesBtn) rolesBtn.style.display = (currentRole === 'Admin') ? 'inline-flex' : 'none';
+  // Topbar buttons by role
+  const role = currentProfile ? currentProfile.role : '';
+  const isManager = role === 'owner' || role === 'manager';
+  const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? 'inline-flex' : 'none'; };
+  show('btn-change-pwd', !!role);
+  const pwdBtn = document.getElementById('btn-change-pwd');
+  if (pwdBtn) pwdBtn.textContent = role === 'owner' ? '🔑 Password' : '🔑 PIN';
+  show('btn-manage-staff', isManager);
+  show('btn-cloud-sync', isManager);
+  show('btn-db-backup', isManager);
 
   const mobBar = document.getElementById('mobile-bottom-bar');
   if (mobBar) {
@@ -1086,12 +1157,16 @@ function buildNav(){
       mobBar.innerHTML = `
         <div class="mobile-nav-item active" onclick="goToNewOrder(); updateMobileNav(this);"><span>🛍️</span>Take Order</div>
       `;
+    } else if (currentRole === 'Kitchen') {
+      mobBar.innerHTML = `
+        <div class="mobile-nav-item active" onclick="showSection('kitchen'); updateMobileNav(this);"><span>👨‍🍳</span>Kitchen</div>
+      `;
     }
   }
 }
 
 function showSection(sec) {
-  const allowed = ROLES[currentRole] || ROLES.Admin;
+  const allowed = ROLES[currentRole] || [];
   if (currentRole === 'Order Taker') {
     sec = 'orders';
     ordersView = 'new';
@@ -1110,6 +1185,7 @@ function showSection(sec) {
 // ── RENDER ──
 function renderSection(sec){
   try {
+    if (!currentProfile) return '';
     if (currentRole === 'Order Taker') {
       ordersView = 'new';
       return renderWaiter();
@@ -5651,115 +5727,165 @@ async function confirmDeletePetty(id){
   closeModal();showSection('finance');toast('Entry deleted');
 }
 
-// ── ADMIN & USER PASSWORD MANAGEMENT ──
+// ── OWN PASSWORD / PIN AND STAFF ACCOUNTS ──
+// All changes go through the crave-auth Edge Function, which checks the
+// caller's role, hashes PINs (bcrypt) and writes audit_log.
 function openChangePassword(){
-  openAdminOwnPassword();
-}
-
-function openAdminOwnPassword(){
-  const user = appUsers.find(u => u.username.toLowerCase() === (currentUser || 'admin').toLowerCase()) || { username: currentUser || 'admin', password: '1234' };
-
+  if (!currentProfile) return;
+  if (currentProfile.role === 'owner') return openOwnerPasswordModal();
   showModal(`
-  <h3>🔑 Change Password — ${escapeHtml(user.name || user.username)}</h3>
-  <p style="font-size:.82rem;color:var(--text2);margin-bottom:1.25rem">Update login password for <strong style="color:var(--gold)">${escapeHtml(user.username)}</strong>. You will need your current password to confirm.</p>
-
-  <div style="margin-bottom:.75rem">
-    <label style="font-size:.78rem;color:var(--text2);display:block;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.8px">Current Password</label>
-    <input type="password" class="input-field" style="width:100%" id="cp-current" placeholder="Enter current password" autocomplete="current-password">
-  </div>
-  <div style="height:1px;background:var(--border);margin:.75rem 0"></div>
-  <div style="margin-bottom:.75rem">
-    <label style="font-size:.78rem;color:var(--text2);display:block;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.8px">New Password</label>
-    <input type="password" class="input-field" style="width:100%" id="cp-new" placeholder="Minimum 4 characters" autocomplete="new-password" oninput="evalPasswordStrength(this.value)">
-    <div id="pwd-strength-bar" style="height:4px;background:var(--surface3);border-radius:2px;margin-top:.4rem;overflow:hidden"><div id="pwd-strength-fill" style="height:100%;width:0;border-radius:2px;transition:.3s"></div></div>
-    <div id="pwd-strength-lbl" style="font-size:.7rem;color:var(--text3);margin-top:.25rem"></div>
-  </div>
-  <div style="margin-bottom:1rem">
-    <label style="font-size:.78rem;color:var(--text2);display:block;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.8px">Confirm New Password</label>
-    <input type="password" class="input-field" style="width:100%" id="cp-confirm" placeholder="Re-enter new password" autocomplete="new-password">
-  </div>
-  <div style="background:rgba(201,168,76,.06);border:1px solid var(--border2);border-radius:var(--radius2);padding:.6rem .85rem;margin-bottom:1rem;font-size:.78rem;color:var(--text2)">
-    💡 <strong style="color:var(--text1)">Tips:</strong> Use a mix of letters, numbers and symbols for high security.
-  </div>
-  <div class="modal-footer" style="flex-direction:column;gap:.5rem;align-items:stretch">
-    <div style="display:flex;gap:.5rem">
-      <button class="btn-outline" style="flex:1" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" style="flex:2" onclick="saveNewPassword()">🔐 Update Password</button>
-    </div>
-    <button class="btn-sm btn-gold" style="margin-top:.25rem;padding:.45rem" onclick="openManageUsers()">👥 Manage All Admin Accounts (${appUsers.length})</button>
+  <h3>🔑 Change PIN — ${escapeHtml(currentUser)}</h3>
+  <p style="font-size:.82rem;color:var(--text2);margin-bottom:1rem">PIN is 4 to 8 digits. 5 wrong PINs lock the account for 5 minutes.</p>
+  <div style="margin-bottom:.75rem"><label class="lbl-sm">Current PIN</label>
+    <input type="password" inputmode="numeric" maxlength="8" class="input-field" style="width:100%" id="cp-current" autocomplete="off"></div>
+  <div style="margin-bottom:.75rem"><label class="lbl-sm">New PIN</label>
+    <input type="password" inputmode="numeric" maxlength="8" class="input-field" style="width:100%" id="cp-new" autocomplete="off"></div>
+  <div style="margin-bottom:1rem"><label class="lbl-sm">Confirm new PIN</label>
+    <input type="password" inputmode="numeric" maxlength="8" class="input-field" style="width:100%" id="cp-confirm" autocomplete="off"></div>
+  <div class="modal-footer">
+    <button class="btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn-primary" id="cp-save" onclick="saveOwnPin()">🔐 Update PIN</button>
   </div>`);
 }
 
-function openManageUsers(){
-  showModal(`
-  <h3>👥 Admin & User Accounts</h3>
-  <p style="font-size:.82rem;color:var(--text2);margin-bottom:1rem">Manage all accounts that can log into this software.</p>
-  
-  <div style="max-height:180px;overflow-y:auto;margin-bottom:1rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);padding:.5rem">
-    ${appUsers.map(u => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:.45rem .65rem;border-bottom:1px solid var(--border);font-size:.85rem">
-        <div>
-          <strong style="color:var(--text1)">${escapeHtml(u.username)}</strong> ${u.name ? `<span style="color:var(--text3);font-size:.78rem">(${escapeHtml(u.name)})</span>`:''}
-          <div style="font-size:.72rem;color:var(--gold)">${u.role || 'Admin'}</div>
-        </div>
-        ${u.username.toLowerCase() !== 'admin' ? `
-          <button class="btn-sm btn-red" style="padding:.2rem .5rem;font-size:.75rem" onclick="deleteUserAccount(${jsArg(u.username)})">Remove</button>
-        `: `<span style="font-size:.72rem;color:var(--text3);font-weight:600">Primary Admin</span>`}
-      </div>
-    `).join('')}
-  </div>
+async function saveOwnPin(){
+  const cur = document.getElementById('cp-current')?.value || '';
+  const nw = document.getElementById('cp-new')?.value || '';
+  const conf = document.getElementById('cp-confirm')?.value || '';
+  if (!CraveAuth.isValidPin(nw)) { toast('New PIN must be 4 to 8 digits', 'error'); return; }
+  if (nw !== conf) { toast('PINs do not match', 'error'); return; }
+  const btn = document.getElementById('cp-save'); if (btn) btn.disabled = true;
+  try {
+    await CraveAuth.callAuthFunction(supabaseClient, 'change_own_pin', { current_pin: cur, new_pin: nw });
+    closeModal(); toast('PIN updated', 'success');
+  } catch (err) {
+    toast(err.message || 'Could not change PIN', 'error');
+  } finally { if (btn) btn.disabled = false; }
+}
 
+function openOwnerPasswordModal(){
+  showModal(`
+  <h3>🔑 Change Password — ${escapeHtml(currentUser)}</h3>
+  <div style="margin-bottom:.75rem"><label class="lbl-sm">Current password</label>
+    <input type="password" class="input-field" style="width:100%" id="cp-current" autocomplete="current-password"></div>
+  <div style="margin-bottom:.75rem"><label class="lbl-sm">New password (at least 10 characters)</label>
+    <input type="password" class="input-field" style="width:100%" id="cp-new" autocomplete="new-password" oninput="evalPasswordStrength(this.value)">
+    <div id="pwd-strength-bar" style="height:4px;background:var(--surface3);border-radius:2px;margin-top:.4rem;overflow:hidden"><div id="pwd-strength-fill" style="height:100%;width:0;border-radius:2px;transition:.3s"></div></div>
+    <div id="pwd-strength-lbl" style="font-size:.7rem;color:var(--text3);margin-top:.25rem"></div></div>
+  <div style="margin-bottom:1rem"><label class="lbl-sm">Confirm new password</label>
+    <input type="password" class="input-field" style="width:100%" id="cp-confirm" autocomplete="new-password"></div>
+  <div class="modal-footer">
+    <button class="btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn-primary" id="cp-save" onclick="saveOwnerPassword()">🔐 Update Password</button>
+  </div>`);
+}
+
+async function saveOwnerPassword(){
+  const cur = document.getElementById('cp-current')?.value || '';
+  const nw = document.getElementById('cp-new')?.value || '';
+  const conf = document.getElementById('cp-confirm')?.value || '';
+  if (nw.length < 10) { toast('New password must be at least 10 characters', 'error'); return; }
+  if (nw !== conf) { toast('Passwords do not match', 'error'); return; }
+  const btn = document.getElementById('cp-save'); if (btn) btn.disabled = true;
+  try {
+    await CraveAuth.callAuthFunction(supabaseClient, 'change_own_password', { current_password: cur, new_password: nw });
+    closeModal(); toast('Password updated', 'success');
+  } catch (err) {
+    toast(err.message || 'Could not change password', 'error');
+  } finally { if (btn) btn.disabled = false; }
+}
+
+let staffProfiles = [];
+async function openManageUsers(){
+  if (!currentProfile || !['owner', 'manager'].includes(currentProfile.role)) return;
+  const { data, error } = await supabaseClient.from('profiles')
+    .select('user_id, username, name, role, active').order('role').order('username');
+  if (error) { toast('Could not load staff list', 'error'); return; }
+  staffProfiles = data || [];
+  const roles = CraveAuth.manageableRoles(currentProfile.role);
+  showModal(`
+  <h3>👥 Staff accounts</h3>
+  <p style="font-size:.82rem;color:var(--text2);margin-bottom:1rem">Staff sign in with username + PIN. Accounts are deactivated, never deleted.</p>
+  <div style="max-height:220px;overflow-y:auto;margin-bottom:1rem;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);padding:.5rem">
+    ${staffProfiles.map(u => {
+      const canManage = roles.includes(u.role) && u.user_id !== currentProfile.user_id;
+      return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem .65rem;border-bottom:1px solid var(--border);font-size:.85rem;${u.active ? '' : 'opacity:.55'}">
+        <div>
+          <strong style="color:var(--text1)">${escapeHtml(u.name || u.username)}</strong>
+          <span style="color:var(--text3);font-size:.78rem">@${escapeHtml(u.username)}</span>
+          <div style="font-size:.72rem;color:var(--gold)">${escapeHtml(CraveAuth.roleLabel(u.role))}${u.active ? '' : ' · inactive'}</div>
+        </div>
+        ${canManage ? `<div style="display:flex;gap:.3rem">
+          <button class="btn-sm btn-gold" style="padding:.2rem .5rem;font-size:.75rem" onclick="promptResetPin(${jsArg(u.user_id)})">Reset PIN</button>
+          <button class="btn-sm ${u.active ? 'btn-red' : 'btn-gold'}" style="padding:.2rem .5rem;font-size:.75rem" onclick="setStaffActive(${jsArg(u.user_id)}, ${u.active ? 'false' : 'true'})">${u.active ? 'Deactivate' : 'Activate'}</button>
+        </div>` : ''}
+      </div>`;
+    }).join('') || '<div style="padding:.5rem;color:var(--text3)">No accounts yet.</div>'}
+  </div>
   <div style="background:var(--surface1);border:1px solid var(--border2);border-radius:var(--radius2);padding:.75rem;margin-bottom:1rem">
-    <div style="font-weight:700;font-size:.82rem;color:var(--gold);margin-bottom:.5rem">➕ Add New Admin / User</div>
+    <div style="font-weight:700;font-size:.82rem;color:var(--gold);margin-bottom:.5rem">➕ Add staff member</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.5rem">
-      <input type="text" id="nu-username" class="input-field" placeholder="Username (e.g. admin2)">
-      <input type="password" id="nu-password" class="input-field" placeholder="Password">
+      <input type="text" id="nu-name" class="input-field" placeholder="Full name" maxlength="80">
+      <input type="text" id="nu-username" class="input-field" placeholder="Username (e.g. ali)" maxlength="32" autocapitalize="none" autocomplete="off">
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
-      <input type="text" id="nu-name" class="input-field" placeholder="Full Name (optional)">
-      <select id="nu-role" class="input-field">
-        <option value="Admin">Admin</option>
-        <option value="Manager">Manager</option>
-        <option value="Cashier">Cashier</option>
-      </select>
+      <select id="nu-role" class="input-field">${roles.map(r => `<option value="${r}">${escapeHtml(CraveAuth.roleLabel(r))}</option>`).join('')}</select>
+      <input type="password" id="nu-pin" class="input-field" placeholder="PIN (4–8 digits)" inputmode="numeric" maxlength="8" autocomplete="off">
     </div>
-    <button class="btn-primary" style="width:100%;margin-top:.75rem;padding:.45rem" onclick="addNewUserAccount()">Add Account</button>
+    <button class="btn-primary" id="nu-save" style="width:100%;margin-top:.75rem;padding:.45rem" onclick="addNewUserAccount()">Add Account</button>
   </div>
-
-  <div class="modal-footer">
-    <button class="btn-outline" onclick="openAdminOwnPassword()">← Change My Password</button>
-    <button class="btn-primary" onclick="closeModal()">Done</button>
-  </div>`);
+  <div class="modal-footer"><button class="btn-primary" onclick="closeModal()">Done</button></div>`);
 }
 
 async function addNewUserAccount(){
-  const uname = document.getElementById('nu-username')?.value?.trim();
-  const pwd = document.getElementById('nu-password')?.value;
-  const name = document.getElementById('nu-name')?.value?.trim() || uname;
-  const role = document.getElementById('nu-role')?.value || 'Admin';
-
-  if (!uname) { toast('Enter a username', 'error'); return; }
-  if (!pwd || pwd.length < 4) { toast('Password must be at least 4 characters', 'error'); return; }
-  if (appUsers.some(u => u.username.toLowerCase() === uname.toLowerCase())) {
-    toast('Username already exists', 'error');
-    return;
+  const name = (document.getElementById('nu-name')?.value || '').trim();
+  const username = (document.getElementById('nu-username')?.value || '').trim().toLowerCase();
+  const role = document.getElementById('nu-role')?.value || '';
+  const pin = document.getElementById('nu-pin')?.value || '';
+  if (!name) { toast('Enter a name', 'error'); return; }
+  if (!/^[a-z0-9._-]{3,32}$/.test(username)) { toast('Username: 3–32 letters, digits, . _ -', 'error'); return; }
+  if (!CraveAuth.isValidPin(pin)) { toast('PIN must be 4 to 8 digits', 'error'); return; }
+  const btn = document.getElementById('nu-save'); if (btn) btn.disabled = true;
+  try {
+    await CraveAuth.callAuthFunction(supabaseClient, 'create_staff', { name, username, role, pin });
+    toast(`Account "${username}" added`, 'success');
+    openManageUsers();
+  } catch (err) {
+    toast(err.message || 'Could not add account', 'error');
+    if (btn) btn.disabled = false;
   }
-
-  appUsers.push({ username: uname, password: pwd, role: role, name: name });
-  await saveToLocal();
-  toast(`User "${uname}" added!`, 'success');
-  openManageUsers();
 }
 
-async function deleteUserAccount(uname){
-  if (uname.toLowerCase() === 'admin') {
-    toast('Cannot delete primary admin account', 'error');
-    return;
-  }
-  appUsers = appUsers.filter(u => u.username.toLowerCase() !== uname.toLowerCase());
-  await saveToLocal();
-  toast(`User "${uname}" removed`, 'info');
-  openManageUsers();
+function promptResetPin(userId){
+  const u = staffProfiles.find(p => p.user_id === userId);
+  if (!u) return;
+  showModal(`
+  <h3>Reset PIN — ${escapeHtml(u.name || u.username)}</h3>
+  <div style="margin-bottom:1rem"><label class="lbl-sm">New PIN (4–8 digits)</label>
+    <input type="password" inputmode="numeric" maxlength="8" class="input-field" style="width:100%" id="rp-pin" autocomplete="off"></div>
+  <div class="modal-footer">
+    <button class="btn-outline" onclick="openManageUsers()">← Back</button>
+    <button class="btn-primary" onclick="saveResetPin(${jsArg(userId)})">Save PIN</button>
+  </div>`);
+}
+
+async function saveResetPin(userId){
+  const pin = document.getElementById('rp-pin')?.value || '';
+  if (!CraveAuth.isValidPin(pin)) { toast('PIN must be 4 to 8 digits', 'error'); return; }
+  try {
+    await CraveAuth.callAuthFunction(supabaseClient, 'reset_pin', { user_id: userId, pin });
+    toast('PIN reset', 'success');
+    openManageUsers();
+  } catch (err) { toast(err.message || 'Could not reset PIN', 'error'); }
+}
+
+async function setStaffActive(userId, active){
+  try {
+    await CraveAuth.callAuthFunction(supabaseClient, 'set_active', { user_id: userId, active: !!active });
+    toast(active ? 'Account activated' : 'Account deactivated', 'success');
+    openManageUsers();
+  } catch (err) { toast(err.message || 'Could not update account', 'error'); }
 }
 
 function evalPasswordStrength(val){
@@ -5767,8 +5893,8 @@ function evalPasswordStrength(val){
   const lbl=document.getElementById('pwd-strength-lbl');
   if(!fill||!lbl)return;
   let score=0;
-  if(val.length>=4)score++;
-  if(val.length>=8)score++;
+  if(val.length>=10)score++;
+  if(val.length>=14)score++;
   if(/[A-Z]/.test(val))score++;
   if(/[0-9]/.test(val))score++;
   if(/[^A-Za-z0-9]/.test(val))score++;
@@ -5782,41 +5908,6 @@ function evalPasswordStrength(val){
   const l=levels[Math.min(score,4)];
   fill.style.width=l.w; fill.style.background=l.col;
   lbl.textContent=l.txt; lbl.style.color=l.col;
-}
-
-async function saveNewPassword(){
-  const current=document.getElementById('cp-current').value;
-  const nw=document.getElementById('cp-new').value;
-  const confirm=document.getElementById('cp-confirm').value;
-
-  const user = appUsers.find(u => u.username.toLowerCase() === (currentUser || 'admin').toLowerCase());
-  const currentPwd = user ? user.password : ADMIN_CREDENTIALS.password;
-
-  if(!current){toast('Enter your current password','error');return;}
-  if(current!==currentPwd){toast('Current password is incorrect','error');return;}
-  if(!nw||nw.length<4){toast('New password must be at least 4 characters','error');return;}
-  if(nw===current){toast('New password must differ from current password','error');return;}
-  if(nw!==confirm){toast('Passwords do not match','error');return;}
-
-  if (user) {
-    user.password = nw;
-  } else {
-    appUsers.push({ username: currentUser || 'admin', password: nw, role: 'Admin', name: 'Master Admin' });
-  }
-  ADMIN_CREDENTIALS.password = nw;
-
-  await saveToLocal();
-
-  closeModal();
-  showModal(`
-  <div style="text-align:center;padding:1rem">
-    <div style="font-size:2.5rem;margin-bottom:.75rem">✅</div>
-    <div style="font-family:'Playfair Display',serif;color:var(--green);font-size:1.3rem;margin-bottom:.5rem">Password Updated!</div>
-    <p style="color:var(--text2);font-size:.88rem">Password for <strong style="color:var(--text1)">${currentUser}</strong> has been updated successfully.</p>
-    <div style="display:flex;gap:.5rem;justify-content:center;margin-top:1.25rem">
-      <button class="btn-primary" style="padding:.65rem 1.5rem" onclick="closeModal()">Done</button>
-    </div>
-  </div>`);
 }
 
 // ── MODAL & TOAST ──
@@ -5944,31 +6035,21 @@ async function validateSupabaseConnection() {
   }
 }
 
-const OFFICIAL_SUPABASE_URL = window.CRAVE_SUPABASE_URL || '';
-const OFFICIAL_SUPABASE_KEY = window.CRAVE_SUPABASE_KEY || '';
-
 function initSupabaseFromStorage() {
-  let rawUrl = localStorage.getItem('crave_supabase_url') || window.SUPABASE_URL || OFFICIAL_SUPABASE_URL;
-  let key = localStorage.getItem('crave_supabase_key') || window.SUPABASE_KEY || OFFICIAL_SUPABASE_KEY;
-
-  const keyLooksValid = !!key && (key.startsWith('sb_publishable_') || (key.startsWith('eyJ') && key.length >= 50));
-  if (!keyLooksValid) {
-    rawUrl = OFFICIAL_SUPABASE_URL;
-    key = OFFICIAL_SUPABASE_KEY;
-    try {
-      localStorage.setItem('crave_supabase_url', rawUrl);
-      localStorage.setItem('crave_supabase_key', key);
-    } catch(e){}
-  }
-
-  const url = rawUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+  if (supabaseClient) return true;
+  const url = String(window.SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+  const key = String(window.SUPABASE_KEY || '');
   const supaLib = window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
-  if (supaLib && url && key && url.includes('supabase.co')) {
+  if (supaLib && url && key && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) {
     try {
-      supabaseClient = supaLib.createClient(url, key);
-      console.log('⚡ Supabase Cloud Database Client Initialized ✓');
-      setupRealtimeSubscriptions();
-      validateSupabaseConnection();
+      supabaseClient = supaLib.createClient(url, key, {
+        auth: { persistSession: true, autoRefreshToken: true, storageKey: 'crave_auth_session' }
+      });
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        currentAccessToken = session ? session.access_token : '';
+        // Session ended elsewhere (refresh refused, account deactivated…).
+        if (event === 'SIGNED_OUT' && currentProfile) doLogout('expired');
+      });
       return true;
     } catch(e) { console.warn('Supabase init failed:', e); }
   }
@@ -5978,8 +6059,9 @@ function initSupabaseFromStorage() {
 try { initSupabaseFromStorage(); } catch(e){}
 
 
+let realtimeChannel = null;
 function setupRealtimeSubscriptions() {
-  if (!supabaseClient) return;
+  if (!supabaseClient || !currentProfile || realtimeChannel) return;
   try {
     const handleDbChange = (tableName) => {
       if (isSavingToCloud) return;
@@ -5987,24 +6069,14 @@ function setupRealtimeSubscriptions() {
       scheduleCloudReload([tableName]);
     };
 
-    supabaseClient
-      .channel('crave-rms-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => handleDbChange('orders'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tables' }, () => handleDbChange('tables'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'unpaid_bills' }, () => handleDbChange('unpaid_bills'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, () => handleDbChange('menu_items'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_categories' }, () => handleDbChange('menu_categories'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, () => handleDbChange('deals'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => handleDbChange('inventory'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'employees' }, () => handleDbChange('employees'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'petty_cash' }, () => handleDbChange('petty_cash'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_ledger' }, () => handleDbChange('sales_ledger'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'expense_ledger' }, () => handleDbChange('expense_ledger'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'cancelled_orders' }, () => handleDbChange('cancelled_orders'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_closeouts' }, () => handleDbChange('daily_closeouts'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, () => handleDbChange('app_users'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => handleDbChange('settings'))
-      .subscribe();
+    const readable = new Set(CraveAuth.readableTables(currentProfile.role));
+    let channel = supabaseClient.channel('crave-rms-sync');
+    ['orders', 'tables', 'unpaid_bills', 'menu_items', 'menu_categories', 'deals', 'inventory',
+     'employees', 'petty_cash', 'sales_ledger', 'expense_ledger', 'cancelled_orders',
+     'daily_closeouts', 'settings'].filter(t => readable.has(t)).forEach(t => {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => handleDbChange(t));
+    });
+    realtimeChannel = channel.subscribe();
   } catch(e) { console.warn('Realtime subscription error:', e); }
 }
 
@@ -6024,7 +6096,7 @@ function getApiBaseUrl() {
 async function apiCall(endpoint, method = 'GET', data = null) {
   try {
     const url = `${getApiBaseUrl()}/api/${endpoint}`;
-    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    const opts = { method, headers: apiHeaders(true) };
     if (data && method !== 'GET') opts.body = JSON.stringify(data);
     const res = await fetch(url, opts);
     if (!res.ok) return null;
@@ -6139,13 +6211,17 @@ const CLOUD_TABLE_SPECS = [
         cancelled_count: Number(c.cancelledCount || c.cancelled_count || 0),
         closed_by: c.closedBy || c.closed_by || '', timestamp: Number(c.timestamp) };
     }) },
-  { table: 'app_users', key: 'username', allowDelete: true,
-    records: () => (appUsers || []).map(u => ({
-      username: u.username, password: String(u.password || '1234'), role: u.role || 'Admin', name: u.name || u.username
-    })) },
   { table: 'settings', key: 'key', allowDelete: false,
     records: () => [{ key: 'nextPettyId', value: { nextPettyId: Number(nextPettyId || 1) } }] }
 ];
+
+// Only the tables the signed-in role may write are pushed (RLS would refuse
+// the rest); see CraveAuth.TABLE_ACCESS and migration 0003.
+function writableCloudSpecs() {
+  if (!currentProfile) return [];
+  const writable = new Set(CraveAuth.writableTables(currentProfile.role));
+  return CLOUD_TABLE_SPECS.filter(spec => writable.has(spec.table));
+}
 
 // Reload the given cloud tables (all when omitted) shortly, e.g. after the
 // server refused a stale write or a realtime event arrived.
@@ -6200,10 +6276,6 @@ async function saveToLocal(force = false) {
   }
   isSavingToCloud = true;
   try {
-    const currentSupConfig = {
-      url: localStorage.getItem('crave_supabase_url') || window.SUPABASE_URL || '',
-      key: localStorage.getItem('crave_supabase_key') || window.SUPABASE_KEY || '',
-    };
 
     // 1. Electron SQLite (Desktop app mode)
     if (window.api && typeof window.api.saveOrders === 'function') {
@@ -6220,10 +6292,9 @@ async function saveToLocal(force = false) {
           window.api.saveTables(tables),
           window.api.saveOrders(orders),
           window.api.saveUnpaidBills(unpaidBills),
-          window.api.saveAppUsers(appUsers),
           window.api.saveCancelledOrders ? window.api.saveCancelledOrders(cancelledOrders) : Promise.resolve(),
           window.api.saveDailyCloseouts ? window.api.saveDailyCloseouts(dailyCloseouts) : Promise.resolve(),
-          window.api.saveSettings({ nextPettyId, supabaseConfig: currentSupConfig }),
+          window.api.saveSettings({ nextPettyId }),
         ]);
         console.log('💾 Data saved to local SQLite database');
       } catch (err) {
@@ -6231,19 +6302,13 @@ async function saveToLocal(force = false) {
       }
     }
 
-    // 2. Central Backend REST API (Web Browser Profile A / Profile B / Mobile)
-    try {
-      await apiCall('save-all', 'POST', {
-        inventory, employees, pettyCash, salesLedger, expenseLedger,
-        menuItems, menuCategories, deals, tables, orders, unpaidBills, appUsers, cancelledOrders, dailyCloseouts,
-        settings: { nextPettyId, supabaseConfig: currentSupConfig }
-      });
-    } catch (e) {}
+    // 2. The LAN server no longer accepts whole-database writes (/api/save-all
+    //    was removed in Phase 2); devices on the LAN sync through Supabase.
 
     // 3. Supabase Cloud DB (Always permanently save to Supabase Cloud)
     if (!supabaseClient) initSupabaseFromStorage();
-    if (supabaseClient) {
-      const result = await cloudSync.push(CLOUD_TABLE_SPECS);
+    if (supabaseClient && currentProfile) {
+      const result = await cloudSync.push(writableCloudSpecs());
       if (result.failed.length > 0) console.warn('Supabase sync warnings:', result.failed);
       if (result.rejected > 0) {
         console.warn(`☁️ ${result.rejected} change(s) were based on older cloud data and were not saved; reloading.`, result.tables);
@@ -6266,7 +6331,6 @@ async function saveToLocal(force = false) {
       localStorage.setItem('crave_web_tables', JSON.stringify(tables || []));
       localStorage.setItem('crave_web_orders', JSON.stringify(orders || []));
       localStorage.setItem('crave_web_unpaid_bills', JSON.stringify(unpaidBills || {}));
-      localStorage.setItem('crave_web_app_users', JSON.stringify(appUsers || []));
       localStorage.setItem('crave_web_cancelled_orders', JSON.stringify(cancelledOrders || []));
       localStorage.setItem('crave_web_daily_closeouts', JSON.stringify(dailyCloseouts || []));
       localStorage.setItem('crave_web_next_petty_id', String(nextPettyId || 1));
@@ -6293,7 +6357,7 @@ async function loadFromLocal(options = {}) {
     // 1. Electron SQLite (Desktop app mode)
     if (!cloudOnly && window.api && typeof window.api.getMenuItems === 'function') {
       try {
-        const [inv, emp, pc, sl, el, mi, mc, dl, tb, ord, ub, settings, usr, co, dc] = await Promise.all([
+        const [inv, emp, pc, sl, el, mi, mc, dl, tb, ord, ub, settings, co, dc] = await Promise.all([
           window.api.getInventory(),
           window.api.getEmployees(),
           window.api.getPettyCash(),
@@ -6306,7 +6370,6 @@ async function loadFromLocal(options = {}) {
           window.api.getOrders(),
           window.api.getUnpaidBills(),
           window.api.getSettings(),
-          window.api.getAppUsers(),
           window.api.getCancelledOrders ? window.api.getCancelledOrders() : Promise.resolve([]),
           window.api.getDailyCloseouts ? window.api.getDailyCloseouts() : Promise.resolve([])
         ]);
@@ -6324,16 +6387,7 @@ async function loadFromLocal(options = {}) {
         if (ub && typeof ub === 'object') unpaidBills = ub;
         if (Array.isArray(co))  cancelledOrders = co.map(c => ({ ...c, cost: Number(c.cost||0), closed: !!c.closed, closeoutId: c.closeoutId || '' }));
         if (Array.isArray(dc))  dailyCloseouts = dc;
-        if (Array.isArray(usr) && usr.length > 0) {
-          appUsers = usr;
-          const adminUser = appUsers.find(u => u.username.toLowerCase() === 'admin');
-          if (adminUser) ADMIN_CREDENTIALS.password = adminUser.password;
-        }
         if (settings && settings.nextPettyId != null) nextPettyId = settings.nextPettyId;
-        if (settings && settings.supabaseConfig) {
-          if (settings.supabaseConfig.url) window.SUPABASE_URL = settings.supabaseConfig.url;
-          if (settings.supabaseConfig.key) window.SUPABASE_KEY = settings.supabaseConfig.key;
-        }
 
         console.log('✅ Loaded data from SQLite database ✓');
         loadedFromCentral = true;
@@ -6359,13 +6413,8 @@ async function loadFromLocal(options = {}) {
         if (Array.isArray(d.orders)) orders         = d.orders;
         if (Array.isArray(d.cancelledOrders)) cancelledOrders = d.cancelledOrders.map(c => ({ ...c, cost: Number(c.cost||0), closed: !!c.closed, closeoutId: c.closeoutId || '' }));
         if (Array.isArray(d.dailyCloseouts)) dailyCloseouts = d.dailyCloseouts;
-        if (Array.isArray(d.appUsers) && d.appUsers.length > 0) appUsers = d.appUsers;
         if (d.unpaidBills && typeof d.unpaidBills === 'object') unpaidBills = d.unpaidBills;
         if (d.settings && d.settings.nextPettyId != null) nextPettyId = d.settings.nextPettyId;
-        if (d.settings && d.settings.supabaseConfig) {
-          if (d.settings.supabaseConfig.url) window.SUPABASE_URL = d.settings.supabaseConfig.url;
-          if (d.settings.supabaseConfig.key) window.SUPABASE_KEY = d.settings.supabaseConfig.key;
-        }
 
         console.log('✅ Loaded data from Central Backend Database ✓');
         loadedFromCentral = true;
@@ -6388,7 +6437,6 @@ async function loadFromLocal(options = {}) {
         const localEl  = localStorage.getItem('crave_web_expense_ledger');
         const localCo  = localStorage.getItem('crave_web_cancelled_orders');
         const localDc  = localStorage.getItem('crave_web_daily_closeouts');
-        const localUsr = localStorage.getItem('crave_web_app_users');
         const localPid = localStorage.getItem('crave_web_next_petty_id');
 
         if (localOrd) orders         = JSON.parse(localOrd);
@@ -6404,7 +6452,6 @@ async function loadFromLocal(options = {}) {
         if (Array.isArray(localEl)) expenseLedger = localEl.map(e => ({ ...e, amount: Number(e.amount||0) }));
         if (localCo)  cancelledOrders = (JSON.parse(localCo)||[]).map(c => ({ ...c, cost: Number(c.cost||0), closed: !!c.closed, closeoutId: c.closeoutId || '' }));
         if (localDc)  dailyCloseouts = JSON.parse(localDc);
-        if (localUsr) appUsers       = JSON.parse(localUsr);
         if (localPid) nextPettyId    = parseInt(localPid) || 1;
 
         if (localOrd || localTb || localMi) {
@@ -6417,7 +6464,7 @@ async function loadFromLocal(options = {}) {
 
     // 3. Supabase Cloud Sync (Cloud DB - Master Cloud State)
     if (!supabaseClient) initSupabaseFromStorage();
-    if (supabaseClient) {
+    if (supabaseClient && currentProfile) {
       try {
         // The Supabase query builder is only "thenable" (has .then) — it is not
         // a real Promise, so it has no .catch()/.finally() of its own. Chaining
@@ -6427,7 +6474,9 @@ async function loadFromLocal(options = {}) {
         const safeQuery = (builder) => Promise.resolve(builder).catch(() => ({ data: null }));
         // Rows include tombstones (deleted_at set) so cloudSync learns their
         // versions; only live rows are mapped into the app below.
-        const fetchTable = (table, build) => (!onlyTables || onlyTables.has(table))
+        // Only tables this role may read (others would just come back empty).
+        const readable = new Set(CraveAuth.readableTables(currentProfile.role));
+        const fetchTable = (table, build) => (readable.has(table) && (!onlyTables || onlyTables.has(table)))
           ? safeQuery(build(supabaseClient.from(table).select('*')))
           : Promise.resolve({ data: null });
         const [
@@ -6444,7 +6493,6 @@ async function loadFromLocal(options = {}) {
           { data: cloudExp },
           { data: cloudCancelled },
           { data: cloudDailyCloseouts },
-          { data: cloudUsers },
           { data: cloudSettings }
         ] = await Promise.all([
           fetchTable('orders', q => q.neq('status', 'completed')),
@@ -6460,7 +6508,6 @@ async function loadFromLocal(options = {}) {
           fetchTable('expense_ledger', q => q.order('id', { ascending: true })),
           fetchTable('cancelled_orders', q => q),
           fetchTable('daily_closeouts', q => q),
-          fetchTable('app_users', q => q),
           fetchTable('settings', q => q)
         ]);
         const live = (table, key, rows) => Array.isArray(rows) ? cloudSync.ingest(table, key, rows) : null;
@@ -6477,7 +6524,6 @@ async function loadFromLocal(options = {}) {
         const liveExp = live('expense_ledger', 'id', cloudExp);
         const liveCancelled = live('cancelled_orders', 'id', cloudCancelled);
         const liveDailyCloseouts = live('daily_closeouts', 'id', cloudDailyCloseouts);
-        const liveUsers = live('app_users', 'username', cloudUsers);
         const liveSettings = live('settings', 'key', cloudSettings);
 
         if (Array.isArray(liveOrders)) {
@@ -6591,16 +6637,16 @@ async function loadFromLocal(options = {}) {
           }));
         }
 
-        if (Array.isArray(liveUsers) && liveUsers.length > 0) {
-          appUsers = liveUsers.map(r => ({
-            username: r.username, password: r.password, role: r.role || 'Admin', name: r.name || ''
-          }));
-        }
-
         if (Array.isArray(liveSettings) && liveSettings.length > 0) {
           const pSetting = liveSettings.find(s => s.key === 'nextPettyId');
           if (pSetting && pSetting.value && pSetting.value.nextPettyId) {
             nextPettyId = pSetting.value.nextPettyId;
+          }
+          const secSetting = liveSettings.find(s => s.key === 'security');
+          const newSecurity = secSetting && secSetting.value ? secSetting.value : null;
+          if (JSON.stringify(newSecurity) !== JSON.stringify(securitySettings)) {
+            securitySettings = newSecurity;
+            if (idleTimer) startIdleTimer();
           }
         }
 
@@ -6609,7 +6655,7 @@ async function loadFromLocal(options = {}) {
           menu_categories: cloudCats, deals: cloudDeals, inventory: cloudInv, employees: cloudEmp,
           petty_cash: cloudPc, sales_ledger: cloudSales, expense_ledger: cloudExp,
           cancelled_orders: cloudCancelled, daily_closeouts: cloudDailyCloseouts,
-          app_users: cloudUsers, settings: cloudSettings
+          settings: cloudSettings
         };
         CLOUD_TABLE_SPECS.forEach(spec => {
           const rows = fetchedByTable[spec.table];
@@ -6625,8 +6671,7 @@ async function loadFromLocal(options = {}) {
           neverSeeded(cloudDeals, deals) ||
           neverSeeded(cloudTables, tables) ||
           neverSeeded(cloudInv, inventory) ||
-          neverSeeded(cloudEmp, employees) ||
-          neverSeeded(cloudUsers, appUsers)
+          neverSeeded(cloudEmp, employees)
         );
         if (needsCloudSeed) {
           console.log('⚡ Auto-seeding local data to Supabase Cloud DB...');
@@ -6649,7 +6694,6 @@ async function loadFromLocal(options = {}) {
             if (window.api.saveExpenseLedger && Array.isArray(expenseLedger)) window.api.saveExpenseLedger(expenseLedger);
             if (window.api.saveCancelledOrders && Array.isArray(cancelledOrders)) window.api.saveCancelledOrders(cancelledOrders);
             if (window.api.saveDailyCloseouts && Array.isArray(dailyCloseouts)) window.api.saveDailyCloseouts(dailyCloseouts);
-            if (window.api.saveAppUsers && Array.isArray(appUsers)) window.api.saveAppUsers(appUsers);
           } catch (e) {}
         }
       } catch (err) {
@@ -6677,38 +6721,21 @@ async function loadFromLocal(options = {}) {
 }
 
 function openCloudConfigModal() {
-  const currentUrl = localStorage.getItem('crave_supabase_url') || window.SUPABASE_URL || '';
-  const currentKey = localStorage.getItem('crave_supabase_key') || window.SUPABASE_KEY || '';
+  if (!currentProfile || !['owner', 'manager'].includes(currentProfile.role)) return;
   const isConnected = !!supabaseClient;
-
-  openModal(`
-    <div style="padding:1rem;max-width:500px;margin:0 auto">
-      <h2 style="font-family:'Playfair Display',serif;color:var(--gold);margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem">
-        ☁️ Supabase Cloud Database Sync
-      </h2>
+  const host = (() => { try { return new URL(window.SUPABASE_URL).host; } catch (e) { return 'not configured'; } })();
+  showModal(`
+    <div style="padding:.5rem;max-width:500px;margin:0 auto">
+      <h3>☁️ Cloud Database</h3>
       <p style="font-size:.82rem;color:var(--text2);margin-bottom:1rem;line-height:1.4">
-        Connect all Mobile Phones, Cashier PCs, and Kitchen Tablets to the same database so orders update instantly across all devices.
+        All phones, cashier PCs and kitchen tablets share one Supabase database. The project is set when the app is installed (it cannot be changed here).
       </p>
-
-      <div style="background:${isConnected ? 'rgba(16,185,129,0.12)' : 'rgba(255,59,48,0.12)'};border:1px solid ${isConnected ? 'var(--green)' : 'var(--red)'};border-radius:8px;padding:.75rem 1rem;margin-bottom:1.2rem;font-size:.85rem;color:${isConnected ? 'var(--green)' : 'var(--red)'};display:flex;align-items:center;gap:.5rem">
-        <span>${isConnected ? '🟢' : '🔴'}</span>
-        <strong>Status:</strong> ${isConnected ? 'Connected & Syncing Live' : 'Not Connected (Isolated Browser Storage)'}
+      <div style="background:${isConnected ? 'rgba(16,185,129,0.12)' : 'rgba(255,59,48,0.12)'};border:1px solid ${isConnected ? 'var(--green)' : 'var(--red)'};border-radius:8px;padding:.75rem 1rem;margin-bottom:1.2rem;font-size:.85rem;color:${isConnected ? 'var(--green)' : 'var(--red)'}">
+        <strong>Status:</strong> ${isConnected ? 'Connected' : 'Not connected'} · ${escapeHtml(host)}
       </div>
-
-      <div class="form-group">
-        <label>Supabase Project URL</label>
-        <input type="text" id="cloud-url-input" placeholder="https://xxxx.supabase.co" value="${currentUrl}">
-      </div>
-
-      <div class="form-group">
-        <label>Supabase Anon API Key</label>
-        <input type="password" id="cloud-key-input" placeholder="eyJhbGciOi..." value="${currentKey}">
-      </div>
-
-      <div style="display:flex;gap:.5rem;margin-top:1.5rem;flex-wrap:wrap">
-        <button class="btn" style="flex:1" onclick="saveCloudConfig()">💾 Save & Connect</button>
-        <button class="btn" style="background:var(--surface2);color:var(--text1);border:1px solid var(--border);flex:1" onclick="pushAllDataToCloud()">⬆️ Push Local → Cloud</button>
-        <button class="btn" style="background:var(--surface2);color:var(--text1);border:1px solid var(--border);flex:1" onclick="closeModal()">Close</button>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="pushAllDataToCloud()">⬆️ Push Local → Cloud</button>
+        <button class="btn-primary" onclick="closeModal()">Close</button>
       </div>
     </div>
   `);
@@ -6720,55 +6747,27 @@ async function clearAllExceptMenu() {
   toast('Disabled: this action permanently deleted financial records. An audit-safe replacement (reversal entries) will come in a later phase.', 'error');
 }
 
-async function saveCloudConfig() {
-  const url = document.getElementById('cloud-url-input').value.trim();
-  const key = document.getElementById('cloud-key-input').value.trim();
-
-  if (!url || !key) {
-    showToast('Please enter both Supabase URL and Anon Key', 'warning');
-    return;
-  }
-
-  localStorage.setItem('crave_supabase_url', url);
-  localStorage.setItem('crave_supabase_key', key);
-
-  window.SUPABASE_URL = url;
-  window.SUPABASE_KEY = key;
-
-  const connected = initSupabaseFromStorage();
-  if (connected) {
-    showToast('⚡ Cloud DB Connected Successfully!', 'success');
-    await loadFromLocal();
-    if (typeof renderOrders === 'function') renderOrders();
-    if (typeof renderTables === 'function') renderTables();
-    if (typeof renderMenu === 'function') renderMenu();
-    closeModal();
-  } else {
-    showToast('❌ Connection Failed! Check URL & Key', 'error');
-  }
-}
-
 async function pushAllDataToCloud() {
-  if (!supabaseClient) {
-    showToast('Please connect to Supabase Cloud DB first!', 'warning');
+  if (!supabaseClient || !currentProfile) {
+    toast('Not connected to the cloud database', 'error');
     return;
   }
   try {
-    showToast('⏳ Syncing all local data to Cloud DB...', 'info');
+    toast('⏳ Syncing all local data to Cloud DB...', 'info');
     // Offer every local row again. Rows based on an older cloud version are
     // refused by the database, so this never overwrites newer cloud data.
     cloudSync.resetSnapshots();
-    const result = await cloudSync.push(CLOUD_TABLE_SPECS);
+    const result = await cloudSync.push(writableCloudSpecs());
     if (result.failed.length > 0) throw new Error(result.failed.map(f => f.table + ': ' + f.error).join('; '));
     if (result.rejected > 0) {
-      showToast(`Pushed ${result.written} row(s); ${result.rejected} were older than the cloud copy and were skipped.`, 'warning');
+      toast(`Pushed ${result.written} row(s); ${result.rejected} were older than the cloud copy and were skipped.`, 'error');
       scheduleCloudReload();
     } else {
-      showToast('✅ All Local Data Successfully Pushed to Cloud Database!', 'success');
+      toast('✅ All Local Data Successfully Pushed to Cloud Database!', 'success');
     }
   } catch(e) {
     console.error('Push to cloud error:', e);
-    showToast('Failed to push data to Cloud DB', 'error');
+    toast('Failed to push data to Cloud DB', 'error');
   }
 }
 
@@ -6790,7 +6789,7 @@ async function pushAllDataToCloud() {
 let cloudPollInFlight = false;
 const lastCloudTableVersions = new Map();
 async function pollCloudChanges() {
-  if (!supabaseClient || document.hidden || isSavingToCloud || cloudPollInFlight) return;
+  if (!supabaseClient || !currentProfile || document.hidden || isSavingToCloud || cloudPollInFlight) return;
   cloudPollInFlight = true;
   try {
     const { data, error } = await Promise.resolve(supabaseClient.rpc('sync_table_versions')).catch(err => ({ error: err }));
@@ -6812,22 +6811,26 @@ async function pollCloudChanges() {
 setInterval(pollCloudChanges, 7000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollCloudChanges(); });
 
-// Boot initialization: load users & show Sign-In screen
+// Boot: nothing is loaded before sign-in. First run shows the setup wizard;
+// otherwise a stored session opens the app, else the sign-in screen.
 document.addEventListener('DOMContentLoaded', async () => {
-  if (typeof loadFromLocal === 'function') {
-    await loadFromLocal().catch(e => console.warn('Boot load error:', e));
+  showLoginScreen();
+  setLoginMode('staff');
+  try {
+    localStorage.removeItem('crave_web_app_users'); // plain-text users of older versions
+    const reason = sessionStorage.getItem('crave_logout_reason');
+    sessionStorage.removeItem('crave_logout_reason');
+    if (reason === 'idle') showLoginError('Signed out after a period of inactivity.');
+    if (reason === 'expired') showLoginError('Your session ended. Please sign in again.');
+  } catch (e) {}
+  if (!requireCloud()) return;
+  try {
+    const status = await CraveAuth.callAuthFunction(supabaseClient, 'setup_status', {});
+    if (status && status.needsSetup) { showSetupPanel(true); return; }
+  } catch (e) {
+    console.warn('Setup status unavailable:', e.message);
   }
-  if (typeof loadAppUsers === 'function') {
-    await loadAppUsers().catch(e => console.warn('Load users error:', e));
-  }
-
-  const loginScr = document.getElementById('login-screen');
-  if (loginScr) loginScr.style.display = 'flex';
-
-  const appScr = document.getElementById('app');
-  if (appScr) appScr.style.display = 'none';
-
-  selectQuickUser('admin');
+  await enterAppForSession().catch(e => console.warn('Session restore error:', e));
 });
 </script>
 </body>

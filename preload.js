@@ -40,8 +40,6 @@ contextBridge.exposeInMainWorld('api', {
   getSettings: () => ipcRenderer.invoke('db:getSettings'),
   saveSettings: (s) => ipcRenderer.invoke('db:saveSettings', s),
 
-  getAppUsers: () => ipcRenderer.invoke('db:getAppUsers'),
-  saveAppUsers: (users) => ipcRenderer.invoke('db:saveAppUsers', users),
 
   getCancelledOrders: () => ipcRenderer.invoke('db:getCancelledOrders'),
   saveCancelledOrders: (c) => ipcRenderer.invoke('db:saveCancelledOrders', c),

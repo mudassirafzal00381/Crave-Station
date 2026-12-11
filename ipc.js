@@ -64,8 +64,6 @@ function registerIpcHandlers(db) {
     'db:getSettings': () => db.getSettings(),
     'db:saveSettings': (e, s) => db.saveSettings(s),
 
-    'db:getAppUsers': () => db.getAppUsers(),
-    'db:saveAppUsers': (e, u) => db.saveAppUsers(u),
 
     'db:getCancelledOrders': () => db.getCancelledOrders(),
     'db:saveCancelledOrders': (e, c) => db.saveCancelledOrders(c),

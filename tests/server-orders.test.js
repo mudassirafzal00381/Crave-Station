@@ -25,14 +25,18 @@ require.cache[path.resolve(__dirname, '../database.js')] = { id: 'database', fil
 const { startServer, stopServer } = require('../server.js');
 
 const PORT = 48591;
+// Phase 2: every /api route needs a verified token; the verifier is stubbed
+// here (tests/server-auth.test.js covers the real check).
+const verifyToken = async (t) => { if (t !== 'good-token') throw new Error('bad'); return { sub: 'u1' }; };
 const call = async (method, url, body) => {
   const res = await fetch(`http://127.0.0.1:${PORT}${url}`, {
-    method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined
+    method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer good-token' },
+    body: body ? JSON.stringify(body) : undefined
   });
   return { status: res.status, json: await res.json() };
 };
 
-test.before(async () => { assert.equal(await startServer(PORT), true); });
+test.before(async () => { assert.equal(await startServer(PORT, { verifyToken }), true); });
 test.after(async () => { await stopServer(); });
 
 test('PUT /api/orders/:id updates that order, not another one', async () => {

@@ -6,10 +6,11 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "npx electron .",
-    "server": "node server.js",
+    "config": "node scripts/write-env-config.js",
+    "start": "node scripts/write-env-config.js && npx electron .",
+    "server": "node scripts/write-env-config.js && node server.js",
     "test": "node --test \"tests/*.test.js\"",
-    "dist": "electron-builder --win"
+    "dist": "node scripts/write-env-config.js && electron-builder --win"
   },
   "devDependencies": {
     "electron": "^33.4.11",
@@ -34,7 +35,12 @@
       "!process_logo.ps1",
       "!scratch_*",
       "!.claude/**",
-      "!dist/**"
+      "!dist/**",
+      "!.env",
+      "!.env.*",
+      "!supabase/**",
+      "!tests/**",
+      "!docs/**"
     ],
     "asarUnpack": [
       "**/*.node"

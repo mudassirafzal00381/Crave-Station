@@ -9,3 +9,4 @@ renderer/logo_base64.txt
 .env
 .env.*
 !.env.example
+renderer/env-config.js

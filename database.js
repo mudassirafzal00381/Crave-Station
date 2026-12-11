@@ -266,12 +266,9 @@ function createSchema() {
       value TEXT
     );
 
-    CREATE TABLE IF NOT EXISTS app_users (
-      username TEXT PRIMARY KEY,
-      password TEXT NOT NULL,
-      role     TEXT NOT NULL DEFAULT 'Admin',
-      name     TEXT DEFAULT ''
-    );
+    -- Phase 2: accounts live in Supabase Auth. The old app_users table held
+    -- plain-text passwords (default 1234); it is removed (owner-approved).
+    DROP TABLE IF EXISTS app_users;
 
     CREATE TABLE IF NOT EXISTS cancelled_orders (
       id         TEXT PRIMARY KEY,
@@ -644,7 +641,6 @@ function getAllData() {
     orders: getOrders(),
     unpaidBills: getUnpaidBills(),
     settings: getSettings(),
-    appUsers: getAppUsers(),
     cancelledOrders: getCancelledOrders(),
     dailyCloseouts: getDailyCloseouts(),
   };
@@ -664,7 +660,6 @@ function saveAllData(data) {
   if (data.orders) saveOrders(data.orders);
   if (data.unpaidBills) saveUnpaidBills(data.unpaidBills);
   if (data.settings) saveSettings(data.settings);
-  if (data.appUsers) saveAppUsers(data.appUsers);
   if (data.cancelledOrders) saveCancelledOrders(data.cancelledOrders);
   if (data.dailyCloseouts) saveDailyCloseouts(data.dailyCloseouts);
 }
@@ -702,47 +697,6 @@ function clearAllData() {
   throw new Error('clearAllData is disabled: financial records must not be hard-deleted');
 }
 
-function getAppUsers() {
-  const rows = db.prepare('SELECT * FROM app_users').all();
-  const defaultUsers = [
-    { username: 'admin', password: '1234', role: 'Admin', name: 'Master Admin / Manager' },
-    { username: 'order1', password: '1234', role: 'Order Taker', name: 'Order Taker 1' },
-    { username: 'order2', password: '1234', role: 'Order Taker', name: 'Order Taker 2' }
-  ];
-
-  if (rows.length === 0) {
-    const stmt = db.prepare('INSERT INTO app_users (username, password, role, name) VALUES (?, ?, ?, ?)');
-    for (const u of defaultUsers) {
-      stmt.run(u.username, u.password, u.role, u.name);
-    }
-    return defaultUsers;
-  }
-
-  // Ensure default order takers exist if only admin was present in database
-  let updated = false;
-  const insertStmt = db.prepare('INSERT OR IGNORE INTO app_users (username, password, role, name) VALUES (?, ?, ?, ?)');
-  for (const u of defaultUsers) {
-    if (!rows.some(r => String(r.username).toLowerCase() === u.username.toLowerCase())) {
-      insertStmt.run(u.username, u.password, u.role, u.name);
-      updated = true;
-    }
-  }
-
-  if (updated) {
-    return db.prepare('SELECT * FROM app_users').all();
-  }
-
-  return rows;
-}
-
-function saveAppUsers(users) {
-  replaceAll(
-    'app_users', users,
-    `INSERT INTO app_users (username, password, role, name) VALUES (@username, @password, @role, @name)`,
-    u => ({ username: u.username, password: u.password, role: u.role || 'Admin', name: u.name || u.username })
-  );
-}
-
 module.exports = {
   initDatabase,
   getSharedDbDirectory,
@@ -759,7 +713,6 @@ module.exports = {
   getSalesLedger, saveSalesLedger,
   getExpenseLedger, saveExpenseLedger,
   getSettings, saveSettings,
-  getAppUsers, saveAppUsers,
   getCancelledOrders, saveCancelledOrders,
   getDailyCloseouts, saveDailyCloseouts,
   getAllData, saveAllData,
