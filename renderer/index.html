@@ -13,6 +13,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="business-date.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
 
@@ -737,6 +738,22 @@ const API_BASE = window.location.origin; // e.g. http://192.168.1.5:3000
 let API_CONNECTED = false;
 const appLogoUrl = new URL('../logo.png', window.location.href).toString();
 
+// ── OUTPUT ESCAPING ──
+// Every user-controlled value (item/category/customer/employee names, notes,
+// addresses, phone numbers…) must pass through one of these before it is put
+// into a template string that becomes HTML.
+//   escapeHtml(v): text and attribute values, e.g. <div>${escapeHtml(o.note)}</div>
+//   jsArg(v):      a JS string argument inside an inline handler, e.g.
+//                  onclick="filterMenu(${jsArg(c)})"  (no quotes around it)
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"'`]/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'
+  })[ch]);
+}
+function jsArg(value) {
+  return escapeHtml(JSON.stringify(String(value ?? '')));
+}
+
 async function apiGet(endpoint) {
   try {
     const r = await fetch(API_BASE + endpoint);
@@ -912,7 +929,7 @@ async function loadAppUsers(){
 function showLoginError(msg) {
   const errBox = document.getElementById('login-error-msg');
   if (errBox) {
-    errBox.innerHTML = '<strong>⚠️ Alert:</strong> ' + msg;
+    errBox.innerHTML = '<strong>⚠️ Alert:</strong> ' + escapeHtml(msg);
     errBox.style.display = 'block';
   }
   if (typeof toast === 'function') toast(msg, 'error');
@@ -1055,7 +1072,7 @@ function buildNav(){
   const allowed=ROLES[currentRole]||ROLES.Admin;
   nav.innerHTML=allowed.map(t=>{
     const label = (currentRole === 'Order Taker' && t === 'orders') ? '🛍️ Take Order' : (TABS[t] || t);
-    return `<div class="nav-tab ${activeSection===t?'active':''}" data-section="${t}" onclick="showSection('${t}')">${label}</div>`;
+    return `<div class="nav-tab ${activeSection===t?'active':''}" data-section="${t}" onclick="showSection(${jsArg(t)})">${label}</div>`;
   }).join('');
 
   // Topbar visibility based on role
@@ -1122,8 +1139,8 @@ function orderLabel(o){
 // ── DASHBOARD ──
 function renderDashboard(){
   try {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const yesterdayStr = new Date(Date.now()-86400000).toISOString().split('T')[0];
+    const todayStr = getBusinessDate();
+    const yesterdayStr = BusinessDate.addDays(todayStr, -1);
     
     const safeSales = Array.isArray(salesLedger) ? salesLedger : [];
     const safeOrders = Array.isArray(orders) ? orders : [];
@@ -1153,7 +1170,7 @@ function renderDashboard(){
     <div class="stat-card"><div class="num" style="color:var(--red)">${pending}</div><div class="lbl">Pending Orders</div><div class="sub">Action needed</div></div>
     <div class="stat-card"><div class="num">${occupied}/${tables.length}</div><div class="lbl">Tables Occupied</div><div class="sub">${tables.filter(t=>t.status==='reserved').length} reserved</div></div>
     <div class="stat-card"><div class="num" style="color:${cancelledToday.length?'var(--red)':'var(--text2)'}">${cancelledToday.length}</div><div class="lbl">Today's Cancelled</div><div class="sub" style="color:var(--red)">Rs ${lostRevenueToday.toLocaleString()} lost</div></div>
-    <div class="stat-card"><div class="num" style="color:${lowStock.length?'var(--red)':'var(--green)'}">${lowStock.length}</div><div class="lbl">Low Stock Alerts</div><div class="sub">${lowStock.length?lowStock.slice(0,2).map(i=>i.item).join(', '):'All stocked'}</div></div>
+    <div class="stat-card"><div class="num" style="color:${lowStock.length?'var(--red)':'var(--green)'}">${lowStock.length}</div><div class="lbl">Low Stock Alerts</div><div class="sub">${lowStock.length?lowStock.slice(0,2).map(i=>escapeHtml(i.item)).join(', '):'All stocked'}</div></div>
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
     <div class="card card-gold">
@@ -1161,13 +1178,13 @@ function renderDashboard(){
       ${(() => {
         const active = orders.slice(0,5).map(o=>({
           label: orderLabel(o),
-          itemSummary: (o.items||[]).map(i=>`${i.qty}× ${i.name}`).join(', '),
+          itemSummary: (o.items||[]).map(i=>`${i.qty}× ${escapeHtml(i.name)}`).join(', '),
           total: o.total || (o.items||[]).reduce((a,i)=>a+i.qty*i.price,0),
           status: o.status
         }));
         const recentSales = salesLedger.slice(-5).reverse().map(s=>({
           label: s.orderType==='Dine-in'?'Table '+s.table:(s.orderType||'Order'),
-          itemSummary: (s.items||[]).map(i=>`${i.qty}× ${i.name}`).join(', '),
+          itemSummary: (s.items||[]).map(i=>`${i.qty}× ${escapeHtml(i.name)}`).join(', '),
           total: s.total || (s.items||[]).reduce((a,i)=>a+i.qty*i.price,0),
           status: 'completed'
         }));
@@ -1177,7 +1194,7 @@ function renderDashboard(){
         <div style="padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.85rem">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.2rem">
             <div style="display:flex;align-items:center;gap:.4rem">
-              <strong style="color:var(--gold)">${o.label}</strong>
+              <strong style="color:var(--gold)">${escapeHtml(o.label)}</strong>
               <span class="status-badge status-${o.status}">${o.status}</span>
             </div>
             <strong style="color:var(--text1)">Rs ${o.total.toLocaleString()}</strong>
@@ -1190,13 +1207,13 @@ function renderDashboard(){
       <h3>📦 Stock Alerts</h3>
       ${inventory.filter(i=>i.stock<i.min).map(i=>`
         <div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border);font-size:.85rem">
-          <span><strong style="color:var(--red)">⚠ ${i.item}</strong></span>
-          <span style="color:var(--red)">${i.stock} ${i.unit} left</span>
+          <span><strong style="color:var(--red)">⚠ ${escapeHtml(i.item)}</strong></span>
+          <span style="color:var(--red)">${i.stock} ${escapeHtml(i.unit)} left</span>
         </div>`).join('')}
       ${inventory.filter(i=>i.stock>=i.min).slice(0,2).map(i=>`
         <div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border);font-size:.85rem">
-          <span style="color:var(--text2)">✓ ${i.item}</span>
-          <span style="color:var(--green)">${i.stock} ${i.unit}</span>
+          <span style="color:var(--text2)">✓ ${escapeHtml(i.item)}</span>
+          <span style="color:var(--green)">${i.stock} ${escapeHtml(i.unit)}</span>
         </div>`).join('')}
     </div>
   </div>
@@ -1226,10 +1243,10 @@ function renderDashboard(){
               <tr style="border-bottom:1px solid var(--border)">
                 <td style="padding:.4rem;color:var(--text2)">${c.time || ''}</td>
                 <td style="padding:.4rem"><strong style="color:var(--gold)">${c.orderType === 'Dine-in' ? 'Table ' + c.table : c.table}</strong></td>
-                <td style="padding:.4rem">${(c.items || []).map(i => `${i.qty}× ${i.name} (Rs ${i.price})`).join(', ')}</td>
+                <td style="padding:.4rem">${(c.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)} (Rs ${i.price})`).join(', ')}</td>
                 <td style="padding:.4rem"><strong style="color:var(--red)">Rs ${(c.cost || 0).toLocaleString()}</strong></td>
-                <td style="padding:.4rem"><span class="status-badge status-${c.cancelType === 'Full' ? 'rejected' : 'pending'}">${c.cancelType || 'Cancelled'}</span></td>
-                <td style="padding:.4rem;color:var(--text2)">${c.waiter || 'Staff'}</td>
+                <td style="padding:.4rem"><span class="status-badge status-${c.cancelType === 'Full' ? 'rejected' : 'pending'}">${escapeHtml(c.cancelType || 'Cancelled')}</span></td>
+                <td style="padding:.4rem;color:var(--text2)">${escapeHtml(c.waiter || 'Staff')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -1255,7 +1272,7 @@ function renderMenu(){
     </div>
   </div>
   <div class="cat-tabs">
-    ${cats.map(c=>`<div class="cat-tab${activeMenuCat===c?' active':''}" onclick="filterMenu('${c}')">${c}</div>`).join('')}
+    ${cats.map(c=>`<div class="cat-tab${activeMenuCat===c?' active':''}" onclick="filterMenu(${jsArg(c)})">${escapeHtml(c)}</div>`).join('')}
   </div>
   ${activeMenuCat==='Deals' ? renderDeals() : renderMenuGrid()}`;
 }
@@ -1293,12 +1310,12 @@ function renderMenuGrid(){
       <div class="menu-item" id="mi-${i.id}">
         ${renderMenuItemImg(i)}
         <div class="menu-info">
-          <div class="menu-name">${i.name}</div>
-          <div class="menu-cat">${i.cat}</div>
-          <div style="font-size:.75rem;color:var(--text3);margin-top:.25rem">${i.desc}</div>
+          <div class="menu-name">${escapeHtml(i.name)}</div>
+          <div class="menu-cat">${escapeHtml(i.cat)}</div>
+          <div style="font-size:.75rem;color:var(--text3);margin-top:.25rem">${escapeHtml(i.desc)}</div>
           ${i.variants && i.variants.length ? `
           <div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.15rem">
-            ${i.variants.map(v=>`<div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text2)"><span>${v.label}</span><span style="color:var(--gold);font-weight:700">Rs ${v.price.toLocaleString()}</span></div>`).join('')}
+            ${i.variants.map(v=>`<div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text2)"><span>${escapeHtml(v.label)}</span><span style="color:var(--gold);font-weight:700">Rs ${v.price.toLocaleString()}</span></div>`).join('')}
           </div>
           <div style="margin-top:.3rem"><span class="avail-dot ${i.available?'avail-yes':'avail-no'}"></span></div>
           ` : `
@@ -1328,8 +1345,8 @@ function renderDeals(){
         <div class="menu-item" id="deal-${d.id}">
           
           <div class="menu-info">
-            <div class="menu-name">${d.name}</div>
-            <div class="menu-cat">${d.category}</div>
+            <div class="menu-name">${escapeHtml(d.name)}</div>
+            <div class="menu-cat">${escapeHtml(d.category)}</div>
             <div style="font-size:.75rem;color:var(--text3);margin-top:.25rem">${d.items.join(' + ')}</div>
             <div class="menu-price">
               <span class="price-main">Rs ${d.price.toLocaleString()}</span>
@@ -1366,7 +1383,7 @@ function renderVariantSection(existingVariants = []){
 function getVariantRowHTML(label = '', price = '') {
   return `
   <div class="variant-row" style="display:flex;gap:.5rem;align-items:center">
-    <input class="input-field v-label" style="flex:1;font-size:.82rem" placeholder="Size Name (e.g. Medium)" value="${label}">
+    <input class="input-field v-label" style="flex:1;font-size:.82rem" placeholder="Size Name (e.g. Medium)" value="${escapeHtml(label)}">
     <input class="input-field v-price" style="flex:1;font-size:.82rem" type="number" step="any" placeholder="Price (Rs)" value="${price}">
     <button type="button" class="btn-sm btn-red" style="padding:.2rem .45rem;font-size:.75rem" onclick="this.parentElement.remove()" title="Remove Size">✕</button>
   </div>`;
@@ -1424,7 +1441,7 @@ function openAddItem(){
   showModal(`<h3>Add Menu Item</h3>
   <div class="form-row">
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="m-name" placeholder="Full Sajji with Rice"></div>
-    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Category</label><select class="input-field" style="width:100%" id="m-cat">${menuCategories.map(c=>`<option>${c}</option>`).join('')}</select></div>
+    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Category</label><select class="input-field" style="width:100%" id="m-cat">${menuCategories.map(c=>`<option>${escapeHtml(c)}</option>`).join('')}</select></div>
   </div>
   <div class="form-row">
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Base Price (Rs)</label><input class="input-field" style="width:100%" id="m-price" type="number" placeholder="450"></div>
@@ -1511,20 +1528,20 @@ async function saveItem(){
 function editItem(id){
   const i=menuItems.find(x=>String(x.id)===String(id));
   if(!i) return;
-  showModal(`<h3>Edit: ${i.name}</h3>
+  showModal(`<h3>Edit: ${escapeHtml(i.name)}</h3>
   <div class="form-row">
-    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="ep-name" value="${i.name}"></div>
-    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Category</label><select class="input-field" style="width:100%" id="ep-cat">${menuCategories.map(c=>`<option ${c===i.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="ep-name" value="${escapeHtml(i.name)}"></div>
+    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Category</label><select class="input-field" style="width:100%" id="ep-cat">${menuCategories.map(c=>`<option ${c===i.cat?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select></div>
   </div>
   <div class="form-row">
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Base Price (Rs)</label><input class="input-field" style="width:100%" id="ep-price" type="number" value="${i.price}"></div>
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Discount Price</label><input class="input-field" style="width:100%" id="ep-disc" type="number" value="${i.discount}"></div>
   </div>
-  <div class="form-full"><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Description</label><input class="input-field" style="width:100%" id="ep-desc" value="${i.desc}"></div>
+  <div class="form-full"><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Description</label><input class="input-field" style="width:100%" id="ep-desc" value="${escapeHtml(i.desc)}"></div>
   
   ${renderVariantSection(i.variants || [])}
 
-  <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="saveEdit('${i.id}')">Save Changes</button></div>`);
+  <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="saveEdit(${jsArg(i.id)})">Save Changes</button></div>`);
 }
 
 async function saveEdit(id){
@@ -1644,7 +1661,7 @@ function openEditTable(id){
     </select></div>
   </div>
   <div class="form-full"><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Reserved For (optional)</label>
-  <input class="input-field" style="width:100%" id="et-reservedfor" placeholder="Guest name / party" value="${t.reservedFor||''}"></div>
+  <input class="input-field" style="width:100%" id="et-reservedfor" placeholder="Guest name / party" value="${escapeHtml(t.reservedFor||'')}"></div>
   <div class="modal-footer">
     <button class="btn-outline" onclick="closeModal()">Cancel</button>
     <button class="btn-primary" onclick="saveEditTable(${id})">Save</button>
@@ -1737,7 +1754,7 @@ function renderWaiter(){
   <div style="margin-bottom:1rem">
     <div style="font-size:.85rem;color:var(--text2);margin-bottom:.5rem">Order Type</div>
     <div style="display:flex;flex-wrap:wrap;gap:.5rem">
-      ${['Dine-in','Takeaway','Delivery'].map(t=>`<button class="btn-sm ${orderType===t?'btn-gold':'btn-outline'}" style="${orderType===t?'font-weight:700':''}" onclick="selectOrderType('${t}')">${t==='Dine-in'?'🪑':t==='Takeaway'?'🥡':'🛵'} ${t}</button>`).join('')}
+      ${['Dine-in','Takeaway','Delivery'].map(t=>`<button class="btn-sm ${orderType===t?'btn-gold':'btn-outline'}" style="${orderType===t?'font-weight:700':''}" onclick="selectOrderType(${jsArg(t)})">${t==='Dine-in'?'🪑':t==='Takeaway'?'🥡':'🛵'} ${t}</button>`).join('')}
     </div>
   </div>
   ${orderType==='Dine-in'?`
@@ -1751,18 +1768,18 @@ function renderWaiter(){
   <div class="card" style="margin-bottom:1rem;padding:.9rem 1rem">
     <div style="font-size:.85rem;color:var(--text2);margin-bottom:.6rem">Delivery Details</div>
     <div class="form-row" style="margin-bottom:0">
-      <input class="input-field" id="delivery-phone" placeholder="Customer phone number" value="${deliveryPhone}" oninput="deliveryPhone=this.value">
-      <input class="input-field" id="delivery-address" placeholder="Delivery address" value="${deliveryAddress}" oninput="deliveryAddress=this.value">
+      <input class="input-field" id="delivery-phone" placeholder="Customer phone number" value="${escapeHtml(deliveryPhone)}" oninput="deliveryPhone=this.value">
+      <input class="input-field" id="delivery-address" placeholder="Delivery address" value="${escapeHtml(deliveryAddress)}" oninput="deliveryAddress=this.value">
     </div>
   </div>`:''}
   <div class="waiter-layout">
     <div>
       <div style="position:relative;margin-bottom:.75rem">
-        <input class="input-field" style="width:100%;padding-left:2.1rem" type="text" id="menu-search" placeholder="Search menu items..." value="${menuSearchQuery}" oninput="setMenuSearch(this.value)">
+        <input class="input-field" style="width:100%;padding-left:2.1rem" type="text" id="menu-search" placeholder="Search menu items..." value="${escapeHtml(menuSearchQuery)}" oninput="setMenuSearch(this.value)">
         <span style="position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none">🔍</span>
         <span id="menu-search-clear" style="position:absolute;right:.6rem;top:50%;transform:translateY(-50%);color:var(--text2);cursor:pointer;font-size:.9rem;display:${menuSearchQuery?'inline':'none'}" onclick="setMenuSearch('')">✕</span>
       </div>
-      <div class="cat-tabs">${['All',...menuCategories,'Deals'].map(c=>`<div class="cat-tab${activeMenuCat===c?' active':''}" onclick="filterWaiterMenu('${c}')">${c}</div>`).join('')}</div>
+      <div class="cat-tabs">${['All',...menuCategories,'Deals'].map(c=>`<div class="cat-tab${activeMenuCat===c?' active':''}" onclick="filterWaiterMenu(${jsArg(c)})">${escapeHtml(c)}</div>`).join('')}</div>
       <div class="menu-grid" id="menu-grid">${renderMenuGridItems()}</div>
     </div>
     <div class="cart-panel">
@@ -1775,21 +1792,21 @@ function renderWaiter(){
         <div style="color:var(--blue);font-weight:600;margin-bottom:.4rem">📋 Active Order — Table ${selectedTable}</div>
         ${unpaidBills[selectedTable]?`
         <div style="color:var(--amber);font-size:.75rem;margin-bottom:.3rem">💳 Unpaid bill exists</div>
-        ${unpaidBills[selectedTable].items.map(i=>`<div style="display:flex;justify-content:space-between;color:var(--text2);padding:.1rem 0"><span>${i.qty}× ${i.name}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}`:''}
+        ${unpaidBills[selectedTable].items.map(i=>`<div style="display:flex;justify-content:space-between;color:var(--text2);padding:.1rem 0"><span>${i.qty}× ${escapeHtml(i.name)}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}`:''}
         ${orders.filter(o=>o.table===selectedTable&&o.status!=='completed').map(o=>`
         <div style="margin-top:.4rem;padding-top:.4rem;border-top:1px solid var(--border)">
           <div style="display:flex;justify-content:space-between;margin-bottom:.2rem">
             <span style="color:var(--text2);font-size:.72rem">${o.isAddOn?'➕ Add-on · ':''}${o.time}</span>
             <span class="status-badge status-${o.status}" style="font-size:.65rem;padding:.15rem .5rem">${o.status}</span>
           </div>
-          ${o.items.map(i=>`<div style="display:flex;flex-direction:column;padding:.1rem 0"><div style="display:flex;justify-content:space-between;color:var(--text2)"><span>${i.qty}× ${i.name}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>${i.desc?`<div style="font-size:.72rem;color:var(--gold);margin-left:.75rem">↳ ${i.desc}</div>`:''}</div>`).join('')}
-          ${o.note?`<div style="color:var(--amber);font-size:.72rem;margin-top:.2rem">📝 ${o.note}</div>`:''}
+          ${o.items.map(i=>`<div style="display:flex;flex-direction:column;padding:.1rem 0"><div style="display:flex;justify-content:space-between;color:var(--text2)"><span>${i.qty}× ${escapeHtml(i.name)}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>${i.desc?`<div style="font-size:.72rem;color:var(--gold);margin-left:.75rem">↳ ${escapeHtml(i.desc)}</div>`:''}</div>`).join('')}
+          ${o.note?`<div style="color:var(--amber);font-size:.72rem;margin-top:.2rem">📝 ${escapeHtml(o.note)}</div>`:''}
         </div>`).join('')}
       </div>`:``}
       ${cart.length===0?`<p style="color:var(--text3);font-size:.85rem;text-align:center;margin:2rem 0">${orderType==='Dine-in'?'Select a table & add items':'Add items to start the order'}</p>`:''}
       ${cart.map((c,idx)=>`
         <div class="cart-item">
-          <div style="flex:1"><div style="font-size:.85rem;font-weight:500">${c.name}</div>${c.desc?`<div style="font-size:.72rem;color:var(--gold);margin-top:.1rem">↳ ${c.desc}</div>`:''}<div style="font-size:.75rem;color:var(--text2)">Rs ${c.price} each</div></div>
+          <div style="flex:1"><div style="font-size:.85rem;font-weight:500">${escapeHtml(c.name)}</div>${c.desc?`<div style="font-size:.72rem;color:var(--gold);margin-top:.1rem">↳ ${escapeHtml(c.desc)}</div>`:''}<div style="font-size:.75rem;color:var(--text2)">Rs ${c.price} each</div></div>
           <div class="cart-qty">
             <div class="qty-btn" onclick="changeQty(${idx},-1)" title="-1">−</div>
             <input type="number" step="1" min="1" value="${c.qty}" style="width:52px;text-align:center;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);color:var(--text1);font-size:.875rem;font-weight:600;padding:.2rem .3rem;font-family:'DM Sans',sans-serif" onchange="setQty(${idx},this.value)" onclick="this.select()">
@@ -1802,7 +1819,7 @@ function renderWaiter(){
         <input class="input-field" style="width:100%;font-size:.82rem" id="order-note" placeholder="Extra spicy, no onion...">
       </div>
       <div class="cart-total">
-        ${cartTotals().map(r=>`<div class="total-row ${r.final?'final':''}"><span>${r.label}</span><span>Rs ${r.val.toLocaleString()}</span></div>`).join('')}
+        ${cartTotals().map(r=>`<div class="total-row ${r.final?'final':''}"><span>${escapeHtml(r.label)}</span><span>Rs ${r.val.toLocaleString()}</span></div>`).join('')}
       </div>
       <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.75rem">
         <div style="display:flex;gap:.5rem">
@@ -1827,7 +1844,7 @@ function renderWaiter(){
               <div style="font-size:.72rem;color:var(--text2)">${o.items.length} items · Rs ${(o.total||o.items.reduce((a,c)=>a+c.qty*c.price,0)).toLocaleString()}</div>
             </div>
             <div style="display:flex;gap:.3rem">
-              <button class="btn-sm btn-green" style="padding:.25rem .55rem;font-size:.75rem;font-weight:700" onclick="payOrder('${o.id}')">⚡ Pay</button>
+              <button class="btn-sm btn-green" style="padding:.25rem .55rem;font-size:.75rem;font-weight:700" onclick="payOrder(${jsArg(o.id)})">⚡ Pay</button>
             </div>
           </div>
         `).join('')}
@@ -1853,7 +1870,7 @@ function selectTable(id){
       <h3 style="color:var(--amber)">⚠ Unpaid Bill — Table ${id}</h3>
       <div style="background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.3);border-radius:var(--radius2);padding:.75rem;margin-bottom:1rem">
         <div style="font-size:.78rem;color:var(--text2);margin-bottom:.5rem">Previous Order · ${ub.time}</div>
-        ${ub.items.map(i=>`<div style="display:flex;justify-content:space-between;font-size:.85rem;padding:.2rem 0"><span style="color:var(--text1)">${i.qty}× ${i.name}</span><span style="color:var(--gold)">Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
+        ${ub.items.map(i=>`<div style="display:flex;justify-content:space-between;font-size:.85rem;padding:.2rem 0"><span style="color:var(--text1)">${i.qty}× ${escapeHtml(i.name)}</span><span style="color:var(--gold)">Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
         <div style="border-top:1px solid var(--border2);margin-top:.5rem;padding-top:.5rem;display:flex;justify-content:space-between;font-weight:700">
           <span style="color:var(--amber)">Unpaid Total</span>
           <span style="color:var(--amber)">Rs ${total.toLocaleString()}</span>
@@ -1939,7 +1956,7 @@ function renderMenuGridItems(){
   }
 
   if (itemsList.length === 0 && dealsList.length === 0) {
-    return `<p style="color:var(--text3);font-size:.85rem;text-align:center;grid-column:1/-1;padding:2rem 0">No items match "${menuSearchQuery}"</p>`;
+    return `<p style="color:var(--text3);font-size:.85rem;text-align:center;grid-column:1/-1;padding:2rem 0">No items match "${escapeHtml(menuSearchQuery)}"</p>`;
   }
 
   let html = '';
@@ -1949,8 +1966,8 @@ function renderMenuGridItems(){
     <div class="menu-item" onclick="addToCart(${i.id})" style="cursor:pointer">
       ${renderMenuItemImg(i)}
       <div class="menu-info">
-        <div class="menu-name">${i.name}</div>
-        <div class="menu-cat">${i.cat}</div>
+        <div class="menu-name">${escapeHtml(i.name)}</div>
+        <div class="menu-cat">${escapeHtml(i.cat)}</div>
         <div class="menu-price"><span class="price-main">${i.variants&&i.variants.length?'From Rs '+Math.min(...i.variants.map(v=>v.price)).toLocaleString():((i.discount||i.price)?'Rs '+(i.discount||i.price).toLocaleString():'Ask for price')}</span>${i.discount?`<span class="price-old">Rs ${i.price}</span>`:''}</div>
       </div>
     </div>`).join('');
@@ -1960,8 +1977,8 @@ function renderMenuGridItems(){
     <div class="menu-item" onclick="addDealToCart(${d.id})" style="cursor:pointer;border-color:var(--gold);background:rgba(255,200,0,0.03)">
       
       <div class="menu-info">
-        <div class="menu-name" style="color:var(--gold);font-weight:700">${d.name}</div>
-        <div class="menu-cat">${d.category || 'Midnight Deals'}</div>
+        <div class="menu-name" style="color:var(--gold);font-weight:700">${escapeHtml(d.name)}</div>
+        <div class="menu-cat">${escapeHtml(d.category || 'Midnight Deals')}</div>
         <div style="font-size:.72rem;color:var(--text2);margin-top:.2rem">${d.items ? d.items.join(' + ') : ''}</div>
         <div class="menu-price" style="margin-top:.4rem"><span class="price-main">Rs ${d.price.toLocaleString()}</span></div>
       </div>
@@ -2022,8 +2039,8 @@ function openSelectSizeModal(id){
 
   const sizeButtonsHTML = item.variants.map(v => `
     <button class="btn-primary" style="padding: .85rem 1rem; font-size: .95rem; display: flex; justify-content: space-between; align-items: center; width: 100%; border-radius: 10px; margin-bottom: .6rem; cursor: pointer"
-      onclick="closeModal(); addToCart('${item.id}', '${v.label}', ${v.price})">
-      <span>🍕 <strong>${v.label}</strong></span>
+      onclick="closeModal(); addToCart(${jsArg(item.id)}, ${jsArg(v.label)}, ${v.price})">
+      <span>🍕 <strong>${escapeHtml(v.label)}</strong></span>
       <span style="background: rgba(255,255,255,0.22); padding: .25rem .65rem; border-radius: 6px; font-weight: 700">Rs ${Number(v.price).toLocaleString()}</span>
     </button>
   `).join('');
@@ -2031,7 +2048,7 @@ function openSelectSizeModal(id){
   showModal(`
     <div style="text-align:center;margin-bottom:1rem">
       <div style="display:flex;justify-content:center;margin-bottom:.5rem">${renderMenuItemImg(item, 'width:80px;height:80px;border-radius:50%')}</div>
-      <h3 style="margin-bottom:.25rem">Select Size for <span style="color:var(--gold)">${item.name}</span></h3>
+      <h3 style="margin-bottom:.25rem">Select Size for <span style="color:var(--gold)">${escapeHtml(item.name)}</span></h3>
       <p style="font-size:.82rem;color:var(--text2)">Choose desired size option</p>
     </div>
     <div style="margin: 1rem 0">
@@ -2131,7 +2148,7 @@ function renderManager(){
     ordersView = 'new';
     return renderWaiter();
   }
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getBusinessDate();
   const pendingCount = orders.filter(o=>o.status==='pending').length;
   const readyCount = orders.filter(o=>o.status==='ready'||o.status==='preparing'||o.status==='confirmed').length;
   // Completed orders are removed from `orders` (see finalizeSale()) and
@@ -2224,17 +2241,17 @@ function renderOrderCard(o){
       <span class="status-badge status-${o.status}">${o.status}</span>
     </div>
     <div class="order-items">
-      ${type==='Delivery'?`<div style="font-size:.78rem;color:var(--gold);margin-bottom:.4rem;padding-bottom:.3rem;border-bottom:1px dashed var(--border);font-weight:600">📞 ${o.customerPhone||'—'}${o.customerAddress?' · '+o.customerAddress:''}</div>`:''}
-      ${o.items.map(i => `<div class="order-item-row" style="flex-direction:column;align-items:flex-start"><div style="display:flex;justify-content:space-between;width:100%"><strong>${i.qty}× ${i.name}</strong><span>Rs ${(i.qty * i.price).toLocaleString()}</span></div>${i.desc ? `<div style="font-size:.75rem;color:var(--gold);margin-left:.75rem;margin-top:.1rem">↳ ${i.desc}</div>` : ''}</div>`).join('')}
-      ${o.note ? `<div class="order-note">📝 ${o.note}</div>` : ''}
-      <div style="font-size:.75rem;color:var(--text3);margin-top:.4rem">⏱ ${o.time} · Staff: ${o.waiter || 'Counter'}</div>
+      ${type==='Delivery'?`<div style="font-size:.78rem;color:var(--gold);margin-bottom:.4rem;padding-bottom:.3rem;border-bottom:1px dashed var(--border);font-weight:600">📞 ${escapeHtml(o.customerPhone||'—')}${o.customerAddress?' · '+escapeHtml(o.customerAddress):''}</div>`:''}
+      ${o.items.map(i => `<div class="order-item-row" style="flex-direction:column;align-items:flex-start"><div style="display:flex;justify-content:space-between;width:100%"><strong>${i.qty}× ${escapeHtml(i.name)}</strong><span>Rs ${(i.qty * i.price).toLocaleString()}</span></div>${i.desc ? `<div style="font-size:.75rem;color:var(--gold);margin-left:.75rem;margin-top:.1rem">↳ ${escapeHtml(i.desc)}</div>` : ''}</div>`).join('')}
+      ${o.note ? `<div class="order-note">📝 ${escapeHtml(o.note)}</div>` : ''}
+      <div style="font-size:.75rem;color:var(--text3);margin-top:.4rem">⏱ ${o.time} · Staff: ${escapeHtml(o.waiter || 'Counter')}</div>
     </div>
     <div class="order-footer">
       ${o.status === 'pending'
-        ? `<button class="btn-sm btn-green" onclick="updateOrder('${o.id}','confirmed')">✓ Accept</button><button class="btn-sm btn-red" onclick="openRejectOrderModal('${o.id}')">Cancel Order</button>`
-        : `<button class="btn-sm btn-green" style="font-weight:700" onclick="payOrder('${o.id}')">⚡ Pay & Bill</button><button class="btn-sm btn-red" onclick="openRejectOrderModal('${o.id}')">Cancel Order</button>`
+        ? `<button class="btn-sm btn-green" onclick="updateOrder(${jsArg(o.id)},'confirmed')">✓ Accept</button><button class="btn-sm btn-red" onclick="openRejectOrderModal(${jsArg(o.id)})">Cancel Order</button>`
+        : `<button class="btn-sm btn-green" style="font-weight:700" onclick="payOrder(${jsArg(o.id)})">⚡ Pay & Bill</button><button class="btn-sm btn-red" onclick="openRejectOrderModal(${jsArg(o.id)})">Cancel Order</button>`
       }
-      <button class="btn-sm btn-blue" onclick="editOrder('${o.id}')">Edit</button>
+      <button class="btn-sm btn-blue" onclick="editOrder(${jsArg(o.id)})">Edit</button>
     </div>
   </div>`;
 }
@@ -2251,7 +2268,7 @@ function openRejectOrderModal(id) {
       <div style="display:flex; align-items:center; gap:.6rem; flex:1">
         <input type="checkbox" id="reject-item-check-${idx}" class="reject-item-checkbox" data-index="${idx}" style="width:18px; height:18px; cursor:pointer" onchange="toggleRejectQtyDisabled(${idx})">
         <div>
-          <div style="font-weight:700; font-size:.92rem; color:var(--text1)">${i.name}</div>
+          <div style="font-weight:700; font-size:.92rem; color:var(--text1)">${escapeHtml(i.name)}</div>
           <div style="font-size:.78rem; color:var(--text2)">Ordered Qty: ${i.qty} · Rs ${(i.qty * i.price).toLocaleString()}</div>
         </div>
       </div>
@@ -2283,8 +2300,8 @@ function openRejectOrderModal(id) {
 
     <div style="display:flex; gap:.5rem; flex-wrap:wrap; justify-content:flex-end">
       <button class="btn-outline" onclick="closeModal()">Back</button>
-      <button class="btn-primary" style="background:#dc2626; border-color:#dc2626; font-weight:700" onclick="submitPartialOrderCancellation('${o.id}')">✂️ Cancel / Less Selected Qty</button>
-      <button class="btn-primary" style="background:#7f1d1d; border-color:#7f1d1d; font-weight:700" onclick="submitFullOrderCancellation('${o.id}')">💣 Cancel ENTIRE Order</button>
+      <button class="btn-primary" style="background:#dc2626; border-color:#dc2626; font-weight:700" onclick="submitPartialOrderCancellation(${jsArg(o.id)})">✂️ Cancel / Less Selected Qty</button>
+      <button class="btn-primary" style="background:#7f1d1d; border-color:#7f1d1d; font-weight:700" onclick="submitFullOrderCancellation(${jsArg(o.id)})">💣 Cancel ENTIRE Order</button>
     </div>
   `);
 }
@@ -2376,7 +2393,7 @@ async function submitPartialOrderCancellation(orderId) {
   o.total = o.items.reduce((sum, i) => sum + i.qty * i.price, 0);
 
   // Record in cancelledOrders array
-  const cancelDate = new Date().toISOString().split('T')[0];
+  const cancelDate = getBusinessDate();
   const cancelTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
   const recordedItems = selectedToCancel.map(s => ({
     name: s.item.name,
@@ -2437,7 +2454,7 @@ async function submitFullOrderCancellation(orderId) {
   const cancelledTicketItems = o.items.map(i => ({ name: i.name, qty: i.qty, desc: i.desc || '' }));
 
   // Record in cancelledOrders array
-  const cancelDate = new Date().toISOString().split('T')[0];
+  const cancelDate = getBusinessDate();
   const cancelTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
   const recordedItems = (o.items || []).map(i => ({
     name: i.name,
@@ -2549,7 +2566,7 @@ function printKitchenCancellationTicket(order, cancelledItems, isFullCancellatio
   <div class="divider-solid"></div>
 
   <div class="center bold" style="font-size:22px;letter-spacing:2px;margin:4px 0">${headerTitle}</div>
-  <div class="center" style="font-size:11px;margin-bottom:4px">Order: ${order.id} &nbsp;&bull;&nbsp; Staff: ${order.waiter || currentUser}</div>
+  <div class="center" style="font-size:11px;margin-bottom:4px">Order: ${order.id} &nbsp;&bull;&nbsp; Staff: ${escapeHtml(order.waiter || currentUser)}</div>
 
   <div class="status-box">${isFullCancellation ? '❌ COMPLETE ORDER CANCELLED' : '✂️ ITEM(S) CANCELLED'}</div>
   <div class="divider"></div>
@@ -2557,9 +2574,9 @@ function printKitchenCancellationTicket(order, cancelledItems, isFullCancellatio
   ${cancelledItems.map(i => `
     <div class="item-row">
       <span class="item-qty">CANCEL ${i.qty}×</span>
-      <span>${i.name}</span>
+      <span>${escapeHtml(i.name)}</span>
     </div>
-    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px">↳ ${i.desc}</div>` : ''}
+    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px">↳ ${escapeHtml(i.desc)}</div>` : ''}
   `).join('')}
 
   <div class="divider-solid" style="margin-top:8px"></div>
@@ -2652,7 +2669,7 @@ function filterEditAddItems(query = '') {
     : all;
 
   sel.innerHTML = `<option value="">Select item (${filtered.length} found)...</option>` +
-    filtered.map(i => `<option value="${i.key}">${i.name} — Rs ${i.price.toLocaleString()}</option>`).join('');
+    filtered.map(i => `<option value="${i.key}">${escapeHtml(i.name)} — Rs ${i.price.toLocaleString()}</option>`).join('');
 
   if (q && filtered.length === 1) {
     sel.selectedIndex = 1;
@@ -2663,8 +2680,8 @@ function renderEditItemsHTML(){
   return (window._editItems || []).map((item,idx)=>`
     <div id="edit-row-${idx}" style="display:flex;align-items:center;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--border);opacity:${item.qty===0?'.35':'1'}">
       <div style="flex:1">
-        <div style="font-size:.88rem;color:var(--text1);font-weight:600">${item.name}</div>
-        ${item.desc?`<div style="font-size:.72rem;color:var(--gold)">↳ ${item.desc}</div>`:''}
+        <div style="font-size:.88rem;color:var(--text1);font-weight:600">${escapeHtml(item.name)}</div>
+        ${item.desc?`<div style="font-size:.72rem;color:var(--gold)">↳ ${escapeHtml(item.desc)}</div>`:''}
       </div>
       <div style="display:flex;align-items:center;gap:.3rem">
         <button class="qty-btn" onclick="editQtyChange(${idx},-1)">−</button>
@@ -2689,22 +2706,22 @@ function editOrder(id){
   </div>
   <div style="margin-top:.75rem;padding:.75rem;background:var(--surface2);border-radius:var(--radius2)">
     <label style="font-size:.78rem;color:var(--gold);display:block;margin-bottom:.4rem;font-weight:600">+ Add Item to Order</label>
-    <input type="text" id="edit-item-search" class="input-field" style="width:100%;margin-bottom:.4rem;font-size:.82rem" placeholder="🔍 Search item or size (e.g. water, pizza, burger...)" oninput="filterEditAddItems(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();editAddItem('${id}');}" autocomplete="off">
+    <input type="text" id="edit-item-search" class="input-field" style="width:100%;margin-bottom:.4rem;font-size:.82rem" placeholder="🔍 Search item or size (e.g. water, pizza, burger...)" oninput="filterEditAddItems(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();editAddItem(${jsArg(id)});}" autocomplete="off">
     <div style="display:flex;gap:.5rem">
       <select class="input-field" id="edit-add-item" style="flex:1;font-size:.82rem">
         <option value="">Select item (${window._editAddableItems.length} available)...</option>
-        ${window._editAddableItems.map(i=>`<option value="${i.key}">${i.name} — Rs ${i.price.toLocaleString()}</option>`).join('')}
+        ${window._editAddableItems.map(i=>`<option value="${i.key}">${escapeHtml(i.name)} — Rs ${i.price.toLocaleString()}</option>`).join('')}
       </select>
-      <button class="btn-sm btn-green" onclick="editAddItem('${id}')">Add</button>
+      <button class="btn-sm btn-green" onclick="editAddItem(${jsArg(id)})">Add</button>
     </div>
   </div>
   <div style="margin-top:.75rem">
     <label style="font-size:.78rem;color:var(--text2);display:block;margin-bottom:.3rem">Special Note</label>
-    <input class="input-field" style="width:100%;font-size:.82rem" id="edit-note" value="${o.note||''}" placeholder="Instructions...">
+    <input class="input-field" style="width:100%;font-size:.82rem" id="edit-note" value="${escapeHtml(o.note||'')}" placeholder="Instructions...">
   </div>
   <div class="modal-footer">
     <button class="btn-outline" onclick="closeModal()">Cancel</button>
-    <button class="btn-primary" onclick="saveOrderEdit('${id}')">Save Changes</button>
+    <button class="btn-primary" onclick="saveOrderEdit(${jsArg(id)})">Save Changes</button>
   </div>`);
 }
 
@@ -2843,7 +2860,7 @@ function printKitchenUpdateTicket(id){
   <!-- TABLE & ORDER INFO -->
   <div class="center bold" style="font-size:22px;letter-spacing:2px;margin:4px 0">${(o.orderType||'Dine-in')==='Dine-in'?'TABLE '+o.table:(o.orderType==='Delivery'?'DELIVERY':'TAKEAWAY')}</div>
   <div class="center" style="font-size:11px;margin-bottom:4px">Order: ${o.id} &nbsp;&bull;&nbsp; ${o.time}</div>
-  ${o.orderType==='Delivery'?`<div class="center bold" style="font-size:11px;margin-bottom:4px">${o.customerPhone||'—'}${o.customerAddress?' &bull; '+o.customerAddress:''}</div>`:''}
+  ${o.orderType==='Delivery'?`<div class="center bold" style="font-size:11px;margin-bottom:4px">${escapeHtml(o.customerPhone||'—')}${o.customerAddress?' &bull; '+escapeHtml(o.customerAddress):''}</div>`:''}
 
   <div class="status-box">⚠ ORDER UPDATED ⚠<br><span style="font-size:11px;letter-spacing:1px">FULL REVISED ORDER BELOW</span></div>
   <div class="divider"></div>
@@ -2852,19 +2869,19 @@ function printKitchenUpdateTicket(id){
   ${o.items.map(i=>`
     <div class="item-row">
       <span class="item-qty">${i.qty}×</span>
-      <span>${i.name}</span>
+      <span>${escapeHtml(i.name)}</span>
     </div>
-    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px;color:#000">↳ ${i.desc}</div>` : ''}`).join('')}
+    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px;color:#000">↳ ${escapeHtml(i.desc)}</div>` : ''}`).join('')}
 
   ${o.note?`
   <div class="divider"></div>
   <div class="note-box">
     <div class="bold" style="font-size:11px;margin-bottom:2px">⚠ SPECIAL INSTRUCTIONS:</div>
-    <div>${o.note}</div>
+    <div>${escapeHtml(o.note)}</div>
   </div>`:''}
 
   <div class="divider-solid" style="margin-top:8px"></div>
-  <div class="center bold" style="font-size:11px;margin-top:4px">Staff: ${o.waiter || 'Counter'}</div>
+  <div class="center bold" style="font-size:11px;margin-top:4px">Staff: ${escapeHtml(o.waiter || 'Counter')}</div>
   <div class="center" style="font-size:10px;margin-top:2px">— End of Ticket —</div>
   </body></html>`;
 
@@ -2907,14 +2924,14 @@ function renderKitchen(){
         </div>
         <div class="kitchen-items">
           <div style="font-size:.75rem;color:var(--text2);margin-bottom:.5rem">ORDER ${o.id} · ${o.time}</div>
-          ${o.orderType==='Delivery'?`<div style="font-size:.75rem;color:var(--text2);margin-bottom:.5rem">📞 ${o.customerPhone||'—'}${o.customerAddress?' · '+o.customerAddress:''}</div>`:''}
-          ${o.items.map(i=>`<div class="kitchen-item" style="flex-direction:column;align-items:flex-start"><div style="display:flex;align-items:center;width:100%"><strong style="font-size:1rem">${i.qty}×</strong><span style="flex:1;margin-left:.5rem">${i.name}</span></div>${i.desc?`<div style="font-size:.78rem;color:var(--gold);margin-left:1.5rem;margin-top:.15rem">↳ ${i.desc}</div>`:''}</div>`).join('')}
-          ${o.note?`<div class="kitchen-note">⚠ ${o.note}</div>`:''}
+          ${o.orderType==='Delivery'?`<div style="font-size:.75rem;color:var(--text2);margin-bottom:.5rem">📞 ${escapeHtml(o.customerPhone||'—')}${o.customerAddress?' · '+escapeHtml(o.customerAddress):''}</div>`:''}
+          ${o.items.map(i=>`<div class="kitchen-item" style="flex-direction:column;align-items:flex-start"><div style="display:flex;align-items:center;width:100%"><strong style="font-size:1rem">${i.qty}×</strong><span style="flex:1;margin-left:.5rem">${escapeHtml(i.name)}</span></div>${i.desc?`<div style="font-size:.78rem;color:var(--gold);margin-left:1.5rem;margin-top:.15rem">↳ ${escapeHtml(i.desc)}</div>`:''}</div>`).join('')}
+          ${o.note?`<div class="kitchen-note">⚠ ${escapeHtml(o.note)}</div>`:''}
         </div>
         <div style="padding:.75rem 1rem;border-top:1px solid var(--border);display:flex;gap:.5rem">
-          ${o.status==='confirmed'?`<button class="btn-sm btn-gold" style="flex:1" onclick="kitchenUpdate('${o.id}','preparing')">Start Preparing</button>`:''}
-          ${o.status==='preparing'?`<button class="btn-sm btn-green" style="flex:1" onclick="kitchenUpdate('${o.id}','ready')">Mark Ready ✓</button>`:''}
-          <button class="print-btn" onclick="printKitchenTicket('${o.id}')">🖨 Print</button>
+          ${o.status==='confirmed'?`<button class="btn-sm btn-gold" style="flex:1" onclick="kitchenUpdate(${jsArg(o.id)},'preparing')">Start Preparing</button>`:''}
+          ${o.status==='preparing'?`<button class="btn-sm btn-green" style="flex:1" onclick="kitchenUpdate(${jsArg(o.id)},'ready')">Mark Ready ✓</button>`:''}
+          <button class="print-btn" onclick="printKitchenTicket(${jsArg(o.id)})">🖨 Print</button>
         </div>
       </div>`).join('')}
   </div>`;
@@ -2986,7 +3003,7 @@ function printKitchenTicket(id){
   <!-- TABLE & ORDER INFO -->
   <div class="center bold" style="font-size:22px;letter-spacing:2px;margin:4px 0">${(o.orderType||'Dine-in')==='Dine-in'?'TABLE '+o.table:(o.orderType==='Delivery'?'DELIVERY':'TAKEAWAY')}</div>
   <div class="center" style="font-size:11px;margin-bottom:4px">Order: ${o.id} &nbsp;&bull;&nbsp; ${o.time}</div>
-  ${o.orderType==='Delivery'?`<div class="center bold" style="font-size:11px;margin-bottom:4px">${o.customerPhone||'—'}${o.customerAddress?' &bull; '+o.customerAddress:''}</div>`:''}
+  ${o.orderType==='Delivery'?`<div class="center bold" style="font-size:11px;margin-bottom:4px">${escapeHtml(o.customerPhone||'—')}${o.customerAddress?' &bull; '+escapeHtml(o.customerAddress):''}</div>`:''}
   ${o.isAddOn?`<div class="center bold" style="font-size:12px;border:2px solid #000;padding:2px;margin-bottom:4px">[ ADD-ON ORDER ]</div>`:''}
 
   <div class="status-box">${statusLabel}</div>
@@ -2996,15 +3013,15 @@ function printKitchenTicket(id){
   ${o.items.map(i=>`
     <div class="item-row">
       <span class="item-qty">${i.qty}×</span>
-      <span>${i.name}</span>
+      <span>${escapeHtml(i.name)}</span>
     </div>
-    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px;color:#000">↳ ${i.desc}</div>` : ''}`).join('')}
+    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px;color:#000">↳ ${escapeHtml(i.desc)}</div>` : ''}`).join('')}
 
   ${o.note?`
   <div class="divider"></div>
   <div class="note-box">
     <div class="bold" style="font-size:11px;margin-bottom:2px">⚠ SPECIAL INSTRUCTIONS:</div>
-    <div>${o.note}</div>
+    <div>${escapeHtml(o.note)}</div>
   </div>`:''}
 
   <div class="divider-solid" style="margin-top:8px"></div>
@@ -3148,9 +3165,9 @@ function renderBilling(){
           </div>
           ${hasMultiple?`<div style="background:rgba(74,144,217,.07);border:1px solid rgba(74,144,217,.2);border-radius:var(--radius2);padding:.5rem .65rem;margin-bottom:.5rem;font-size:.78rem;color:var(--blue)">
             ⚡ Multiple orders detected — will be merged into one bill
-            ${group.map((o,i)=>`<div style="color:var(--text2);margin-top:.2rem">Bill ${i+1}: ${o.items.map(item=>item.qty+'× '+item.name).join(', ')}</div>`).join('')}
+            ${group.map((o,i)=>`<div style="color:var(--text2);margin-top:.2rem">Bill ${i+1}: ${o.items.map(item=>item.qty+'× '+escapeHtml(item.name)).join(', ')}</div>`).join('')}
           </div>`:''}
-          ${allItems.map(i=>`<div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--text2)"><span>${i.qty}× ${i.name}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
+          ${allItems.map(i=>`<div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--text2)"><span>${i.qty}× ${escapeHtml(i.name)}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
           <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-top:.3rem;padding-top:.3rem;border-top:1px dashed var(--border)">
             <span style="color:var(--text2)">Subtotal</span><span style="color:var(--gold);font-weight:600">Rs ${sub.toLocaleString()}</span>
           </div>
@@ -3171,13 +3188,13 @@ function renderBilling(){
             <strong style="color:var(--gold);font-size:.95rem">${o.orderType==='Delivery'?'🛵':'🥡'} ${o.orderType} · ${o.id}</strong>
             <span style="color:var(--text2);font-size:.8rem">${o.items.length} items</span>
           </div>
-          ${o.orderType==='Delivery'?`<div style="font-size:.78rem;color:var(--text2);margin-bottom:.4rem">📞 ${o.customerPhone||'—'}${o.customerAddress?' · '+o.customerAddress:''}</div>`:''}
-          ${o.items.map(i=>`<div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--text2)"><span>${i.qty}× ${i.name}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
+          ${o.orderType==='Delivery'?`<div style="font-size:.78rem;color:var(--text2);margin-bottom:.4rem">📞 ${escapeHtml(o.customerPhone||'—')}${o.customerAddress?' · '+escapeHtml(o.customerAddress):''}</div>`:''}
+          ${o.items.map(i=>`<div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--text2)"><span>${i.qty}× ${escapeHtml(i.name)}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
           <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-top:.3rem;padding-top:.3rem;border-top:1px dashed var(--border)">
             <span style="color:var(--text2)">Subtotal</span><span style="color:var(--gold);font-weight:600">Rs ${sub.toLocaleString()}</span>
           </div>
           <div style="display:flex;gap:.5rem;margin-top:.6rem">
-            <button class="btn-sm btn-green" style="width:100%;font-weight:700" onclick="openBillModal('${o.id}','${o.orderType}')">Generate Bill</button>
+            <button class="btn-sm btn-green" style="width:100%;font-weight:700" onclick="openBillModal(${jsArg(o.id)},${jsArg(o.orderType)})">Generate Bill</button>
           </div>
         </div>`;}).join('')}
     </div>
@@ -3195,7 +3212,7 @@ function renderPaymentOptionsFields(){
       ${['Cash','Online Payment'].map(m => {
         const isSel = (billingState.paymentMethod === m || (m === 'Cash' && billingState.paymentMethod !== 'Online Payment'));
         const icon = m === 'Cash' ? '💵' : '📲';
-        return `<button type="button" class="btn-sm" data-method="${m}" style="flex:1; padding:.4rem .5rem; font-size:.8rem; border:1.5px solid ${isSel ? 'var(--gold)' : 'var(--border)'}; background:${isSel ? 'rgba(201,168,76,0.2)' : 'var(--surface2)'}; color:${isSel ? 'var(--gold)' : 'var(--text1)'}; font-weight:${isSel ? '700' : '600'}; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:.3rem" onclick="selectPayment('${m}')">${isSel ? '✓ ' : ''}${icon} ${m}</button>`;
+        return `<button type="button" class="btn-sm" data-method="${m}" style="flex:1; padding:.4rem .5rem; font-size:.8rem; border:1.5px solid ${isSel ? 'var(--gold)' : 'var(--border)'}; background:${isSel ? 'rgba(201,168,76,0.2)' : 'var(--surface2)'}; color:${isSel ? 'var(--gold)' : 'var(--text1)'}; font-weight:${isSel ? '700' : '600'}; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:.3rem" onclick="selectPayment(${jsArg(m)})">${isSel ? '✓ ' : ''}${icon} ${m}</button>`;
       }).join('')}
     </div>
     <div id="selected-payment" style="display:none"></div>
@@ -3391,10 +3408,10 @@ function generateMergedBill(billKey,type,quiet=false){
     </div>
     ${group.length>1?`<div style="background:rgba(74,144,217,.08);border-radius:4px;padding:.25rem .5rem;margin:.35rem 0;font-size:.65rem;color:var(--blue)">✓ ${group.length} bills merged</div>`:''}
     <div style="max-height:120px;overflow-y:auto">
-      ${items.map(i=>`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>${i.qty}× ${i.name}${i.desc?`<br><small style="color:var(--text2);font-weight:normal">↳ ${i.desc}</small>`:''}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
+      ${items.map(i=>`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>${i.qty}× ${escapeHtml(i.name)}${i.desc?`<br><small style="color:var(--text2);font-weight:normal">↳ ${escapeHtml(i.desc)}</small>`:''}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
     </div>
     <div class="bill-row" style="margin-top:.3rem;padding:.12rem 0;font-size:.78rem"><span>Subtotal</span><span>Rs ${sub.toLocaleString()}</span></div>
-    ${discAmt?`<div class="bill-row" style="color:var(--green);padding:.12rem 0;font-size:.78rem"><span>Discount (${discInfo.label})</span><span>−Rs ${discAmt.toLocaleString()}</span></div>`:''}
+    ${discAmt?`<div class="bill-row" style="color:var(--green);padding:.12rem 0;font-size:.78rem"><span>Discount (${escapeHtml(discInfo.label)})</span><span>−Rs ${discAmt.toLocaleString()}</span></div>`:''}
     ${perHead?`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>Per Head (Rs ${perHeadRate.toLocaleString()} &times; ${perHeadPersons})</span><span>Rs ${perHead.toLocaleString()}</span></div>`:''}
     ${deliveryCharge?`<div class="bill-row" style="color:var(--amber);padding:.12rem 0;font-size:.78rem"><span>Delivery Charges</span><span>+Rs ${deliveryCharge.toLocaleString()}</span></div>`:''}
     <div class="bill-row total" style="font-size:.95rem;padding-top:.3rem;margin-top:.25rem"><span>TOTAL</span><span>Rs ${total.toLocaleString()}</span></div>
@@ -3569,7 +3586,7 @@ function buildReceiptHtml(isCustomerInvoice = false) {
       const lineTotal = 'Rs '+(i.qty*i.price).toLocaleString();
       return `<tr>
         <td class="col-no">${idx+1}.</td>
-        <td class="col-name">${i.qty}&times; ${i.name}${i.desc?`<br><span class="unit-note" style="font-weight:normal;color:#000">↳ ${i.desc}</span>`:''}${i.qty>1?`<br><span class="unit-note">@ Rs ${i.price.toLocaleString()} each</span>`:''}</td>
+        <td class="col-name">${i.qty}&times; ${escapeHtml(i.name)}${i.desc?`<br><span class="unit-note" style="font-weight:normal;color:#000">↳ ${escapeHtml(i.desc)}</span>`:''}${i.qty>1?`<br><span class="unit-note">@ Rs ${i.price.toLocaleString()} each</span>`:''}</td>
         <td class="col-amt">${lineTotal}</td>
       </tr>`;
     }).join('')}
@@ -3581,7 +3598,7 @@ function buildReceiptHtml(isCustomerInvoice = false) {
     </tr>
     ${discAmt?`<tr>
       <td class="col-no"></td>
-      <td class="col-name">Discount (${discInfo.label})</td>
+      <td class="col-name">Discount (${escapeHtml(discInfo.label)})</td>
       <td class="col-amt">- Rs ${discAmt.toLocaleString()}</td>
     </tr>`:''}
     ${perHead?`<tr>
@@ -3709,7 +3726,7 @@ async function openPrinterSettings() {
       const portStr = p.port ? ` [Port: ${p.port}]` : '';
       const thermalBadge = p.isThermal ? ' 🖨️ Thermal' : '';
       const defBadge = p.isDefault ? ' ★ System Default' : '';
-      return `<option value="${p.name}" ${isSel ? 'selected' : ''}>${p.name}${portStr}${thermalBadge}${defBadge}</option>`;
+      return `<option value="${escapeHtml(p.name)}" ${isSel ? 'selected' : ''}>${escapeHtml(p.name)}${portStr}${thermalBadge}${defBadge}</option>`;
     }).join('');
   };
 
@@ -3841,7 +3858,7 @@ async function exportSalesCSV() {
     csv += `"${s.id}","${s.date}","${s.orderType || 'Dine-in'}","${tableRef}","${phone}","${addr}","${itemSummary}",${sub},${disc},${perHead},${s.total},"${s.payment || 'Cash'}","${s.waiter || ''}"\n`;
   });
 
-  const defaultName = `CraveStation_Sales_Report_${new Date().toISOString().split('T')[0]}.csv`;
+  const defaultName = `CraveStation_Sales_Report_${getBusinessDate()}.csv`;
   if (window.api && window.api.saveCSV) {
     const res = await window.api.saveCSV({ defaultName, content: csv });
     if (res.canceled) return;
@@ -3864,7 +3881,7 @@ async function exportPettyCashCSV() {
     csv += `"${p.id}","${p.date}","${p.category}","${desc}",${p.amount},"${notes}"\n`;
   });
 
-  const defaultName = `CraveStation_PettyCash_Report_${new Date().toISOString().split('T')[0]}.csv`;
+  const defaultName = `CraveStation_PettyCash_Report_${getBusinessDate()}.csv`;
   if (window.api && window.api.saveCSV) {
     const res = await window.api.saveCSV({ defaultName, content: csv });
     if (res.canceled) return;
@@ -3887,7 +3904,7 @@ async function exportCancelledOrdersCSV() {
     csv += `"${c.id}","${c.date}","${c.time || ''}","${c.orderId || ''}","${tableRef}","${itemSummary}",${c.cost || 0},"${c.cancelType || 'Partial'}","${c.waiter || 'Staff'}"\n`;
   });
 
-  const defaultName = `CraveStation_Cancelled_Orders_Report_${new Date().toISOString().split('T')[0]}.csv`;
+  const defaultName = `CraveStation_Cancelled_Orders_Report_${getBusinessDate()}.csv`;
   if (window.api && window.api.saveCSV) {
     const res = await window.api.saveCSV({ defaultName, content: csv });
     if (res.canceled) return;
@@ -4019,7 +4036,7 @@ async function performDbBackup() {
 
 async function finalizeSale(){
   if(!currentBillKey){toast('No bill generated yet','error');return;}
-  const today=new Date().toISOString().split('T')[0];
+  const today=getBusinessDate();
   const selectedPayment=document.getElementById('selected-payment')?.textContent?.replace('✓ ','').replace(' selected','').trim()||'Cash';
   const discRaw=parseFloat(document.getElementById('discount-value')?.value)||0;
   const perHeadRate=parseFloat(document.getElementById('per-head-rate')?.value)||0;
@@ -4163,7 +4180,7 @@ function renderInventory(){
           const pct = Math.min(100, Math.round(stockVal / Math.max(minVal * 2, 1) * 100));
           const low = stockVal < minVal;
           return `<tr>
-            <td><strong>${itemTitle}</strong></td>
+            <td><strong>${escapeHtml(itemTitle)}</strong></td>
             <td style="color:var(--text2)">${unitVal}</td>
             <td>
               <span style="color:${low ? 'var(--red)' : 'var(--text1)'}">${low ? '⚠ ' : ''}${stockVal}</span>
@@ -4174,10 +4191,10 @@ function renderInventory(){
             <td style="color:var(--text2);font-size:.8rem">${i.last || '--'}</td>
             <td>
               <div style="display:flex;gap:.4rem;align-items:center">
-                <button class="btn-sm btn-green" onclick="openUpdateStockModal('${i.id}', true)">+ Add</button>
-                <button class="btn-sm btn-red" onclick="openUpdateStockModal('${i.id}', false)">− Use</button>
-                <button class="btn-sm btn-outline" onclick="openEditStockModal('${i.id}')">✏ Edit</button>
-                <button class="btn-sm btn-red" style="padding:.2rem .45rem;font-size:.75rem" onclick="deleteStockItem('${i.id}')" title="Delete Item">🗑</button>
+                <button class="btn-sm btn-green" onclick="openUpdateStockModal(${jsArg(i.id)}, true)">+ Add</button>
+                <button class="btn-sm btn-red" onclick="openUpdateStockModal(${jsArg(i.id)}, false)">− Use</button>
+                <button class="btn-sm btn-outline" onclick="openEditStockModal(${jsArg(i.id)})">✏ Edit</button>
+                <button class="btn-sm btn-red" style="padding:.2rem .45rem;font-size:.75rem" onclick="deleteStockItem(${jsArg(i.id)})" title="Delete Item">🗑</button>
               </div>
             </td>
           </tr>`;
@@ -4202,19 +4219,19 @@ function openUpdateStockModal(id, add){
   const actionHeaderColor = add ? 'var(--green)' : 'var(--red)';
 
   showModal(`
-    <h3>${actionText}: <span style="color:${actionHeaderColor}">${itemTitle}</span></h3>
+    <h3>${actionText}: <span style="color:${actionHeaderColor}">${escapeHtml(itemTitle)}</span></h3>
     <div style="margin: .75rem 0 1.25rem 0; padding: .75rem; background: var(--bg2); border-radius: 8px; font-size: .9rem">
-      Current Stock: <strong style="color:var(--text1)">${currentStock} ${unit}</strong>
+      Current Stock: <strong style="color:var(--text1)">${currentStock} ${escapeHtml(unit)}</strong>
     </div>
     <div class="form-row">
       <div style="width:100%">
-        <label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Quantity to ${add ? 'Add (+)' : 'Use (−)'} (${unit})</label>
+        <label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Quantity to ${add ? 'Add (+)' : 'Use (−)'} (${escapeHtml(unit)})</label>
         <input class="input-field" style="width:100%" id="us-qty" type="number" min="0.01" step="any" value="1" autofocus placeholder="Enter quantity">
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn-outline" onclick="closeModal()">Cancel</button>
-      <button class="${actionBtnClass}" onclick="confirmUpdateStock('${i.id}', ${add})">${add ? '+ Confirm Add' : '− Confirm Use'}</button>
+      <button class="${actionBtnClass}" onclick="confirmUpdateStock(${jsArg(i.id)}, ${add})">${add ? '+ Confirm Add' : '− Confirm Use'}</button>
     </div>
   `);
 
@@ -4239,7 +4256,7 @@ async function confirmUpdateStock(id, add){
   const newStock = add ? (currentStock + amt) : Math.max(0, currentStock - amt);
   i.stock = newStock;
   i.qty = newStock;
-  i.last = new Date().toISOString().split('T')[0];
+  i.last = getBusinessDate();
 
   if (API_CONNECTED) {
     await apiPost('/api/inventory/update', { id: i.id, stock: newStock }).catch(() => null);
@@ -4264,8 +4281,8 @@ function openEditStockModal(id){
   showModal(`
     <h3>Edit Stock Item</h3>
     <div class="form-row">
-      <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="ei-name" value="${itemTitle}"></div>
-      <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Unit</label><input class="input-field" style="width:100%" id="ei-unit" value="${unit}"></div>
+      <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="ei-name" value="${escapeHtml(itemTitle)}"></div>
+      <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Unit</label><input class="input-field" style="width:100%" id="ei-unit" value="${escapeHtml(unit)}"></div>
     </div>
     <div class="form-row">
       <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Current Stock</label><input class="input-field" style="width:100%" id="ei-stock" type="number" step="any" value="${stock}"></div>
@@ -4276,7 +4293,7 @@ function openEditStockModal(id){
     </div>
     <div class="modal-footer">
       <button class="btn-outline" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" onclick="confirmEditStock('${i.id}')">Save Changes</button>
+      <button class="btn-primary" onclick="confirmEditStock(${jsArg(i.id)})">Save Changes</button>
     </div>
   `);
 }
@@ -4296,7 +4313,7 @@ async function confirmEditStock(id){
   i.minQty = i.min;
   i.price = parseFloat(document.getElementById('ei-price').value) || 0;
   i.cost = i.price;
-  i.last = new Date().toISOString().split('T')[0];
+  i.last = getBusinessDate();
 
   await saveToLocal();
   closeModal();
@@ -4359,7 +4376,7 @@ async function saveStock(){
     minQty: minQty,
     price: cost,
     cost: cost,
-    last: new Date().toISOString().split('T')[0]
+    last: getBusinessDate()
   });
   await saveToLocal();
   closeModal();
@@ -4369,7 +4386,7 @@ async function saveStock(){
 
 // ── EMPLOYEES ──
 function renderEmployees(){
-  const today=new Date().toISOString().split('T')[0];
+  const today=getBusinessDate();
   const totalSalary=employees.reduce((a,e)=>a+e.salary,0);
   const totalAdvances=employees.reduce((a,e)=>a+(e.advances||[]).reduce((b,adv)=>b+adv.remaining,0),0);
   const paidThisMonth=employees.filter(e=>(e.salaryPayments||[]).some(p=>p.month===getCurrentMonth())).length;
@@ -4388,7 +4405,7 @@ function renderEmployees(){
     <div class="payroll-stat"><div class="amount" style="font-size:.95rem">${paidThisMonth}/${employees.length}</div><div class="label">Paid This Month</div></div>
   </div>
   <div class="cat-tabs" style="margin-bottom:1rem">
-    ${tabs.map(([k,lbl])=>`<div class="cat-tab${activeEmpTab===k?' active':''}" onclick="empTab('${k}')">${lbl}</div>`).join('')}
+    ${tabs.map(([k,lbl])=>`<div class="cat-tab${activeEmpTab===k?' active':''}" onclick="empTab(${jsArg(k)})">${lbl}</div>`).join('')}
   </div>
   ${activeEmpTab==='list'?renderEmpList():activeEmpTab==='attendance'?renderEmpAttendance():renderEmpSalary()}`;
 }
@@ -4408,8 +4425,8 @@ function renderEmpList(){
           const pendingAdv=(e.advances||[]).reduce((a,x)=>a+x.remaining,0);
           const paidThisMonth=(e.salaryPayments||[]).some(p=>p.month===getCurrentMonth());
           return`<tr>
-            <td><strong>${e.name}</strong><div style="font-size:.75rem;color:var(--text2)">${e.cnic}</div></td>
-            <td><span class="status-badge status-confirmed">${e.designation}</span></td>
+            <td><strong>${escapeHtml(e.name)}</strong><div style="font-size:.75rem;color:var(--text2)">${escapeHtml(e.cnic)}</div></td>
+            <td><span class="status-badge status-confirmed">${escapeHtml(e.designation)}</span></td>
             <td style="color:var(--gold)">Rs ${e.salary.toLocaleString()}
               ${paidThisMonth?`<div style="font-size:.7rem;color:var(--green)">✓ Paid</div>`:`<div style="font-size:.7rem;color:var(--red)">Unpaid</div>`}
             </td>
@@ -4427,7 +4444,7 @@ function renderEmpList(){
 }
 
 function renderEmpAttendance(){
-  const today=new Date().toISOString().split('T')[0];
+  const today=getBusinessDate();
   return `
   <div class="card card-gold" style="margin-bottom:1rem">
     <h3>📅 Mark Attendance — ${new Date().toLocaleDateString('en-PK',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h3>
@@ -4437,11 +4454,11 @@ function renderEmpAttendance(){
         const cur=todayLog?todayLog.status:e.status;
         return`<div style="background:var(--surface2);border-radius:var(--radius2);padding:.75rem;display:flex;align-items:center;gap:.75rem">
           <div style="flex:1">
-            <div style="font-weight:600;font-size:.9rem">${e.name}</div>
-            <div style="font-size:.75rem;color:var(--text2)">${e.designation}</div>
+            <div style="font-weight:600;font-size:.9rem">${escapeHtml(e.name)}</div>
+            <div style="font-size:.75rem;color:var(--text2)">${escapeHtml(e.designation)}</div>
           </div>
           <div style="display:flex;gap:.3rem">
-            ${['Present','Late','Absent'].map(s=>`<button class="btn-sm ${cur===s?(s==='Present'?'btn-green':s==='Late'?'btn-gold':'btn-red'):'icon-btn'}" onclick="markAttendance(${e.id},'${s}','${today}')" style="padding:.25rem .55rem;font-size:.72rem">${s==='Present'?'P':s==='Late'?'L':'A'}</button>`).join('')}
+            ${['Present','Late','Absent'].map(s=>`<button class="btn-sm ${cur===s?(s==='Present'?'btn-green':s==='Late'?'btn-gold':'btn-red'):'icon-btn'}" onclick="markAttendance(${e.id},${jsArg(s)},${jsArg(today)})" style="padding:.25rem .55rem;font-size:.72rem">${s==='Present'?'P':s==='Late'?'L':'A'}</button>`).join('')}
           </div>
         </div>`;}).join('')}
     </div>
@@ -4457,8 +4474,8 @@ function renderEmpAttendance(){
           const late=e.attendanceLog.filter(l=>l.status==='Late').length;
           const absent=e.attendanceLog.filter(l=>l.status==='Absent').length;
           return`<tr>
-            <td><strong>${e.name}</strong></td>
-            <td style="color:var(--text2)">${e.designation}</td>
+            <td><strong>${escapeHtml(e.name)}</strong></td>
+            <td style="color:var(--text2)">${escapeHtml(e.designation)}</td>
             ${log.map(l=>`<td style="text-align:center"><span style="font-size:.8rem;font-weight:700;color:${l.status==='Present'?'var(--green)':l.status==='Late'?'var(--amber)':'var(--red)'}">${l.status==='Present'?'P':l.status==='Late'?'L':'A'}</span></td>`).join('')}
             <td><span style="color:var(--green);font-size:.78rem">P:${present}</span> <span style="color:var(--amber);font-size:.78rem">L:${late}</span> <span style="color:var(--red);font-size:.78rem">A:${absent}</span></td>
           </tr>`;}).join('')}
@@ -4481,8 +4498,8 @@ function renderEmpSalary(){
         return`<div style="padding:.75rem 0;border-bottom:1px solid var(--border)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem">
             <div>
-              <div style="font-weight:600;font-size:.9rem">${e.name}</div>
-              <div style="font-size:.75rem;color:var(--text2)">${e.designation} · Rs ${e.salary.toLocaleString()}/mo</div>
+              <div style="font-weight:600;font-size:.9rem">${escapeHtml(e.name)}</div>
+              <div style="font-size:.75rem;color:var(--text2)">${escapeHtml(e.designation)} · Rs ${e.salary.toLocaleString()}/mo</div>
             </div>
             <div style="text-align:right">
               ${remaining<=0?`<span class="status-badge status-ready" style="font-size:.7rem">Paid ✓</span>`:`<span class="status-badge status-pending" style="font-size:.7rem">Due: Rs ${remaining.toLocaleString()}</span>`}
@@ -4502,7 +4519,7 @@ function renderEmpSalary(){
         <h3>📜 Recent Salary Payments</h3>
         ${employees.flatMap(e=>(e.salaryPayments||[]).map(p=>({...p,empName:e.name,designation:e.designation}))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(p=>`
           <div style="display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--border);font-size:.82rem">
-            <div><strong style="color:var(--text1)">${p.empName}</strong><div style="color:var(--text2);font-size:.72rem">${p.month} · ${p.method}</div></div>
+            <div><strong style="color:var(--text1)">${escapeHtml(p.empName)}</strong><div style="color:var(--text2);font-size:.72rem">${p.month} · ${p.method}</div></div>
             <div style="text-align:right"><div style="color:var(--gold)">Rs ${p.amount.toLocaleString()}</div><div style="color:var(--text3);font-size:.72rem">${p.date}</div></div>
           </div>`).join('')}
         ${employees.flatMap(e=>e.salaryPayments||[]).length===0?`<p style="color:var(--text3);font-size:.85rem">No payments recorded yet</p>`:''}
@@ -4511,10 +4528,10 @@ function renderEmpSalary(){
         <h3>⚡ Pending Advances</h3>
         ${employees.flatMap(e=>(e.advances||[]).filter(a=>a.remaining>0).map(a=>({...a,empName:e.name,empId:e.id}))).map(a=>`
           <div style="display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--border);font-size:.82rem">
-            <div><strong style="color:var(--text1)">${a.empName}</strong><div style="color:var(--text2);font-size:.72rem">${a.reason} · ${a.date}</div></div>
+            <div><strong style="color:var(--text1)">${escapeHtml(a.empName)}</strong><div style="color:var(--text2);font-size:.72rem">${escapeHtml(a.reason)} · ${a.date}</div></div>
             <div style="text-align:right">
               <div style="color:var(--amber)">Rs ${a.remaining.toLocaleString()}</div>
-              <button class="btn-sm btn-green" style="font-size:.68rem;padding:.15rem .5rem;margin-top:.2rem" onclick="settleAdvance(${a.empId},'${a.date}')">Settle</button>
+              <button class="btn-sm btn-green" style="font-size:.68rem;padding:.15rem .5rem;margin-top:.2rem" onclick="settleAdvance(${a.empId},${jsArg(a.date)})">Settle</button>
             </div>
           </div>`).join('')}
         ${employees.flatMap(e=>(e.advances||[]).filter(a=>a.remaining>0)).length===0?`<p style="color:var(--text3);font-size:.85rem">No pending advances</p>`:''}
@@ -4539,7 +4556,7 @@ function openPaySalary(id){
   const alreadyPaid=(e.salaryPayments||[]).filter(p=>p.month===month).reduce((a,p)=>a+p.amount,0);
   const remaining=Math.max(0,e.salary-alreadyPaid);
   const pendingAdv=(e.advances||[]).reduce((a,x)=>a+x.remaining,0);
-  showModal(`<h3>💰 Pay Salary — ${e.name}</h3>
+  showModal(`<h3>💰 Pay Salary — ${escapeHtml(e.name)}</h3>
   <div style="background:var(--surface2);border-radius:var(--radius2);padding:.75rem;margin-bottom:1rem;font-size:.85rem">
     <div style="display:flex;justify-content:space-between;padding:.2rem 0"><span style="color:var(--text2)">Monthly Salary</span><span style="color:var(--gold)">Rs ${e.salary.toLocaleString()}</span></div>
     <div style="display:flex;justify-content:space-between;padding:.2rem 0"><span style="color:var(--text2)">Already Paid (${month})</span><span style="color:var(--green)">Rs ${alreadyPaid.toLocaleString()}</span></div>
@@ -4548,7 +4565,7 @@ function openPaySalary(id){
   </div>
   <div class="form-row">
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Amount (Rs)</label><input class="input-field" style="width:100%" id="ps-amount" type="number" value="${remaining}" placeholder="${e.salary}"></div>
-    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Payment Date</label><input class="input-field" style="width:100%" id="ps-date" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Payment Date</label><input class="input-field" style="width:100%" id="ps-date" type="date" value="${getBusinessDate()}"></div>
   </div>
   <div class="form-row">
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Payment Method</label><select class="input-field" style="width:100%" id="ps-method"><option>Cash</option><option>Bank Transfer</option><option>Cheque</option></select></div>
@@ -4574,11 +4591,11 @@ async function saveSalaryPayment(id){
 
 function openAdvance(id){
   const e=employees.find(x=>x.id===id);if(!e)return;
-  showModal(`<h3>⚡ Advance Salary — ${e.name}</h3>
+  showModal(`<h3>⚡ Advance Salary — ${escapeHtml(e.name)}</h3>
   <p style="font-size:.82rem;color:var(--text2);margin-bottom:1rem">Record an advance payment against salary</p>
   <div class="form-row">
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Advance Amount (Rs)</label><input class="input-field" style="width:100%" id="adv-amount" type="number" placeholder="5000"></div>
-    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Date</label><input class="input-field" style="width:100%" id="adv-date" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Date</label><input class="input-field" style="width:100%" id="adv-date" type="date" value="${getBusinessDate()}"></div>
   </div>
   <div style="margin-bottom:.75rem"><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Reason</label><input class="input-field" style="width:100%" id="adv-reason" placeholder="Medical, House Rent, Emergency..."></div>
   <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="saveAdvance(${id})">Record Advance</button></div>`);
@@ -4607,12 +4624,12 @@ async function settleAdvance(empId,date){
 function viewAdvances(id){
   const e=employees.find(x=>x.id===id);if(!e)return;
   const advances=e.advances||[];
-  showModal(`<h3>⚡ Advances — ${e.name}</h3>
+  showModal(`<h3>⚡ Advances — ${escapeHtml(e.name)}</h3>
   ${advances.length===0?`<p style="color:var(--text3)">No advances recorded</p>`:''}
   ${advances.map((a,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)">
-    <div><div style="font-size:.85rem;color:var(--text1)">${a.reason}</div><div style="font-size:.75rem;color:var(--text2)">${a.date} · Original: Rs ${a.amount.toLocaleString()}</div></div>
+    <div><div style="font-size:.85rem;color:var(--text1)">${escapeHtml(a.reason)}</div><div style="font-size:.75rem;color:var(--text2)">${a.date} · Original: Rs ${a.amount.toLocaleString()}</div></div>
     <div style="text-align:right"><div style="color:${a.remaining>0?'var(--amber)':'var(--green)'}">Rs ${a.remaining.toLocaleString()} ${a.remaining===0?'✓':''}</div>
-    ${a.remaining>0?`<button class="btn-sm btn-green" style="font-size:.7rem;margin-top:.2rem" onclick="settleAdvance(${id},'${a.date}');closeModal();">Settle</button>`:''}</div>
+    ${a.remaining>0?`<button class="btn-sm btn-green" style="font-size:.7rem;margin-top:.2rem" onclick="settleAdvance(${id},${jsArg(a.date)});closeModal();">Settle</button>`:''}</div>
   </div>`).join('')}
   <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Close</button></div>`);
 }
@@ -4646,9 +4663,9 @@ async function saveEmp(){
 
 function editEmp(id){
   const e=employees.find(x=>x.id===id);if(!e)return;
-  showModal(`<h3>Edit Employee — ${e.name}</h3>
-  <div class="form-row"><div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Full Name</label><input class="input-field" style="width:100%" id="ee-name" value="${e.name}"></div>
-  <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Phone</label><input class="input-field" style="width:100%" id="ee-phone" value="${e.phone}"></div></div>
+  showModal(`<h3>Edit Employee — ${escapeHtml(e.name)}</h3>
+  <div class="form-row"><div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Full Name</label><input class="input-field" style="width:100%" id="ee-name" value="${escapeHtml(e.name)}"></div>
+  <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Phone</label><input class="input-field" style="width:100%" id="ee-phone" value="${escapeHtml(e.phone)}"></div></div>
   <div class="form-row"><div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Designation</label><select class="input-field" style="width:100%" id="ee-des"><option${e.designation==='Waiter'?' selected':''}>Waiter</option><option${e.designation==='Chef'?' selected':''}>Chef</option><option${e.designation==='Cashier'?' selected':''}>Cashier</option><option${e.designation==='Manager'?' selected':''}>Manager</option></select></div>
   <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Monthly Salary (Rs)</label><input class="input-field" style="width:100%" id="ee-sal" type="number" value="${e.salary}"></div></div>
   <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="saveEditEmp(${id})">Save Changes</button></div>`);
@@ -4689,7 +4706,7 @@ function renderFinance(){
   <!-- Finance Sub-Tabs -->
   <div style="display:flex;gap:.4rem;margin-bottom:1.25rem;border-bottom:1px solid var(--border);padding-bottom:.75rem">
     ${['overview','daily-closeouts','petty-cash','cancelled-orders'].map(t=>`
-      <button onclick="switchFinanceTab('${t}')" style="padding:.45rem 1.1rem;border-radius:var(--radius2);font-size:.85rem;font-weight:500;cursor:pointer;transition:.2s;border:1px solid ${activeFinanceTab===t?'var(--gold)':'transparent'};background:${activeFinanceTab===t?'var(--gold)':'transparent'};color:${activeFinanceTab===t?'var(--dark)':'var(--text2)'};font-family:'DM Sans',sans-serif">
+      <button onclick="switchFinanceTab(${jsArg(t)})" style="padding:.45rem 1.1rem;border-radius:var(--radius2);font-size:.85rem;font-weight:500;cursor:pointer;transition:.2s;border:1px solid ${activeFinanceTab===t?'var(--gold)':'transparent'};background:${activeFinanceTab===t?'var(--gold)':'transparent'};color:${activeFinanceTab===t?'var(--dark)':'var(--text2)'};font-family:'DM Sans',sans-serif">
         ${t==='overview'?'📊 Overview':t==='daily-closeouts'?`🌙 Day Closeouts (${(dailyCloseouts||[]).length})`:t==='petty-cash'?'💵 Petty Cash Book':`🚫 Cancelled Orders (${(cancelledOrders || []).length})`}
       </button>`).join('')}
   </div>
@@ -4715,7 +4732,7 @@ function switchFinanceTab(tab){
 function renderCancelledOrdersView() {
   const safeCancelled = Array.isArray(cancelledOrders) ? cancelledOrders : [];
   const totalLost = safeCancelled.reduce((sum, c) => sum + (c ? (c.cost || 0) : 0), 0);
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getBusinessDate();
   const todayLost = safeCancelled.filter(c => c && c.date === todayStr).reduce((sum, c) => sum + (c ? (c.cost || 0) : 0), 0);
 
   return `
@@ -4761,10 +4778,10 @@ function renderCancelledOrdersView() {
                 <td style="padding:.6rem 1rem;color:var(--text2)">${c.date || ''} <span style="font-size:.75rem;color:var(--text3)">${c.time || ''}</span></td>
                 <td style="padding:.6rem 1rem;color:var(--blue)">${c.orderId || c.id || ''}</td>
                 <td style="padding:.6rem 1rem"><strong style="color:var(--gold)">${c.orderType === 'Dine-in' ? 'Table ' + c.table : (c.table || c.orderType || 'Order')}</strong></td>
-                <td style="padding:.6rem 1rem">${(c.items || []).map(i => `${i.qty}× ${i.name} (Rs ${i.price})`).join('<br>')}</td>
+                <td style="padding:.6rem 1rem">${(c.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)} (Rs ${i.price})`).join('<br>')}</td>
                 <td style="padding:.6rem 1rem"><strong style="color:var(--red)">Rs ${(c.cost || 0).toLocaleString()}</strong></td>
-                <td style="padding:.6rem 1rem"><span class="status-badge status-${c.cancelType === 'Full' ? 'rejected' : 'pending'}">${c.cancelType || 'Cancelled'}</span></td>
-                <td style="padding:.6rem 1rem;color:var(--text2)">${c.waiter || 'Staff'}</td>
+                <td style="padding:.6rem 1rem"><span class="status-badge status-${c.cancelType === 'Full' ? 'rejected' : 'pending'}">${escapeHtml(c.cancelType || 'Cancelled')}</span></td>
+                <td style="padding:.6rem 1rem;color:var(--text2)">${escapeHtml(c.waiter || 'Staff')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -4836,9 +4853,9 @@ function renderDailyCloseoutsView() {
                 <td style="padding:.6rem 1rem;color:var(--red)">Rs ${(c.totalExpenses || 0).toLocaleString()}</td>
                 <td style="padding:.6rem 1rem"><strong style="color:${(c.totalProfit || 0) >= 0 ? 'var(--green)' : 'var(--red)'}">Rs ${(c.totalProfit || 0).toLocaleString()}</strong></td>
                 <td style="padding:.6rem 1rem"><span style="color:var(--red)">${c.cancelledCount || 0} (Rs ${(c.totalCancelledCost || 0).toLocaleString()})</span></td>
-                <td style="padding:.6rem 1rem;color:var(--text2)">${c.closedBy || 'Admin'}</td>
+                <td style="padding:.6rem 1rem;color:var(--text2)">${escapeHtml(c.closedBy || 'Admin')}</td>
                 <td style="padding:.6rem 1rem;text-align:right">
-                  <button class="btn-sm btn-gold" style="font-size:.75rem;padding:.25rem .65rem" onclick="reprintCloseoutReceipt('${c.id}')">🖨 Reprint Receipt</button>
+                  <button class="btn-sm btn-gold" style="font-size:.75rem;padding:.25rem .65rem" onclick="reprintCloseoutReceipt(${jsArg(c.id)})">🖨 Reprint Receipt</button>
                 </td>
               </tr>
             `).join('')}
@@ -4892,7 +4909,7 @@ function reprintCloseoutReceipt(closeoutId) {
   <div class="divider"></div>
   <div class="row"><span style="font-weight:500">Date:</span><span class="bold">${c.date}</span></div>
   <div class="row"><span style="font-weight:500">Time:</span><span class="bold">${c.time}</span></div>
-  <div class="row"><span style="font-weight:500">Closed By:</span><span class="bold">${c.closedBy || 'Admin'}</span></div>
+  <div class="row"><span style="font-weight:500">Closed By:</span><span class="bold">${escapeHtml(c.closedBy || 'Admin')}</span></div>
   <div class="row"><span style="font-weight:500">Day Status:</span><span class="heavy" style="text-transform:uppercase">1 DAY CALCULATED & CLOSED</span></div>
   <div class="divider-solid"></div>
   <div class="big-box">
@@ -4935,7 +4952,7 @@ function reprintCloseoutReceipt(closeoutId) {
 }
 
 function triggerEndDaySales() {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getBusinessDate();
   const safeSales = Array.isArray(salesLedger) ? salesLedger : [];
   const safeExp = Array.isArray(expenseLedger) ? expenseLedger : [];
   const safePetty = Array.isArray(pettyCash) ? pettyCash : [];
@@ -5005,7 +5022,7 @@ async function confirmEndDaySales() {
 }
 
 async function printEndDaySalesReport() {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getBusinessDate();
   const nowStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
   const safeSales = Array.isArray(salesLedger) ? salesLedger : [];
   const safeExp = Array.isArray(expenseLedger) ? expenseLedger : [];
@@ -5178,12 +5195,10 @@ async function printEndDaySalesReport() {
 
 function renderFinanceOverview(){
   // ── Live computed stats from real salesLedger & expenseLedger ──
-  const today = new Date().toISOString().split('T')[0];
-  // Week: Mon–Sun of current week
-  const now = new Date();
-  const dayOfWeek = now.getDay(); // 0=Sun
-  const monday = new Date(now); monday.setDate(now.getDate() - (dayOfWeek===0?6:dayOfWeek-1)); monday.setHours(0,0,0,0);
-  const monday_str = monday.toISOString().split('T')[0];
+  const today = getBusinessDate();
+  // Week: Mon–Sun of the current business week
+  const dayOfWeek = BusinessDate.dayOfWeek(today); // 0=Sun
+  const monday_str = BusinessDate.addDays(today, -(dayOfWeek===0?6:dayOfWeek-1));
   // Month: first day of current month
   const month_str = today.slice(0,7); // 'YYYY-MM'
 
@@ -5200,9 +5215,8 @@ function renderFinanceOverview(){
   // ── Build last-7-days chart ──
   const last7 = [];
   for(let i=6;i>=0;i--){
-    const d=new Date(now); d.setDate(now.getDate()-i);
-    const ds=d.toISOString().split('T')[0];
-    const dayName=d.toLocaleDateString('en-PK',{weekday:'short'});
+    const ds=BusinessDate.addDays(today, -i);
+    const dayName=BusinessDate.weekdayLabel(ds);
     const total=salesLedger.filter(s=>s.date===ds).reduce((a,s)=>a+s.total,0);
     last7.push({ds,dayName,total});
   }
@@ -5262,7 +5276,7 @@ function renderFinanceOverview(){
         const pct=totalTodayExp>0?Math.round(amt/totalTodayExp*100):0;
         return`<div style="margin-bottom:.75rem">
           <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.25rem">
-            <span style="color:var(--text2)">${cat}</span>
+            <span style="color:var(--text2)">${escapeHtml(cat)}</span>
             <span style="color:var(--text1)">Rs ${amt.toLocaleString()} <span style="color:var(--text3);font-size:.75rem">(${pct}%)</span></span>
           </div>
           <div class="stock-bar"><div class="stock-fill" style="width:${pct}%;background:var(--red)"></div></div>
@@ -5383,7 +5397,7 @@ function buildDateReportHTML(from,to){
         ${Object.keys(expCats).length===0&&Object.keys(pettyCats).length===0?`<p style="color:var(--text3);font-size:.82rem">No expenses in this period.</p>`:''}
         ${Object.entries(expCats).map(([cat,amt])=>`
           <div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border)">
-            <span style="font-size:.82rem;color:var(--text2)">${cat}</span>
+            <span style="font-size:.82rem;color:var(--text2)">${escapeHtml(cat)}</span>
             <span style="font-size:.82rem;color:var(--red);font-weight:600">Rs ${amt.toLocaleString()}</span>
           </div>`).join('')}
         ${Object.keys(pettyCats).length>0?`
@@ -5405,7 +5419,7 @@ function buildDateReportHTML(from,to){
         ${topItems.map(([name,amt],i)=>`
           <div style="display:flex;align-items:center;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
             <span style="font-size:.7rem;color:var(--gold);font-weight:700;width:16px">#${i+1}</span>
-            <span style="font-size:.78rem;color:var(--text1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span>
+            <span style="font-size:.78rem;color:var(--text1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(name)}</span>
             <span style="font-size:.78rem;color:var(--gold);font-weight:600">Rs ${amt.toLocaleString()}</span>
           </div>`).join('')}
         <div style="font-size:.82rem;font-weight:600;color:var(--text1);margin:1rem 0 .6rem">💳 By Payment Method</div>
@@ -5452,7 +5466,7 @@ function buildDateReportHTML(from,to){
               <td style="padding:.4rem;color:${(c.profit||0)>=0?'var(--green)':'var(--red)'};font-weight:700">Rs ${(c.profit||0).toLocaleString()}</td>
               <td style="padding:.4rem;color:var(--amber)">${c.cancelledCount||0} (Rs ${(c.cancelledCost||0).toLocaleString()})</td>
               <td style="padding:.4rem;text-align:right">
-                <button class="btn-sm btn-gold" style="font-size:.7rem;padding:.2rem .5rem" onclick="reprintCloseoutReceipt('${c.id}')">🖨 Reprint</button>
+                <button class="btn-sm btn-gold" style="font-size:.7rem;padding:.2rem .5rem" onclick="reprintCloseoutReceipt(${jsArg(c.id)})">🖨 Reprint</button>
               </td>
             </tr>`).join('')}
           </tbody>
@@ -5470,9 +5484,9 @@ function buildDateReportHTML(from,to){
             ${dateCancelled.map(c=>`<tr style="border-bottom:1px solid var(--border)">
               <td style="padding:.4rem;color:var(--text2)">${fmtDate(c.date)} ${c.time||''}</td>
               <td style="padding:.4rem;color:var(--gold);font-weight:600">${c.orderType==='Dine-in'?'Table '+c.table:c.table}</td>
-              <td style="padding:.4rem;color:var(--text1)">${(c.items||[]).map(i=>`${i.qty}× ${i.name} (Rs ${i.price})`).join(', ')}</td>
-              <td style="padding:.4rem"><span style="background:rgba(239,68,68,0.12);color:var(--red);border-radius:4px;padding:.1rem .45rem;font-size:.7rem">${c.cancelType||'Cancelled'}</span></td>
-              <td style="padding:.4rem;color:var(--text2)">${c.waiter||'Staff'}</td>
+              <td style="padding:.4rem;color:var(--text1)">${(c.items||[]).map(i=>`${i.qty}× ${escapeHtml(i.name)} (Rs ${i.price})`).join(', ')}</td>
+              <td style="padding:.4rem"><span style="background:rgba(239,68,68,0.12);color:var(--red);border-radius:4px;padding:.1rem .45rem;font-size:.7rem">${escapeHtml(c.cancelType||'Cancelled')}</span></td>
+              <td style="padding:.4rem;color:var(--text2)">${escapeHtml(c.waiter||'Staff')}</td>
               <td style="padding:.4rem;text-align:right;font-weight:700;color:var(--red)">Rs ${(c.cost||0).toLocaleString()}</td>
             </tr>`).join('')}
           </tbody>
@@ -5491,9 +5505,9 @@ function buildDateReportHTML(from,to){
               <td style="color:var(--text2)">${fmtDate(s.date)}</td>
               <td style="color:var(--blue)">${s.id}</td>
               <td>T-${s.table}</td>
-              <td style="color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.items.map(i=>`${i.qty}× ${i.name}`).join(', ')}</td>
-              <td><span style="background:rgba(74,144,217,.12);color:var(--blue);border-radius:4px;padding:.1rem .45rem;font-size:.7rem">${s.payment}</span></td>
-              <td style="color:var(--text2)">${s.waiter}</td>
+              <td style="color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.items.map(i=>`${i.qty}× ${escapeHtml(i.name)}`).join(', ')}</td>
+              <td><span style="background:rgba(74,144,217,.12);color:var(--blue);border-radius:4px;padding:.1rem .45rem;font-size:.7rem">${escapeHtml(s.payment)}</span></td>
+              <td style="color:var(--text2)">${escapeHtml(s.waiter)}</td>
               <td style="text-align:right;font-weight:700;color:var(--gold)">Rs ${s.total.toLocaleString()}</td>
             </tr>`).join('')}
           </tbody>
@@ -5513,7 +5527,7 @@ const PETTY_CATS = {
 
 function renderPettyCash(){
   const filtered = pettyCashFilter==='All' ? pettyCash : pettyCash.filter(e=>e.category===pettyCashFilter);
-  const todayStr = new Date().toISOString().slice(0,10);
+  const todayStr = getBusinessDate();
   const todayTotal = pettyCash.filter(e=>e.date===todayStr).reduce((a,e)=>a+e.amount,0);
   const weekTotal = pettyCash.reduce((a,e)=>a+e.amount,0); // simplified: all sample data
   const byCategory = Object.keys(PETTY_CATS).map(cat=>({cat,total:pettyCash.filter(e=>e.category===cat).reduce((a,e)=>a+e.amount,0)}));
@@ -5522,7 +5536,7 @@ function renderPettyCash(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1.25rem">
     <div class="petty-summary-card"><div class="ps-num" style="color:var(--gold)">Rs ${todayTotal.toLocaleString()}</div><div class="ps-lbl">Today's Petty Cash</div></div>
     <div class="petty-summary-card"><div class="ps-num" style="color:var(--amber)">Rs ${weekTotal.toLocaleString()}</div><div class="ps-lbl">Total Recorded</div></div>
-    ${byCategory.map(({cat,total})=>`<div class="petty-summary-card"><div class="ps-num" style="color:${PETTY_CATS[cat].color}">${PETTY_CATS[cat].icon} Rs ${total.toLocaleString()}</div><div class="ps-lbl">${cat}</div></div>`).join('')}
+    ${byCategory.map(({cat,total})=>`<div class="petty-summary-card"><div class="ps-num" style="color:${PETTY_CATS[cat].color}">${PETTY_CATS[cat].icon} Rs ${total.toLocaleString()}</div><div class="ps-lbl">${escapeHtml(cat)}</div></div>`).join('')}
   </div>
 
   <div style="display:grid;grid-template-columns:1fr 340px;gap:1rem;align-items:start">
@@ -5532,7 +5546,7 @@ function renderPettyCash(){
         <h3 style="margin:0">💵 Petty Cash Ledger</h3>
         <div style="display:flex;gap:.4rem;flex-wrap:wrap">
           ${['All',...Object.keys(PETTY_CATS)].map(cat=>`
-            <button class="petty-cat-btn ${pettyCashFilter===cat?'active':''}" onclick="filterPettyCash('${cat}')">${cat==='All'?'All':PETTY_CATS[cat].icon+' '+cat}</button>
+            <button class="petty-cat-btn ${pettyCashFilter===cat?'active':''}" onclick="filterPettyCash(${jsArg(cat)})">${cat==='All'?'All':PETTY_CATS[cat].icon+' '+cat}</button>
           `).join('')}
         </div>
       </div>
@@ -5542,8 +5556,8 @@ function renderPettyCash(){
         return`<div class="petty-row">
           <div class="petty-icon" style="background:${cat.color}22;color:${cat.color}">${cat.icon}</div>
           <div style="flex:1;min-width:0">
-            <div style="font-weight:500;color:var(--text1);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.name}</div>
-            <div style="font-size:.75rem;color:var(--text2);margin-top:.15rem">${e.date} · <span style="color:${cat.color}">${e.category}</span>${e.notes?` · ${e.notes}`:''}</div>
+            <div style="font-weight:500;color:var(--text1);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(e.name)}</div>
+            <div style="font-size:.75rem;color:var(--text2);margin-top:.15rem">${e.date} · <span style="color:${cat.color}">${escapeHtml(e.category)}</span>${e.notes?` · ${escapeHtml(e.notes)}`:''}</div>
           </div>
           <div style="font-weight:700;color:var(--red);font-size:.95rem;white-space:nowrap">Rs ${e.amount.toLocaleString()}</div>
           <div style="display:flex;gap:.3rem;flex-shrink:0">
@@ -5620,7 +5634,7 @@ function editPettyEntry(id){
   showModal(`<h3>✏ Edit Petty Cash Entry</h3>
   <div style="margin-bottom:.75rem">
     <label style="font-size:.8rem;color:var(--text2);display:block;margin-bottom:.3rem">Expense Name</label>
-    <input class="input-field" style="width:100%" id="epc-name" value="${e.name}">
+    <input class="input-field" style="width:100%" id="epc-name" value="${escapeHtml(e.name)}">
   </div>
   <div class="form-row">
     <div>
@@ -5640,7 +5654,7 @@ function editPettyEntry(id){
   </div>
   <div style="margin-bottom:.75rem">
     <label style="font-size:.8rem;color:var(--text2);display:block;margin-bottom:.3rem">Notes</label>
-    <input class="input-field" style="width:100%" id="epc-notes" value="${e.notes||''}">
+    <input class="input-field" style="width:100%" id="epc-notes" value="${escapeHtml(e.notes||'')}">
   </div>
   <div class="modal-footer">
     <button class="btn-outline" onclick="closeModal()">Cancel</button>
@@ -5666,7 +5680,7 @@ async function savePettyEdit(id){
 function deletePettyEntry(id){
   const e=pettyCash.find(x=>x.id===id);if(!e)return;
   showModal(`<h3 style="color:var(--red)">🗑 Delete Entry</h3>
-  <p style="color:var(--text2);margin-bottom:1rem">Delete <strong style="color:var(--text1)">"${e.name}"</strong> (Rs ${e.amount.toLocaleString()})? This cannot be undone.</p>
+  <p style="color:var(--text2);margin-bottom:1rem">Delete <strong style="color:var(--text1)">"${escapeHtml(e.name)}"</strong> (Rs ${e.amount.toLocaleString()})? This cannot be undone.</p>
   <div class="modal-footer">
     <button class="btn-outline" onclick="closeModal()">Cancel</button>
     <button class="btn-sm btn-red" style="padding:.6rem 1.25rem" onclick="confirmDeletePetty(${id})">Delete</button>
@@ -5691,8 +5705,8 @@ function openAdminOwnPassword(){
   const user = appUsers.find(u => u.username.toLowerCase() === (currentUser || 'admin').toLowerCase()) || { username: currentUser || 'admin', password: '1234' };
 
   showModal(`
-  <h3>🔑 Change Password — ${user.name || user.username}</h3>
-  <p style="font-size:.82rem;color:var(--text2);margin-bottom:1.25rem">Update login password for <strong style="color:var(--gold)">${user.username}</strong>. You will need your current password to confirm.</p>
+  <h3>🔑 Change Password — ${escapeHtml(user.name || user.username)}</h3>
+  <p style="font-size:.82rem;color:var(--text2);margin-bottom:1.25rem">Update login password for <strong style="color:var(--gold)">${escapeHtml(user.username)}</strong>. You will need your current password to confirm.</p>
 
   <div style="margin-bottom:.75rem">
     <label style="font-size:.78rem;color:var(--text2);display:block;margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.8px">Current Password</label>
@@ -5730,11 +5744,11 @@ function openManageUsers(){
     ${appUsers.map(u => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:.45rem .65rem;border-bottom:1px solid var(--border);font-size:.85rem">
         <div>
-          <strong style="color:var(--text1)">${u.username}</strong> ${u.name ? `<span style="color:var(--text3);font-size:.78rem">(${u.name})</span>`:''}
+          <strong style="color:var(--text1)">${escapeHtml(u.username)}</strong> ${u.name ? `<span style="color:var(--text3);font-size:.78rem">(${escapeHtml(u.name)})</span>`:''}
           <div style="font-size:.72rem;color:var(--gold)">${u.role || 'Admin'}</div>
         </div>
         ${u.username.toLowerCase() !== 'admin' ? `
-          <button class="btn-sm btn-red" style="padding:.2rem .5rem;font-size:.75rem" onclick="deleteUserAccount('${u.username}')">Remove</button>
+          <button class="btn-sm btn-red" style="padding:.2rem .5rem;font-size:.75rem" onclick="deleteUserAccount(${jsArg(u.username)})">Remove</button>
         `: `<span style="font-size:.72rem;color:var(--text3);font-weight:600">Primary Admin</span>`}
       </div>
     `).join('')}

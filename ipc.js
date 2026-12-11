@@ -3,6 +3,7 @@
 const { ipcMain, dialog, BrowserWindow } = require('electron');
 const fs = require('fs');
 const { exec } = require('child_process');
+const { getBusinessDate } = require('./renderer/business-date.js');
 
 function getWindowsSpoolerPrinters() {
   return new Promise((resolve) => {
@@ -78,7 +79,7 @@ function registerIpcHandlers(db) {
     // ── DATABASE BACKUP ──
     'db:backup': async () => {
       try {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getBusinessDate();
         const { canceled, filePath } = await dialog.showSaveDialog({
           title: "Backup Crave Station Database",
           defaultPath: `crave-station-backup-${today}.db`,
