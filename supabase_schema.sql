@@ -1,7 +1,7 @@
 -- ══════════════════════════════════════════════════════════════════════════════
 -- ⚡ CRAVE STATION RMS — DATABASE SCHEMA (safe to run more than once)
 -- ══════════════════════════════════════════════════════════════════════════════
--- Creates the app's tables, the default 12 dine-in tables and the realtime
+-- Creates the app's tables, the default 10 dine-in tables and the realtime
 -- setting. It NEVER drops or empties anything: existing tables and rows are
 -- left as they are, so it is safe to run on a database that already holds data.
 -- It creates NO accounts and NO access policies: with only this file the app's
@@ -207,7 +207,7 @@ CREATE TABLE IF NOT EXISTS public.daily_closeouts (
 INSERT INTO public.tables (id, status, persons, seats) VALUES
   (1, 'available', 0, 4), (2, 'available', 0, 4), (3, 'available', 0, 4), (4, 'available', 0, 4),
   (5, 'available', 0, 4), (6, 'available', 0, 4), (7, 'available', 0, 4), (8, 'available', 0, 4),
-  (9, 'available', 0, 4), (10, 'available', 0, 4), (11, 'available', 0, 4), (12, 'available', 0, 4)
+  (9, 'available', 0, 4), (10, 'available', 0, 4)
 ON CONFLICT (id) DO NOTHING;
 
 -- Menu categories, items and deals start empty: the client adds its own
