@@ -14,6 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="business-date.js"></script>
+<script src="cloud-sync.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
 
@@ -1578,9 +1579,6 @@ async function deleteItem(id){
       if(result && result.ok){ await loadFromServer(); showSection('menu'); toast('Item deleted'); return; }
     }
     menuItems=menuItems.filter(x=>x.id!==id);
-    if (supabaseClient) {
-      try { await supabaseClient.from('menu_items').delete().eq('id', Number(id)); } catch(e) { console.warn('Supabase menu item delete warning:', e); }
-    }
     await saveToLocal();
     showSection('menu');toast('Item deleted (local)');
   }
@@ -1683,9 +1681,6 @@ async function removeTable(id){
   if(confirm(`Remove Table ${id}?`)){
     tables=tables.filter(x=>x.id!==id);
     if(selectedTable===id)selectedTable=null;
-    if (supabaseClient) {
-      try { await supabaseClient.from('tables').delete().eq('id', Number(id)); } catch(e) { console.warn('Supabase table delete warning:', e); }
-    }
     await saveToLocal();
     showSection('menu');toast(`Table ${id} removed`);
   }
@@ -2428,15 +2423,6 @@ async function submitPartialOrderCancellation(orderId) {
     unpaidBills[billKey].items = o.items;
   }
 
-  if (supabaseClient) {
-    try {
-      await supabaseClient.from('orders').update({ items: JSON.stringify(o.items), total: o.total }).eq('id', String(orderId));
-      if (billKey != null && unpaidBills[billKey]) {
-        await supabaseClient.from('unpaid_bills').update({ items: JSON.stringify(o.items) }).eq('bill_key', String(billKey));
-      }
-    } catch(e) {}
-  }
-
   await saveToLocal();
   closeModal();
 
@@ -2500,15 +2486,6 @@ async function submitFullOrderCancellation(orderId) {
     if (billKey != null && !unpaidBills[billKey]) {
       await apiCall('unpaid-bills/' + billKey, 'DELETE').catch(() => {});
     }
-  }
-
-  if (supabaseClient) {
-    try {
-      await supabaseClient.from('orders').delete().eq('id', String(orderId));
-      if (billKey != null && !unpaidBills[billKey]) {
-        await supabaseClient.from('unpaid_bills').delete().eq('bill_key', String(billKey));
-      }
-    } catch(e) {}
   }
 
   await saveToLocal();
@@ -4102,22 +4079,6 @@ async function finalizeSale(){
     await apiCall('unpaid-bills/' + billKey, 'DELETE').catch(()=>{});
   }
 
-  // Delete completed orders and unpaid bill from Supabase Cloud DB permanently
-  if (supabaseClient) {
-    try {
-      if (type === 'Dine-in') {
-        const delTblId = Number(billKey);
-        await supabaseClient.from('orders').delete().eq('table_id', delTblId);
-        await supabaseClient.from('unpaid_bills').delete().eq('bill_key', billKeyStr);
-        await supabaseClient.from('tables').upsert([{ id: delTblId, status: 'available', persons: 0, seats: 4, reserved_for: '', reserved_time: '' }]);
-      } else {
-        const delIds = [billKeyStr, ...(orderIds || []).map(String)];
-        await supabaseClient.from('orders').delete().in('id', delIds);
-        await supabaseClient.from('unpaid_bills').delete().eq('bill_key', billKeyStr);
-      }
-    } catch(e) { console.warn('Supabase cleanup warning:', e); }
-  }
-
   // Remove settled orders from in-memory orders array so Live Orders Queue updates immediately
   if (type === 'Dine-in') {
     orders = orders.filter(x => String(x.table) !== billKeyStr && !orderIdsSet.has(String(x.id)));
@@ -4328,9 +4289,6 @@ async function deleteStockItem(id){
   if (!confirm(`Are you sure you want to delete "${itemTitle}" from inventory?`)) return;
 
   inventory.splice(idx, 1);
-  if (supabaseClient) {
-    try { await supabaseClient.from('inventory').delete().eq('id', Number(id)); } catch(e) { console.warn('Supabase inventory delete warning:', e); }
-  }
   await saveToLocal();
   showSection('inventory');
   toast(`${itemTitle} deleted from inventory ✓`);
@@ -5689,9 +5647,6 @@ function deletePettyEntry(id){
 
 async function confirmDeletePetty(id){
   pettyCash=pettyCash.filter(x=>x.id!==id);
-  if (supabaseClient) {
-    try { await supabaseClient.from('petty_cash').delete().eq('id', Number(id)); } catch(e) { console.warn('Supabase petty cash delete warning:', e); }
-  }
   await saveToLocal();
   closeModal();showSection('finance');toast('Entry deleted');
 }
@@ -5802,9 +5757,6 @@ async function deleteUserAccount(uname){
     return;
   }
   appUsers = appUsers.filter(u => u.username.toLowerCase() !== uname.toLowerCase());
-  if (supabaseClient) {
-    try { await supabaseClient.from('app_users').delete().ilike('username', uname); } catch(e) { console.warn('Supabase user delete warning:', e); }
-  }
   await saveToLocal();
   toast(`User "${uname}" removed`, 'info');
   openManageUsers();
@@ -5887,6 +5839,7 @@ function closeModal(){
     modalBody.style.padding = '';
     modalBody.style.overflow = '';
   }
+  setTimeout(() => { if (typeof flushPendingRerender === 'function') flushPendingRerender(); }, 0);
 }
 document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
 
@@ -6031,17 +5984,7 @@ function setupRealtimeSubscriptions() {
     const handleDbChange = (tableName) => {
       if (isSavingToCloud) return;
       console.log(`🔔 Live ${tableName} change received from Cloud DB`);
-      if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
-      realtimeDebounceTimer = setTimeout(async () => {
-        await loadFromLocal();
-        if (typeof renderOrders === 'function') renderOrders();
-        if (typeof renderTables === 'function') renderTables();
-        if (typeof renderMenu === 'function') renderMenu();
-        if (typeof renderInventory === 'function') renderInventory();
-        if (typeof renderEmployees === 'function') renderEmployees();
-        if (typeof renderFinance === 'function') renderFinance();
-        if (typeof updateStats === 'function') updateStats();
-      }, 350);
+      scheduleCloudReload([tableName]);
     };
 
     supabaseClient
@@ -6090,6 +6033,163 @@ async function apiCall(endpoint, method = 'GET', data = null) {
     return null;
   }
 }
+
+// ── CLOUD SYNC (Supabase) ──
+// Row-level, versioned sync (renderer/cloud-sync.js, migrations 0001/0002):
+// only rows that changed since the last sync are written, local removals are
+// sent as tombstones (deleted_at), and the database refuses a write that is
+// based on an older version of the row, so an old device cannot overwrite
+// newer data and deleted rows do not come back.
+function newClientId() { return Date.now() * 1000 + Math.floor(Math.random() * 1000); }
+
+const cloudSync = CloudSync.createCloudSync({
+  upsert: (table, key, rows) => CloudSync.supabaseAdapter(supabaseClient).upsert(table, key, rows)
+});
+
+// One entry per Supabase table: key column, whether a local removal becomes a
+// cloud delete (never for the financial ledgers), and the local → row mapping.
+// Mappings must be deterministic (no Date.now() defaults), otherwise every
+// save would look like a change.
+const CLOUD_TABLE_SPECS = [
+  { table: 'menu_categories', key: 'name', allowDelete: true,
+    records: () => (menuCategories || []).map(c => ({ name: String(c) })) },
+  { table: 'menu_items', key: 'id', allowDelete: true,
+    records: () => (menuItems || []).map(m => ({
+      id: Number(m.id), name: m.name, cat: m.cat || '', price: Number(m.price || 0),
+      discount: Number(m.discount || 0), desc_text: m.desc || m.desc_text || '', img: m.img || '🍕',
+      available: m.available !== false, variants: Array.isArray(m.variants) ? m.variants : []
+    })) },
+  { table: 'deals', key: 'id', allowDelete: true,
+    records: () => (deals || []).map(d => ({
+      id: Number(d.id), name: d.name, category: d.category || 'Deals',
+      items: Array.isArray(d.items) ? d.items : [], price: Number(d.price || 0), available: d.available !== false
+    })) },
+  { table: 'tables', key: 'id', allowDelete: true,
+    records: () => (tables || []).map(t => ({
+      id: Number(t.id), status: t.status || 'available', persons: Number(t.persons || 0), seats: Number(t.seats || 4),
+      reserved_for: t.reservedFor || t.reserved_for || '', reserved_time: t.reservedTime || t.reserved_time || ''
+    })) },
+  { table: 'orders', key: 'id', allowDelete: true,
+    records: () => (orders || []).map(o => ({
+      id: String(o.id), table_id: o.table != null ? Number(o.table) : null,
+      items: Array.isArray(o.items) ? o.items : [], status: o.status || 'pending', note: o.note || '',
+      time: o.time || '', waiter: o.waiter || '', is_add_on: !!o.isAddOn, total: Number(o.total || 0),
+      order_type: o.orderType || o.order_type || 'Dine-in',
+      customer_phone: o.customerPhone || o.customer_phone || '',
+      customer_address: o.customerAddress || o.customer_address || ''
+    })) },
+  { table: 'unpaid_bills', key: 'bill_key', allowDelete: true,
+    records: () => Object.keys(unpaidBills || {}).map(k => ({
+      bill_key: String(k), order_id: String(unpaidBills[k].orderId || k),
+      items: Array.isArray(unpaidBills[k].items) ? unpaidBills[k].items : [],
+      time: unpaidBills[k].time || '', add_on_tickets: Number(unpaidBills[k].addOnTickets || 0)
+    })) },
+  { table: 'inventory', key: 'id', allowDelete: true,
+    records: () => (inventory || []).map(i => ({
+      id: Number(i.id), item: i.item || i.name || '', unit: i.unit || '',
+      stock: Number(i.stock ?? i.qty ?? 0), min: Number(i.min ?? i.minQty ?? 0),
+      price: Number(i.price ?? i.cost ?? 0), last: i.last || ''
+    })) },
+  { table: 'employees', key: 'id', allowDelete: true,
+    records: () => (employees || []).map(e => ({
+      id: Number(e.id), name: e.name || '', cnic: e.cnic || '', phone: e.phone || '',
+      designation: e.designation || '', salary: Number(e.salary || 0), status: e.status || 'Present',
+      address: e.address || '',
+      salary_payments: Array.isArray(e.salaryPayments) ? e.salaryPayments : (Array.isArray(e.salary_payments) ? e.salary_payments : []),
+      advances: Array.isArray(e.advances) ? e.advances : [],
+      attendance_log: Array.isArray(e.attendanceLog) ? e.attendanceLog : (Array.isArray(e.attendance_log) ? e.attendance_log : [])
+    })) },
+  { table: 'petty_cash', key: 'id', allowDelete: true,
+    records: () => (pettyCash || []).map(p => ({
+      id: Number(p.id), name: p.name || '', category: p.category || 'Misc', amount: Number(p.amount || 0),
+      date: p.date || '', notes: p.notes || '', closed: p.closed ? 1 : 0, closeout_id: p.closeoutId || p.closeout_id || ''
+    })) },
+  { table: 'sales_ledger', key: 'id', allowDelete: false,
+    records: () => (salesLedger || []).map(s => ({
+      id: String(s.id), date: s.date || '',
+      table_id: s.table != null ? Number(s.table) : (s.table_id != null ? Number(s.table_id) : null),
+      items: Array.isArray(s.items) ? s.items : [], total: Number(s.total || 0), payment: s.payment || 'Cash',
+      waiter: s.waiter || '', discount: Number(s.discount || 0), per_head: Number(s.perHead || s.per_head || 0),
+      order_type: s.orderType || s.order_type || 'Dine-in',
+      customer_phone: s.customerPhone || s.customer_phone || '',
+      customer_address: s.customerAddress || s.customer_address || '',
+      closed: s.closed ? 1 : 0, closeout_id: s.closeoutId || s.closeout_id || ''
+    })) },
+  { table: 'expense_ledger', key: 'id', allowDelete: false,
+    records: () => (expenseLedger || []).map(e => {
+      if (!e.id) e.id = newClientId(); // give new entries a stable id once
+      return { id: Number(e.id), date: e.date || '', category: e.category || '', amount: Number(e.amount || 0),
+        description: e.description || '', meta: e.meta || {} };
+    }) },
+  { table: 'cancelled_orders', key: 'id', allowDelete: false,
+    records: () => (cancelledOrders || []).map(c => ({
+      id: String(c.id), date: c.date || '', time: c.time || '', order_id: String(c.orderId || c.order_id || ''),
+      table_id: String(c.table || c.table_id || ''), order_type: c.orderType || c.order_type || 'Dine-in',
+      items: Array.isArray(c.items) ? c.items : [], cost: Number(c.cost || 0), waiter: c.waiter || '',
+      cancel_type: c.cancelType || c.cancel_type || 'Partial', closed: c.closed ? 1 : 0,
+      closeout_id: c.closeoutId || c.closeout_id || ''
+    })) },
+  { table: 'daily_closeouts', key: 'id', allowDelete: false,
+    records: () => (dailyCloseouts || []).map(c => {
+      if (!c.timestamp) c.timestamp = Date.now(); // stamp once, not on every save
+      return { id: String(c.id), date: c.date || '', time: c.time || '',
+        total_sales: Number(c.totalSales || c.total_sales || 0), sales_count: Number(c.salesCount || c.sales_count || 0),
+        total_expenses: Number(c.totalExpenses || c.total_expenses || 0), total_profit: Number(c.totalProfit || c.total_profit || 0),
+        total_cancelled_cost: Number(c.totalCancelledCost || c.total_cancelled_cost || 0),
+        cancelled_count: Number(c.cancelledCount || c.cancelled_count || 0),
+        closed_by: c.closedBy || c.closed_by || '', timestamp: Number(c.timestamp) };
+    }) },
+  { table: 'app_users', key: 'username', allowDelete: true,
+    records: () => (appUsers || []).map(u => ({
+      username: u.username, password: String(u.password || '1234'), role: u.role || 'Admin', name: u.name || u.username
+    })) },
+  { table: 'settings', key: 'key', allowDelete: false,
+    records: () => [{ key: 'nextPettyId', value: { nextPettyId: Number(nextPettyId || 1) } }] }
+];
+
+// Reload the given cloud tables (all when omitted) shortly, e.g. after the
+// server refused a stale write or a realtime event arrived.
+let cloudReloadTimer = null;
+const cloudReloadTables = new Set();
+let cloudReloadAll = false;
+function scheduleCloudReload(tablesToReload, delay = 350) {
+  if (Array.isArray(tablesToReload) && tablesToReload.length) tablesToReload.forEach(t => cloudReloadTables.add(t));
+  else cloudReloadAll = true;
+  clearTimeout(cloudReloadTimer);
+  cloudReloadTimer = setTimeout(async () => {
+    const tablesNow = cloudReloadAll ? null : [...cloudReloadTables];
+    cloudReloadTables.clear(); cloudReloadAll = false;
+    await loadFromLocal({ cloudOnly: true, tables: tablesNow }).catch(err => console.warn('Cloud reload error:', err));
+  }, delay);
+}
+
+// Never redraw the screen under the user's hands: while a modal is open or a
+// form field in the page has focus, the redraw waits until they are done.
+let pendingSectionRerender = false;
+function isUserBusy() {
+  const modal = document.getElementById('modal');
+  if (modal && modal.classList.contains('open')) return true;
+  const el = document.activeElement;
+  return !!(el && el.closest && el.closest('#content') && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+}
+function rerenderActiveSection() {
+  const appScr = document.getElementById('app');
+  if (!appScr || appScr.style.display === 'none' || !activeSection) return;
+  const content = document.getElementById('content');
+  if (content && typeof renderSection === 'function') {
+    content.innerHTML = renderSection(activeSection);
+    if (typeof addSectionListeners === 'function') addSectionListeners(activeSection);
+  }
+}
+function requestSectionRerender() {
+  if (isUserBusy()) { pendingSectionRerender = true; return; }
+  pendingSectionRerender = false;
+  rerenderActiveSection();
+}
+function flushPendingRerender() {
+  if (pendingSectionRerender && !isUserBusy()) { pendingSectionRerender = false; rerenderActiveSection(); }
+}
+document.addEventListener('focusout', () => setTimeout(flushPendingRerender, 0));
 
 let isDataLoaded = false;
 
@@ -6143,233 +6243,13 @@ async function saveToLocal(force = false) {
     // 3. Supabase Cloud DB (Always permanently save to Supabase Cloud)
     if (!supabaseClient) initSupabaseFromStorage();
     if (supabaseClient) {
-      const saveTasks = [];
-
-      // 3.1 Menu Categories
-      if (menuCategories && menuCategories.length > 0) {
-        saveTasks.push(
-          supabaseClient.from('menu_categories').upsert(menuCategories.map(c => ({ name: c })), { onConflict: 'name' })
-        );
-      }
-
-      // 3.2 Menu Items
-      if (menuItems && menuItems.length > 0) {
-        const menuRecords = menuItems.map(m => ({
-          id: Number(m.id),
-          name: m.name,
-          cat: m.cat || '',
-          price: Number(m.price || 0),
-          discount: Number(m.discount || 0),
-          desc_text: m.desc || m.desc_text || '',
-          img: m.img || '🍕',
-          available: m.available !== false,
-          variants: Array.isArray(m.variants) ? m.variants : []
-        }));
-        saveTasks.push(supabaseClient.from('menu_items').upsert(menuRecords));
-      }
-
-      // 3.3 Deals
-      if (deals && deals.length > 0) {
-        const dealRecords = deals.map(d => ({
-          id: Number(d.id),
-          name: d.name,
-          category: d.category || 'Special Sajji Deals',
-          items: Array.isArray(d.items) ? d.items : [],
-          price: Number(d.price || 0),
-          available: d.available !== false
-        }));
-        saveTasks.push(supabaseClient.from('deals').upsert(dealRecords));
-      }
-
-      // 3.4 Tables
-      if (tables && tables.length > 0) {
-        const tableRecords = tables.map(t => ({
-          id: Number(t.id),
-          status: t.status || 'available',
-          persons: Number(t.persons || 0),
-          seats: Number(t.seats || 4),
-          reserved_for: t.reservedFor || t.reserved_for || '',
-          reserved_time: t.reservedTime || t.reserved_time || '',
-        }));
-        saveTasks.push(supabaseClient.from('tables').upsert(tableRecords));
-      }
-
-      // 3.5 Orders
-      const activeOrderIds = (orders || []).map(o => String(o.id));
-      if (activeOrderIds.length > 0) {
-        const orderRecords = orders.map(o => ({
-          id: String(o.id),
-          table_id: o.table != null ? Number(o.table) : null,
-          items: Array.isArray(o.items) ? o.items : [],
-          status: o.status || 'pending',
-          note: o.note || '',
-          time: o.time || '',
-          waiter: o.waiter || '',
-          is_add_on: !!o.isAddOn,
-          total: Number(o.total || 0),
-          order_type: o.orderType || o.order_type || 'Dine-in',
-          customer_phone: o.customerPhone || o.customer_phone || '',
-          customer_address: o.customerAddress || o.customer_address || '',
-        }));
-        saveTasks.push(supabaseClient.from('orders').upsert(orderRecords));
-      }
-
-      // 3.6 Unpaid Bills
-      const activeBillKeys = Object.keys(unpaidBills || {});
-      if (activeBillKeys.length > 0) {
-        const billRecords = activeBillKeys.map(key => ({
-          bill_key: String(key),
-          order_id: String(unpaidBills[key].orderId || key),
-          items: Array.isArray(unpaidBills[key].items) ? unpaidBills[key].items : [],
-          time: unpaidBills[key].time || '',
-          add_on_tickets: Number(unpaidBills[key].addOnTickets || 0),
-        }));
-        saveTasks.push(supabaseClient.from('unpaid_bills').upsert(billRecords));
-      }
-
-      // 3.7 Inventory
-      if (inventory && inventory.length > 0) {
-        const invRecords = inventory.map(i => ({
-          id: Number(i.id),
-          item: i.item || i.name || '',
-          unit: i.unit || '',
-          stock: Number(i.stock ?? i.qty ?? 0),
-          min: Number(i.min ?? i.minQty ?? 0),
-          price: Number(i.price ?? i.cost ?? 0),
-          last: i.last || ''
-        }));
-        saveTasks.push(supabaseClient.from('inventory').upsert(invRecords));
-      }
-
-      // 3.8 Employees
-      if (employees && employees.length > 0) {
-        const empRecords = employees.map(e => ({
-          id: Number(e.id),
-          name: e.name || '',
-          cnic: e.cnic || '',
-          phone: e.phone || '',
-          designation: e.designation || '',
-          salary: Number(e.salary || 0),
-          status: e.status || 'Present',
-          address: e.address || '',
-          salary_payments: Array.isArray(e.salaryPayments) ? e.salaryPayments : (Array.isArray(e.salary_payments) ? e.salary_payments : []),
-          advances: Array.isArray(e.advances) ? e.advances : [],
-          attendance_log: Array.isArray(e.attendanceLog) ? e.attendanceLog : (Array.isArray(e.attendance_log) ? e.attendance_log : [])
-        }));
-        saveTasks.push(supabaseClient.from('employees').upsert(empRecords));
-      }
-
-      // 3.9 Petty Cash
-      if (pettyCash && pettyCash.length > 0) {
-        const pcRecords = pettyCash.map(p => ({
-          id: Number(p.id),
-          name: p.name || '',
-          category: p.category || 'Misc',
-          amount: Number(p.amount || 0),
-          date: p.date || '',
-          notes: p.notes || '',
-          closed: p.closed ? 1 : 0,
-          closeout_id: p.closeoutId || p.closeout_id || ''
-        }));
-        saveTasks.push(supabaseClient.from('petty_cash').upsert(pcRecords));
-      }
-
-      // 3.10 Sales Ledger
-      if (salesLedger && salesLedger.length > 0) {
-        const slRecords = salesLedger.map(s => ({
-          id: String(s.id),
-          date: s.date || '',
-          table_id: s.table != null ? Number(s.table) : (s.table_id != null ? Number(s.table_id) : null),
-          items: Array.isArray(s.items) ? s.items : [],
-          total: Number(s.total || 0),
-          payment: s.payment || 'Cash',
-          waiter: s.waiter || '',
-          discount: Number(s.discount || 0),
-          per_head: Number(s.perHead || s.per_head || 0),
-          order_type: s.orderType || s.order_type || 'Dine-in',
-          customer_phone: s.customerPhone || s.customer_phone || '',
-          customer_address: s.customerAddress || s.customer_address || '',
-          closed: s.closed ? 1 : 0,
-          closeout_id: s.closeoutId || s.closeout_id || ''
-        }));
-        saveTasks.push(supabaseClient.from('sales_ledger').upsert(slRecords));
-      }
-
-      // 3.11 Expense Ledger
-      if (expenseLedger && expenseLedger.length > 0) {
-        const expRecords = expenseLedger.map(e => ({
-          ...(e.id ? { id: Number(e.id) } : {}),
-          date: e.date || '',
-          category: e.category || '',
-          amount: Number(e.amount || 0),
-          description: e.description || '',
-          meta: e.meta || {}
-        }));
-        saveTasks.push(supabaseClient.from('expense_ledger').upsert(expRecords));
-      }
-
-      // 3.12 Cancelled Orders
-      if (cancelledOrders && cancelledOrders.length > 0) {
-        const canRecords = cancelledOrders.map(c => ({
-          id: String(c.id),
-          date: c.date || '',
-          time: c.time || '',
-          order_id: String(c.orderId || c.order_id || ''),
-          table_id: String(c.table || c.table_id || ''),
-          order_type: c.orderType || c.order_type || 'Dine-in',
-          items: Array.isArray(c.items) ? c.items : [],
-          cost: Number(c.cost || 0),
-          waiter: c.waiter || '',
-          cancel_type: c.cancelType || c.cancel_type || 'Partial',
-          closed: c.closed ? 1 : 0,
-          closeout_id: c.closeoutId || c.closeout_id || ''
-        }));
-        saveTasks.push(supabaseClient.from('cancelled_orders').upsert(canRecords));
-      }
-
-      // 3.13 Daily Closeouts
-      if (dailyCloseouts && dailyCloseouts.length > 0) {
-        const dcRecords = dailyCloseouts.map(c => ({
-          id: String(c.id),
-          date: c.date || '',
-          time: c.time || '',
-          total_sales: Number(c.totalSales || c.total_sales || 0),
-          sales_count: Number(c.salesCount || c.sales_count || 0),
-          total_expenses: Number(c.totalExpenses || c.total_expenses || 0),
-          total_profit: Number(c.totalProfit || c.total_profit || 0),
-          total_cancelled_cost: Number(c.totalCancelledCost || c.total_cancelled_cost || 0),
-          cancelled_count: Number(c.cancelledCount || c.cancelled_count || 0),
-          closed_by: c.closedBy || c.closed_by || '',
-          timestamp: Number(c.timestamp || Date.now())
-        }));
-        saveTasks.push(supabaseClient.from('daily_closeouts').upsert(dcRecords));
-      }
-
-      // 3.14 App Users
-      if (appUsers && appUsers.length > 0) {
-        const userRecords = appUsers.map(u => ({
-          username: u.username,
-          password: String(u.password || '1234'),
-          role: u.role || 'Admin',
-          name: u.name || u.username
-        }));
-        saveTasks.push(supabaseClient.from('app_users').upsert(userRecords));
-      }
-
-      // 3.15 Settings
-      saveTasks.push(
-        supabaseClient.from('settings').upsert([
-          { key: 'nextPettyId', value: { nextPettyId: Number(nextPettyId || 1) } }
-        ])
-      );
-
-      // Execute all Supabase tasks with resilient settle
-      const results = await Promise.allSettled(saveTasks);
-      const errors = results.filter(r => r.status === 'rejected' || (r.value && r.value.error));
-      if (errors.length > 0) {
-        console.warn('Supabase sync warnings:', errors);
-      } else {
-        console.log('☁️ Synced all tables to Supabase Cloud DB ✓');
+      const result = await cloudSync.push(CLOUD_TABLE_SPECS);
+      if (result.failed.length > 0) console.warn('Supabase sync warnings:', result.failed);
+      if (result.rejected > 0) {
+        console.warn(`☁️ ${result.rejected} change(s) were based on older cloud data and were not saved; reloading.`, result.tables);
+        scheduleCloudReload(result.tables.filter(t => t.rejected > 0).map(t => t.table));
+      } else if (result.written > 0) {
+        console.log(`☁️ Synced ${result.written} changed row(s) to Supabase ✓`);
       }
     }
 
@@ -6401,12 +6281,17 @@ async function saveToLocal(force = false) {
 
 
 
-async function loadFromLocal() {
+// options.cloudOnly: skip the local SQLite / LAN server / browser cache reads
+//   (used by the background poll and realtime, which only need cloud changes).
+// options.tables: only fetch these Supabase tables (default: all).
+async function loadFromLocal(options = {}) {
+  const cloudOnly = !!options.cloudOnly;
+  const onlyTables = Array.isArray(options.tables) && options.tables.length ? new Set(options.tables) : null;
   try {
-    let loadedFromCentral = false;
+    let loadedFromCentral = cloudOnly;
 
     // 1. Electron SQLite (Desktop app mode)
-    if (window.api && typeof window.api.getMenuItems === 'function') {
+    if (!cloudOnly && window.api && typeof window.api.getMenuItems === 'function') {
       try {
         const [inv, emp, pc, sl, el, mi, mc, dl, tb, ord, ub, settings, usr, co, dc] = await Promise.all([
           window.api.getInventory(),
@@ -6540,6 +6425,11 @@ async function loadFromLocal() {
         // abort this entire cloud read before it even started. Promise.resolve()
         // adopts the thenable into a real Promise first so .catch() is safe.
         const safeQuery = (builder) => Promise.resolve(builder).catch(() => ({ data: null }));
+        // Rows include tombstones (deleted_at set) so cloudSync learns their
+        // versions; only live rows are mapped into the app below.
+        const fetchTable = (table, build) => (!onlyTables || onlyTables.has(table))
+          ? safeQuery(build(supabaseClient.from(table).select('*')))
+          : Promise.resolve({ data: null });
         const [
           { data: cloudOrders },
           { data: cloudTables },
@@ -6557,25 +6447,41 @@ async function loadFromLocal() {
           { data: cloudUsers },
           { data: cloudSettings }
         ] = await Promise.all([
-          safeQuery(supabaseClient.from('orders').select('*').neq('status', 'completed')),
-          safeQuery(supabaseClient.from('tables').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('unpaid_bills').select('*')),
-          safeQuery(supabaseClient.from('menu_items').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('menu_categories').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('deals').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('inventory').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('employees').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('petty_cash').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('sales_ledger').select('*')),
-          safeQuery(supabaseClient.from('expense_ledger').select('*').order('id', { ascending: true })),
-          safeQuery(supabaseClient.from('cancelled_orders').select('*')),
-          safeQuery(supabaseClient.from('daily_closeouts').select('*')),
-          safeQuery(supabaseClient.from('app_users').select('*')),
-          safeQuery(supabaseClient.from('settings').select('*'))
+          fetchTable('orders', q => q.neq('status', 'completed')),
+          fetchTable('tables', q => q.order('id', { ascending: true })),
+          fetchTable('unpaid_bills', q => q),
+          fetchTable('menu_items', q => q.order('id', { ascending: true })),
+          fetchTable('menu_categories', q => q.order('id', { ascending: true })),
+          fetchTable('deals', q => q.order('id', { ascending: true })),
+          fetchTable('inventory', q => q.order('id', { ascending: true })),
+          fetchTable('employees', q => q.order('id', { ascending: true })),
+          fetchTable('petty_cash', q => q.order('id', { ascending: true })),
+          fetchTable('sales_ledger', q => q),
+          fetchTable('expense_ledger', q => q.order('id', { ascending: true })),
+          fetchTable('cancelled_orders', q => q),
+          fetchTable('daily_closeouts', q => q),
+          fetchTable('app_users', q => q),
+          fetchTable('settings', q => q)
         ]);
+        const live = (table, key, rows) => Array.isArray(rows) ? cloudSync.ingest(table, key, rows) : null;
+        const liveOrders = live('orders', 'id', cloudOrders);
+        const liveTables = live('tables', 'id', cloudTables);
+        const liveBills = live('unpaid_bills', 'bill_key', cloudBills);
+        const liveMenu = live('menu_items', 'id', cloudMenu);
+        const liveCats = live('menu_categories', 'name', cloudCats);
+        const liveDeals = live('deals', 'id', cloudDeals);
+        const liveInv = live('inventory', 'id', cloudInv);
+        const liveEmp = live('employees', 'id', cloudEmp);
+        const livePc = live('petty_cash', 'id', cloudPc);
+        const liveSales = live('sales_ledger', 'id', cloudSales);
+        const liveExp = live('expense_ledger', 'id', cloudExp);
+        const liveCancelled = live('cancelled_orders', 'id', cloudCancelled);
+        const liveDailyCloseouts = live('daily_closeouts', 'id', cloudDailyCloseouts);
+        const liveUsers = live('app_users', 'username', cloudUsers);
+        const liveSettings = live('settings', 'key', cloudSettings);
 
-        if (Array.isArray(cloudOrders)) {
-          orders = cloudOrders.map(r => ({
+        if (Array.isArray(liveOrders)) {
+          orders = liveOrders.map(r => ({
             id: r.id, table: r.table_id != null ? Number(r.table_id) : null,
             items: typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []),
             status: r.status || 'pending', note: r.note || '', time: r.time || '',
@@ -6585,16 +6491,16 @@ async function loadFromLocal() {
           }));
         }
 
-        if (Array.isArray(cloudTables) && cloudTables.length > 0) {
-          tables = cloudTables.map(r => ({
+        if (Array.isArray(liveTables) && liveTables.length > 0) {
+          tables = liveTables.map(r => ({
             id: Number(r.id), status: r.status || 'available', persons: Number(r.persons || 0),
             seats: Number(r.seats || 4), reservedFor: r.reserved_for || '', reservedTime: r.reserved_time || '',
           }));
         }
 
-        if (Array.isArray(cloudBills)) {
+        if (Array.isArray(liveBills)) {
           const ubObj = {};
-          cloudBills.forEach(r => {
+          liveBills.forEach(r => {
             ubObj[r.bill_key] = {
               orderId: r.order_id || r.bill_key,
               items: typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []),
@@ -6604,27 +6510,27 @@ async function loadFromLocal() {
           unpaidBills = ubObj;
         }
 
-        if (Array.isArray(cloudMenu) && cloudMenu.length > 0) {
-          menuItems = cloudMenu.map(r => ({
+        if (Array.isArray(liveMenu) && cloudMenu.length > 0) {
+          menuItems = liveMenu.map(r => ({
             id: Number(r.id), name: r.name, cat: r.cat, price: Number(r.price || 0), discount: Number(r.discount || 0),
             desc: r.desc_text || '', img: r.img || '🍕', available: r.available !== false, variants: r.variants || []
           }));
         }
 
-        if (Array.isArray(cloudCats) && cloudCats.length > 0) {
-          menuCategories = cloudCats.map(r => r.name);
+        if (Array.isArray(liveCats) && cloudCats.length > 0) {
+          menuCategories = liveCats.map(r => r.name);
         }
 
-        if (Array.isArray(cloudDeals) && cloudDeals.length > 0) {
-          deals = cloudDeals.map(r => ({
+        if (Array.isArray(liveDeals) && cloudDeals.length > 0) {
+          deals = liveDeals.map(r => ({
             id: Number(r.id), name: r.name, category: r.category,
             items: typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []),
             price: Number(r.price || 0), available: r.available !== false
           }));
         }
 
-        if (Array.isArray(cloudInv) && cloudInv.length > 0) {
-          inventory = cloudInv.map(r => ({
+        if (Array.isArray(liveInv) && cloudInv.length > 0) {
+          inventory = liveInv.map(r => ({
             id: Number(r.id), item: r.item || r.name || '', name: r.item || r.name || '', unit: r.unit || 'pcs',
             stock: Number(r.stock ?? r.qty ?? 0), qty: Number(r.stock ?? r.qty ?? 0),
             min: Number(r.min ?? r.minQty ?? 10), minQty: Number(r.min ?? r.minQty ?? 10),
@@ -6632,8 +6538,8 @@ async function loadFromLocal() {
           }));
         }
 
-        if (Array.isArray(cloudEmp) && cloudEmp.length > 0) {
-          employees = cloudEmp.map(r => ({
+        if (Array.isArray(liveEmp) && cloudEmp.length > 0) {
+          employees = liveEmp.map(r => ({
             id: Number(r.id), name: r.name, cnic: r.cnic || '', phone: r.phone || '', designation: r.designation || '', salary: Number(r.salary || 0),
             status: r.status || 'Present', address: r.address || '',
             salaryPayments: typeof r.salary_payments === 'string' ? JSON.parse(r.salary_payments) : (r.salary_payments || []),
@@ -6642,15 +6548,15 @@ async function loadFromLocal() {
           }));
         }
 
-        if (Array.isArray(cloudPc)) {
-          pettyCash = cloudPc.map(r => ({
+        if (Array.isArray(livePc)) {
+          pettyCash = livePc.map(r => ({
             id: Number(r.id), name: r.name, category: r.category, amount: Number(r.amount || 0), date: r.date || '', notes: r.notes || '',
             closed: !!r.closed, closeoutId: r.closeout_id || ''
           }));
         }
 
-        if (Array.isArray(cloudSales)) {
-          salesLedger = cloudSales.map(r => ({
+        if (Array.isArray(liveSales)) {
+          salesLedger = liveSales.map(r => ({
             id: r.id, date: r.date, table: r.table_id != null ? Number(r.table_id) : null,
             items: typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []),
             total: Number(r.total || 0), payment: r.payment, waiter: r.waiter,
@@ -6660,14 +6566,14 @@ async function loadFromLocal() {
           }));
         }
 
-        if (Array.isArray(cloudExp)) {
-          expenseLedger = cloudExp.map(r => ({
+        if (Array.isArray(liveExp)) {
+          expenseLedger = liveExp.map(r => ({
             id: r.id, date: r.date, category: r.category, amount: Number(r.amount || 0), description: r.description || '', meta: r.meta || {}
           }));
         }
 
-        if (Array.isArray(cloudCancelled)) {
-          cancelledOrders = cloudCancelled.map(r => ({
+        if (Array.isArray(liveCancelled)) {
+          cancelledOrders = liveCancelled.map(r => ({
             id: r.id, date: r.date, time: r.time, orderId: r.order_id, table: r.table_id,
             orderType: r.order_type || 'Dine-in',
             items: typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []),
@@ -6676,8 +6582,8 @@ async function loadFromLocal() {
           }));
         }
 
-        if (Array.isArray(cloudDailyCloseouts)) {
-          dailyCloseouts = cloudDailyCloseouts.map(r => ({
+        if (Array.isArray(liveDailyCloseouts)) {
+          dailyCloseouts = liveDailyCloseouts.map(r => ({
             id: r.id, date: r.date, time: r.time, totalSales: Number(r.total_sales || 0),
             salesCount: Number(r.sales_count || 0), totalExpenses: Number(r.total_expenses || 0), totalProfit: Number(r.total_profit || 0),
             totalCancelledCost: Number(r.total_cancelled_cost || 0), cancelledCount: Number(r.cancelled_count || 0),
@@ -6685,27 +6591,42 @@ async function loadFromLocal() {
           }));
         }
 
-        if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
-          appUsers = cloudUsers.map(r => ({
+        if (Array.isArray(liveUsers) && liveUsers.length > 0) {
+          appUsers = liveUsers.map(r => ({
             username: r.username, password: r.password, role: r.role || 'Admin', name: r.name || ''
           }));
         }
 
-        if (Array.isArray(cloudSettings) && cloudSettings.length > 0) {
-          const pSetting = cloudSettings.find(s => s.key === 'nextPettyId');
+        if (Array.isArray(liveSettings) && liveSettings.length > 0) {
+          const pSetting = liveSettings.find(s => s.key === 'nextPettyId');
           if (pSetting && pSetting.value && pSetting.value.nextPettyId) {
             nextPettyId = pSetting.value.nextPettyId;
           }
         }
 
-        // AUTO-SEED: If Cloud has empty tables but local memory has data, push local data to Cloud DB so Cloud is permanently populated!
+        const fetchedByTable = {
+          orders: cloudOrders, tables: cloudTables, unpaid_bills: cloudBills, menu_items: cloudMenu,
+          menu_categories: cloudCats, deals: cloudDeals, inventory: cloudInv, employees: cloudEmp,
+          petty_cash: cloudPc, sales_ledger: cloudSales, expense_ledger: cloudExp,
+          cancelled_orders: cloudCancelled, daily_closeouts: cloudDailyCloseouts,
+          app_users: cloudUsers, settings: cloudSettings
+        };
+        CLOUD_TABLE_SPECS.forEach(spec => {
+          const rows = fetchedByTable[spec.table];
+          if (!Array.isArray(rows)) return; // not fetched this time
+          cloudSync.rebaseline(spec.table, spec.key, rows.length > 0 ? spec.records() : []);
+        });
+
+        // AUTO-SEED: a cloud table that has never had a row (not even a
+        // tombstone) while this device has data → upload it (first-time setup).
+        const neverSeeded = (rows, local) => Array.isArray(rows) && rows.length === 0 && local.length > 0;
         const needsCloudSeed = (
-          (menuItems.length > 0 && (!cloudMenu || cloudMenu.length === 0)) ||
-          (deals.length > 0 && (!cloudDeals || cloudDeals.length === 0)) ||
-          (tables.length > 0 && (!cloudTables || cloudTables.length === 0)) ||
-          (inventory.length > 0 && (!cloudInv || cloudInv.length === 0)) ||
-          (employees.length > 0 && (!cloudEmp || cloudEmp.length === 0)) ||
-          (appUsers.length > 0 && (!cloudUsers || cloudUsers.length === 0))
+          neverSeeded(cloudMenu, menuItems) ||
+          neverSeeded(cloudDeals, deals) ||
+          neverSeeded(cloudTables, tables) ||
+          neverSeeded(cloudInv, inventory) ||
+          neverSeeded(cloudEmp, employees) ||
+          neverSeeded(cloudUsers, appUsers)
         );
         if (needsCloudSeed) {
           console.log('⚡ Auto-seeding local data to Supabase Cloud DB...');
@@ -6750,15 +6671,8 @@ async function loadFromLocal() {
 
     isDataLoaded = true;
 
-    // Refresh currently visible section if app screen is active
-    const appScr = document.getElementById('app');
-    if (appScr && appScr.style.display !== 'none' && typeof activeSection !== 'undefined' && activeSection) {
-      const content = document.getElementById('content');
-      if (content && typeof renderSection === 'function') {
-        content.innerHTML = renderSection(activeSection);
-        if (typeof addSectionListeners === 'function') addSectionListeners(activeSection);
-      }
-    }
+    // Refresh the visible section (deferred while a modal or form is in use)
+    requestSectionRerender();
   } catch(e) { console.warn('Database load warning:', e); }
 }
 
@@ -6839,114 +6753,19 @@ async function pushAllDataToCloud() {
     showToast('Please connect to Supabase Cloud DB first!', 'warning');
     return;
   }
-
   try {
     showToast('⏳ Syncing all local data to Cloud DB...', 'info');
-
-    // Menu Categories
-    if (menuCategories && menuCategories.length > 0) {
-      await supabaseClient.from('menu_categories').upsert(menuCategories.map(c => ({ name: c })), { onConflict: 'name' });
+    // Offer every local row again. Rows based on an older cloud version are
+    // refused by the database, so this never overwrites newer cloud data.
+    cloudSync.resetSnapshots();
+    const result = await cloudSync.push(CLOUD_TABLE_SPECS);
+    if (result.failed.length > 0) throw new Error(result.failed.map(f => f.table + ': ' + f.error).join('; '));
+    if (result.rejected > 0) {
+      showToast(`Pushed ${result.written} row(s); ${result.rejected} were older than the cloud copy and were skipped.`, 'warning');
+      scheduleCloudReload();
+    } else {
+      showToast('✅ All Local Data Successfully Pushed to Cloud Database!', 'success');
     }
-
-    // Menu Items
-    if (menuItems && menuItems.length > 0) {
-      await supabaseClient.from('menu_items').upsert(menuItems.map(m => ({
-        id: m.id, name: m.name, cat: m.cat, price: m.price || 0, discount: m.discount || 0,
-        desc_text: m.desc || '', img: m.img || '🍕', available: m.available !== false, variants: m.variants || []
-      })));
-    }
-
-    // Deals
-    if (deals && deals.length > 0) {
-      await supabaseClient.from('deals').upsert(deals.map(d => ({
-        id: d.id, name: d.name, category: d.category, items: d.items || [], price: d.price || 0, available: d.available !== false
-      })));
-    }
-
-    // Tables
-    if (tables && tables.length > 0) {
-      await supabaseClient.from('tables').upsert(tables.map(t => ({
-        id: t.id, status: t.status || 'available', persons: t.persons || 0, seats: t.seats || 4,
-        reserved_for: t.reservedFor || '', reserved_time: t.reservedTime || ''
-      })));
-    }
-
-    // Orders
-    if (orders && orders.length > 0) {
-      await supabaseClient.from('orders').upsert(orders.map(o => ({
-        id: String(o.id), table_id: o.table ?? null, items: o.items || [], status: o.status || 'pending',
-        note: o.note || '', time: o.time || '', waiter: o.waiter || '', is_add_on: !!o.isAddOn,
-        total: o.total || 0, order_type: o.orderType || 'Dine-in', customer_phone: o.customerPhone || '',
-        customer_address: o.customerAddress || ''
-      })));
-    }
-
-    // Inventory
-    if (inventory && inventory.length > 0) {
-      await supabaseClient.from('inventory').upsert(inventory.map(i => ({
-        id: i.id, item: i.item || i.name || '', unit: i.unit || '', stock: i.stock || 0, min: i.min || 0, price: i.price || 0, last: i.last || ''
-      })));
-    }
-
-    // Employees
-    if (employees && employees.length > 0) {
-      await supabaseClient.from('employees').upsert(employees.map(e => ({
-        id: e.id, name: e.name, cnic: e.cnic || '', phone: e.phone || '', designation: e.designation || '', salary: e.salary || 0,
-        status: e.status || 'Present', address: e.address || '', salary_payments: e.salaryPayments || [], advances: e.advances || [], attendance_log: e.attendanceLog || []
-      })));
-    }
-
-    // Petty Cash
-    if (pettyCash && pettyCash.length > 0) {
-      await supabaseClient.from('petty_cash').upsert(pettyCash.map(p => ({
-        id: p.id, name: p.name || '', category: p.category || 'Misc', amount: Number(p.amount || 0), date: p.date || '', notes: p.notes || '',
-        closed: p.closed ? 1 : 0, closeout_id: p.closeoutId || ''
-      })));
-    }
-
-    // Sales Ledger
-    if (salesLedger && salesLedger.length > 0) {
-      await supabaseClient.from('sales_ledger').upsert(salesLedger.map(s => ({
-        id: String(s.id), date: s.date || '', table_id: s.table ?? null, items: s.items || [], total: Number(s.total || 0),
-        payment: s.payment || '', waiter: s.waiter || '', discount: Number(s.discount || 0), per_head: Number(s.perHead || 0),
-        order_type: s.orderType || 'Dine-in', customer_phone: s.customerPhone || '', customer_address: s.customerAddress || '',
-        closed: s.closed ? 1 : 0, closeout_id: s.closeoutId || ''
-      })));
-    }
-
-    // Expense Ledger
-    if (expenseLedger && expenseLedger.length > 0) {
-      await supabaseClient.from('expense_ledger').upsert(expenseLedger.map(e => ({
-        date: e.date || '', category: e.category || '', amount: Number(e.amount || 0), description: e.description || '', meta: e.meta || {}
-      })));
-    }
-
-    // Cancelled Orders
-    if (cancelledOrders && cancelledOrders.length > 0) {
-      await supabaseClient.from('cancelled_orders').upsert(cancelledOrders.map(c => ({
-        id: String(c.id), date: c.date || '', time: c.time || '', order_id: String(c.orderId || ''),
-        table_id: String(c.table || ''), order_type: c.orderType || 'Dine-in', items: c.items || [],
-        cost: Number(c.cost || 0), waiter: c.waiter || '', cancel_type: c.cancelType || 'Partial',
-        closed: c.closed ? 1 : 0, closeout_id: c.closeoutId || ''
-      })));
-    }
-
-    // Daily Closeouts
-    if (dailyCloseouts && dailyCloseouts.length > 0) {
-      await supabaseClient.from('daily_closeouts').upsert(dailyCloseouts.map(c => ({
-        id: String(c.id), date: c.date || '', time: c.time || '', total_sales: Number(c.totalSales || 0),
-        sales_count: Number(c.salesCount || 0), total_expenses: Number(c.totalExpenses || 0), total_profit: Number(c.totalProfit || 0),
-        total_cancelled_cost: Number(c.totalCancelledCost || 0), cancelled_count: Number(c.cancelledCount || 0),
-        closed_by: c.closedBy || '', timestamp: c.timestamp || Date.now()
-      })));
-    }
-
-    // Settings
-    await supabaseClient.from('settings').upsert([
-      { key: 'nextPettyId', value: { nextPettyId } }
-    ]);
-
-    showToast('✅ All Local Data Successfully Pushed to Cloud Database!', 'success');
   } catch(e) {
     console.error('Push to cloud error:', e);
     showToast('Failed to push data to Cloud DB', 'error');
@@ -6962,14 +6781,36 @@ async function pushAllDataToCloud() {
 // works; this is the fallback that guarantees every device converges within
 // a few seconds even when it doesn't, without needing to fix that device's
 // network setup.
-setInterval(() => {
-  if (supabaseClient) {
-    loadFromLocal().then(() => {
-      if (typeof renderOrders === 'function') renderOrders();
-      if (typeof renderTables === 'function') renderTables();
-    }).catch(err => console.warn('Periodic sync background error:', err));
+//
+// Each tick asks the database for every table's version (one small RPC,
+// migration 0002) and fetches only the tables that changed. It does nothing
+// while the tab is hidden, while this device is saving, or while the previous
+// tick is still running; redraws wait for open modals/forms (see
+// requestSectionRerender).
+let cloudPollInFlight = false;
+const lastCloudTableVersions = new Map();
+async function pollCloudChanges() {
+  if (!supabaseClient || document.hidden || isSavingToCloud || cloudPollInFlight) return;
+  cloudPollInFlight = true;
+  try {
+    const { data, error } = await Promise.resolve(supabaseClient.rpc('sync_table_versions')).catch(err => ({ error: err }));
+    if (error || !Array.isArray(data)) {
+      // Database without migration 0002: fall back to a full cloud reload.
+      await loadFromLocal({ cloudOnly: true });
+      return;
+    }
+    const signature = r => `${r.max_updated_at || ''}|${r.row_count}`;
+    const changed = data.filter(r => lastCloudTableVersions.get(r.table_name) !== signature(r)).map(r => r.table_name);
+    if (changed.length > 0) await loadFromLocal({ cloudOnly: true, tables: changed });
+    data.forEach(r => lastCloudTableVersions.set(r.table_name, signature(r)));
+  } catch (err) {
+    console.warn('Periodic sync background error:', err);
+  } finally {
+    cloudPollInFlight = false;
   }
-}, 7000);
+}
+setInterval(pollCloudChanges, 7000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollCloudChanges(); });
 
 // Boot initialization: load users & show Sign-In screen
 document.addEventListener('DOMContentLoaded', async () => {
