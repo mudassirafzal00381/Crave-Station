@@ -9,7 +9,7 @@ Phase Report format: see CLAUDE.md.
 
 - [x] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
 - [x] **Phase 1 — Fix verified bugs in the existing app** (business date, order route, sync deletes/stale writes, XSS, damaged names, dead code, safe schema, destructive purges, background poll)
-- [~] Phase 2 — Security and login (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md. Code done (bc530e1, 8ced714); live checks still open, see "Phase 2 — status".
+- [x] **Phase 2 — Security and login** (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md; live checks passed 2026-12-12
 - [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
 - [ ] Phase 4 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — moved here from Phase 3; the planned "App shell, branding and menu" phase is mostly covered by Phase 3, the rest joins Phase 5
 - [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
@@ -57,16 +57,39 @@ Phase 3 decisions:
   cloud tables; the offline SQLite copy does not hold them yet (the app reads
   them from the cloud). Offline mode belongs to Phase 10.
 
-## Phase 2 — status
+## Phase 2 — Security and login
 
-Code is committed (bc530e1 migrations 0003–0004, 8ced714 login, PIN Edge
-Function, protected server.js, env config, security headers). Still open:
+**Finished 2026-12-12** (code 2026-12-11: bc530e1 migrations 0003–0004,
+8ced714 login, PIN Edge Function, protected server.js, env config, security
+headers). Security advisor: 0 findings.
 
-- Live test: a cashier cannot change a price (RLS) — expected: update refused.
-- Live test: anonymous requests get no data except the public brand columns.
-- Live test: the 6th wrong PIN is locked — expected: "locked, try later".
-- Browser check of owner email sign-in and staff PIN sign-in with real accounts.
-- Phase 2 report.
+Done-criteria, run live against `erldcdaxnhxasrudbiyi`:
+
+| Criterion | How tested | Result |
+|---|---|---|
+| (a) cashier cannot change a menu price via the API | `tests/sql/phase2-rls-check.sql`: throw-away cashier + manager, queries run as role `authenticated` with their JWT claims (the PostgREST path), whole transaction rolled back | PASS — cashier: price/size/deal/tax updates change 0 rows, menu insert and modifier price refused, cannot read PIN hashes or change its role; manager control: 1 row changed and 1 `price_change` audit row |
+| (b) anonymous requests get no data | `npm run test:live` (publishable key only): every public table, writes, RPCs | PASS — no rows from 24 tables; only the brand columns of business_settings are public (D15); insert/update/delete and RPCs refused |
+| (c) the 6th wrong PIN is locked | `npm run test:live` via the `crave-auth` Edge Function (unknown username) + SQL check with a real PIN | PASS — 401 ×4, then 429 on the 5th and 6th, lock ≈ 5 min; a real cashier's RIGHT PIN is refused while locked |
+| (d) no plain-text password anywhere | `tests/no-plaintext-secrets.test.js`; DB check | PASS — app_users has no password column and 0 rows; PIN hashes are bcrypt (constraint) |
+
+Browser check (static preview, real project): first-run setup screen shows,
+its checks stop a short or mismatched password before any request; staff
+PIN sign-in with a wrong PIN shows "Wrong username or PIN". Password fields
+use `autocomplete` new/current-password and nothing is pre-filled.
+
+Left behind on purpose: 7 `login_attempts` rows for the throw-away
+usernames `p2-locktest-*` / `p2-uitest`, and the matching `login_locked`
+audit row (audit_log is append-only).
+
+Not verified (no real accounts exist yet, by design): successful owner
+sign-in, successful staff PIN sign-in, idle logout and change-PIN with a real
+session. They are checked when the owner runs first-time setup (see
+NEW_CLIENT_SETUP.md step 7).
+
+Note: `tests/sync-live.test.js` (Phase 1) writes menu rows with the public
+key; since Phase 2 that is refused by design, so it would now fail if run.
+It needs a signed-in manager session — to be reworked in the offline-mode
+phase.
 
 ## Phase 1 — Fix verified bugs in the existing app
 

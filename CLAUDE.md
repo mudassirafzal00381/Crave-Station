@@ -111,6 +111,9 @@ Phases 1–3 follow the owner's briefs; the order of 4–12 is an assumption (A3
 - `npm test` runs tests/*.test.js with node:test (no extra packages).
 - tests/sync-live.test.js hits the real database only when CRAVE_SUPABASE_URL and
   CRAVE_SUPABASE_KEY are set; it uses ids >= 9_900_000_000 and deletes them after.
+- `npm run test:live` (reads .env) runs tests/phase2-live.test.js against the real
+  project; tests/sql/phase2-rls-check.sql checks role RLS and PIN lockout in a
+  rolled-back transaction (run via execute_sql).
 - Git author for this repo is `mudassirafzal00381` (set in repo-local git config).
 
 Progress ticks live in docs/PROGRESS.md.
