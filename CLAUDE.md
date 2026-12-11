@@ -91,8 +91,8 @@ End every phase with exactly these 8 sections:
 
 - Phase 0 — Project setup
 - Phase 1 — Fix verified bugs in the existing app (no new features)
-- Phase 2 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- Phase 3 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
+- Phase 2 — Security and login (brief: docs/phases/phase-2-brief.md; project erldcdaxnhxasrudbiyi; protect server.js, do not delete it)
+- Phase 3 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
 - Phase 4 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
 - Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
 - Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
@@ -103,7 +103,7 @@ End every phase with exactly these 8 sections:
 - Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - Phase 12 — Testing, training, go-live and ownership handover
 
-Numbering after Phase 1 is an assumption (A3 in docs/PROGRESS.md) until the owner confirms.
+Phases 1 and 2 follow the owner's briefs; the order of 3–12 is an assumption (A3 in docs/PROGRESS.md) until the owner confirms.
 
 ## Testing
 

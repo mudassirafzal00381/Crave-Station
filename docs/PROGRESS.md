@@ -9,8 +9,8 @@ Phase Report format: see CLAUDE.md.
 
 - [x] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
 - [x] **Phase 1 — Fix verified bugs in the existing app** (business date, order route, sync deletes/stale writes, XSS, damaged names, dead code, safe schema, destructive purges, background poll)
-- [ ] Phase 2 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- [ ] Phase 3 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
+- [ ] Phase 2 — Security and login (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md
+- [ ] Phase 3 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
 - [ ] Phase 4 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
 - [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
 - [ ] Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
@@ -129,6 +129,15 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
 - **D4 (2026-12-11, owner):** Dogar Sajji stays exactly as it is — no changes
   to its repo, Supabase project or keys (no rotation, no export). Its anon key
   remains in old public git history; accepted by the owner.
+- **D11 (2026-12-11, owner):** Phase 2 = "Security and login" (owner brief,
+  saved in docs/phases/phase-2-brief.md). It runs on `erldcdaxnhxasrudbiyi`
+  (owner clarified the brief's "NEW project (crave-station)" means this one,
+  not `hrksensdpaxtksswlwcg`).
+- **D12 (2026-12-11, owner):** server.js is protected (JWT on every route,
+  CORS limited to the app origin, 127.0.0.1 unless LAN mode is enabled,
+  /api/save-all removed), not deleted — Electron printing uses /api/print.
+- **D13 (2026-12-11, owner):** Phase 2 starts in a new chat in
+  `D:\Projects\crave-station-pos` (rule 8).
 - **D8 (2026-12-11, owner):** Phase 1 = fix the verified bugs in the existing
   (legacy) app, no new features. Because the legacy app now runs on
   `erldcdaxnhxasrudbiyi`, the D7 plan to drop its 15 legacy tables is cancelled;
@@ -148,9 +157,9 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
   `renderer/` no longer works against this project.
 - **D6 (2026-12-11, owner):** Phase list 0–11 and the 8-part Phase Report
   format approved (replaces the earlier proposed 0–12 list).
-- **A3:** Planned phases after Phase 1 are renumbered 2–12 with unchanged
-  names, because the owner's brief used "Phase 1" for the bug fixes. Owner to
-  confirm.
+- **A3:** Owner briefs renamed Phase 1 (bug fixes) and Phase 2 (security and
+  login); the other planned phases keep their names and fill 3–12. Owner to
+  confirm the order of 3–12.
 - **A2:** `PROJECT_DOCUMENTATION.md` and `Dogar_Sajji_Project_Documentation.doc`
   were kept because they were not in the exclude list; they describe the old
   client and should be replaced before handover.
