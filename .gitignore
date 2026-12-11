@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+*.db
+*.db-shm
+*.db-wal
+.claude/
+renderer/logo_base64.txt
+.env
+.env.*
+!.env.example
