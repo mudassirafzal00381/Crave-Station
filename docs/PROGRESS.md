@@ -2,22 +2,21 @@
 
 ## Phase checklist
 
-Phase names 1–12 are a proposal (see Decisions and Assumptions) until the
-owner confirms them.
+Phase list approved by the owner on 2026-12-11 (Phases 0–11).
+Phase Report format: see CLAUDE.md.
 
 - [x] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
-- [ ] Phase 1 — Database foundation (core schema, money as NUMERIC/paisa, business day, audit_log)
-- [ ] Phase 2 — Auth and roles (Supabase Auth, RLS per role)
-- [ ] Phase 3 — App shell (React + TypeScript + Vite PWA, layout, routing)
-- [ ] Phase 4 — Menu and catalog (categories, items, variants, deals)
-- [ ] Phase 5 — POS ordering (dine-in tables, takeaway, delivery)
-- [ ] Phase 6 — Kitchen display and thermal printing (Electron wrapper)
-- [ ] Phase 7 — Billing and payments (discounts, voids, refunds as reversal rows)
-- [ ] Phase 8 — Offline mode and sync (Dexie)
-- [ ] Phase 9 — Inventory and stock ledger
-- [ ] Phase 10 — Staff, cash sessions and expenses
-- [ ] Phase 11 — Reports (SQL views, PDF, Excel)
-- [ ] Phase 12 — Deployment, go-live and handover
+- [ ] Phase 1 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
+- [ ] Phase 2 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
+- [ ] Phase 3 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
+- [ ] Phase 4 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
+- [ ] Phase 5 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- [ ] Phase 6 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- [ ] Phase 7 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- [ ] Phase 8 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- [ ] Phase 9 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- [ ] Phase 10 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- [ ] Phase 11 — Testing, training, go-live and ownership handover
 
 ## Phase 0 — status
 
@@ -37,8 +36,11 @@ owner confirms them.
 
 - Organization: `hafizg00381@gmail.com's Org` (client's account).
 - Existing project (not created in this phase, not modified): ref
-  `erldcdaxnhxasrudbiyi`, "Crave Station", ap-south-1. It holds the legacy schema
-  (15 tables, open policies) from the earlier handover work.
+  `erldcdaxnhxasrudbiyi`, "Crave Station", ap-south-1, created 15:04 UTC by the owner
+  in the dashboard. It is NOT the empty project from this phase and NOT Dogar Sajji
+  (`obeaiypgrowizbvbzgcr`, owner's own account). Checked 2026-12-11 (read-only):
+  15 legacy tables, data only in `tables` (12 rows) and `app_users` (3 default
+  users); no orders, sales or menu. Not used by the rewrite; owner may delete it.
 - **New project `crave-station`: ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai),
   created 2026-12-11 via the connector.** Checked right after creation: status
   ACTIVE_HEALTHY, 0 tables in `public`, 0 migrations. This is the project for the
@@ -93,7 +95,8 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
 - **D4 (2026-12-11, owner):** Dogar Sajji stays exactly as it is — no changes
   to its repo, Supabase project or keys (no rotation, no export). Its anon key
   remains in old public git history; accepted by the owner.
-- **A1:** Phase names 1–12 above are proposed, not given by the owner.
+- **D6 (2026-12-11, owner):** Phase list 0–11 and the 8-part Phase Report
+  format approved (replaces the earlier proposed 0–12 list).
 - **A2:** `PROJECT_DOCUMENTATION.md` and `Dogar_Sajji_Project_Documentation.doc`
   were kept because they were not in the exclude list; they describe the old
   client and should be replaced before handover.

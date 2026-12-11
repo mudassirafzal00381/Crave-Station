@@ -72,6 +72,31 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
 
 ## Phase Report
 
-The owner has not provided a template yet. Until then, end each phase with:
-what was done, test results (real output), NOT VERIFIED items with manual
-tests, decisions made, and what the owner must do.
+End every phase with exactly these 8 sections:
+
+1. **What changed** — 3 to 6 plain lines.
+2. **Files and migrations** — names only.
+3. **Tests run** — command, pass/fail count, one line of real output.
+4. **NOT VERIFIED** — anything not tested, with an exact manual test and the
+   expected result.
+5. **Things I must do now** — keys, secrets, hardware, client data.
+6. **Risks or assumptions** you made.
+7. **docs/PROGRESS.md updated** — yes/no, commit hash.
+8. **Next phase** and what it needs from the owner.
+
+## Phases (owner-approved order, 2026-12-11)
+
+- Phase 0 — Project setup (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
+- Phase 1 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
+- Phase 2 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
+- Phase 3 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
+- Phase 4 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
+- Phase 5 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- Phase 6 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- Phase 7 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- Phase 8 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- Phase 9 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- Phase 10 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- Phase 11 — Testing, training, go-live and ownership handover
+
+Progress ticks live in docs/PROGRESS.md.
