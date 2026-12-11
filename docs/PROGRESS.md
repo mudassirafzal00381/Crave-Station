@@ -29,7 +29,7 @@ owner confirms them.
 | New empty Supabase project `crave-station` | Done — ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai), created at $0 (no cost confirmation requested by Supabase) |
 | Migrations | None applied (by design for Phase 0) |
 | Secret scan | Done — see Secret scan |
-| Read-only CSV backup of old Dogar Sajji DB | Optional, not requested |
+| Read-only CSV backup of old Dogar Sajji DB | Not done — owner: leave Dogar Sajji untouched (D4) |
 
 ### Supabase
 
@@ -84,6 +84,9 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
   no migrations. Migration numbering in this repo starts fresh.
 - **D3:** `.gitignore` also ignores `.env*` (except `.env.example`) and SQLite
   WAL files.
+- **D4 (2026-12-11, owner):** Dogar Sajji stays exactly as it is — no changes
+  to its repo, Supabase project or keys (no rotation, no export). Its anon key
+  remains in old public git history; accepted by the owner.
 - **A1:** Phase names 1–12 above are proposed, not given by the owner.
 - **A2:** `PROJECT_DOCUMENTATION.md` and `Dogar_Sajji_Project_Documentation.doc`
   were kept because they were not in the exclude list; they describe the old
