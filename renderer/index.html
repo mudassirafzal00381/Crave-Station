@@ -4696,52 +4696,15 @@ function renderFinance(){
   ${activeFinanceTab==='overview' ? renderFinanceOverview() : activeFinanceTab==='daily-closeouts' ? renderDailyCloseoutsView() : activeFinanceTab==='cancelled-orders' ? renderCancelledOrdersView() : renderPettyCash()}`;
 }
 
+// DISABLED (Phase 1): used to hard-delete the last two days of sales, cancelled
+// orders and open orders locally and in the cloud. Financial records must never
+// be hard-deleted; an audit-safe replacement comes in a later phase.
 function purgeLastTwoDaysData() {
-  showModal(`
-  <h3 style="color:var(--red)">🗑 Confirm Delete — Last 2 Days Data</h3>
-  <p style="color:var(--text2);margin-bottom:1rem">Are you sure you want to completely remove all orders and transactions from the <strong>last 2 days (today and yesterday)</strong>? Older historical records will not be touched.</p>
-  <div class="modal-footer">
-    <button class="btn-outline" onclick="closeModal()">Cancel</button>
-    <button class="btn-sm btn-red" style="padding:.6rem 1.25rem" onclick="confirmPurgeLastTwoDaysData()">Delete Last 2 Days Data</button>
-  </div>`);
+  toast('Disabled: this action permanently deleted financial records. An audit-safe replacement (reversal entries) will come in a later phase.', 'error');
 }
 
-async function confirmPurgeLastTwoDaysData(silent = false) {
-  try {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const yesterdayStr = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-
-    // Filter out salesLedger & cancelledOrders transactions from today and yesterday
-    salesLedger = salesLedger.filter(s => s.date !== todayStr && s.date !== yesterdayStr);
-    cancelledOrders = cancelledOrders.filter(c => c.date !== todayStr && c.date !== yesterdayStr);
-
-    // Active orders and unpaid bills from last 2 days
-    orders = orders.filter(o => o.time && !o.time.includes(todayStr) && !o.time.includes(yesterdayStr));
-    unpaidBills = {};
-
-    // Save updated data to SQLite and server
-    await saveToLocal();
-
-    // Delete from Supabase Cloud DB if connected
-    if (supabaseClient) {
-      try {
-        await supabaseClient.from('sales_ledger').delete().in('date', [todayStr, yesterdayStr]);
-        await supabaseClient.from('orders').delete().neq('id', '0');
-        await supabaseClient.from('unpaid_bills').delete().neq('bill_key', '0');
-      } catch (e) {
-        console.warn('Supabase purge error:', e);
-      }
-    }
-
-    if (!silent) {
-      closeModal();
-      showSection('finance');
-      toast('Last 2 days orders & transactions removed completely ✓', 'success');
-    }
-  } catch (err) {
-    console.error('Purge error:', err);
-    if (!silent) toast('Purge error: ' + err.message, 'error');
-  }
+async function confirmPurgeLastTwoDaysData() {
+  toast('Disabled: this action permanently deleted financial records. An audit-safe replacement (reversal entries) will come in a later phase.', 'error');
 }
 
 function switchFinanceTab(tab){
@@ -6817,71 +6780,16 @@ function openCloudConfigModal() {
       <div style="display:flex;gap:.5rem;margin-top:1.5rem;flex-wrap:wrap">
         <button class="btn" style="flex:1" onclick="saveCloudConfig()">💾 Save & Connect</button>
         <button class="btn" style="background:var(--surface2);color:var(--text1);border:1px solid var(--border);flex:1" onclick="pushAllDataToCloud()">⬆️ Push Local → Cloud</button>
-        <button class="btn" style="background:rgba(239,68,68,0.15);color:var(--red);border:1px solid var(--red);flex:1 1 100%;margin-top:.4rem" onclick="clearAllExceptMenu()">🧹 Wipe All Data Except Menu & Categories</button>
         <button class="btn" style="background:var(--surface2);color:var(--text1);border:1px solid var(--border);flex:1" onclick="closeModal()">Close</button>
       </div>
     </div>
   `);
 }
 
+// DISABLED (Phase 1): used to wipe orders, sales, expenses, petty cash, inventory,
+// employees, cancelled orders and closeouts locally and in Supabase.
 async function clearAllExceptMenu() {
-  if (!confirm('Are you sure you want to clear all orders, sales, expenses, and inventory while keeping Menu & Categories?')) return;
-  orders = [];
-  unpaidBills = {};
-  inventory = [];
-  employees = [];
-  pettyCash = [];
-  salesLedger = [];
-  expenseLedger = [];
-  cancelledOrders = [];
-  dailyCloseouts = [];
-  deals = [];
-  tables = Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1,
-    status: 'available',
-    persons: 0,
-    seats: 4,
-    reservedFor: '',
-    reservedTime: ''
-  }));
-
-  const staleKeys = [
-    'crave_web_orders', 'crave_web_unpaid_bills', 'crave_web_inventory',
-    'crave_web_employees', 'crave_web_petty_cash', 'crave_web_sales_ledger',
-    'crave_web_expense_ledger', 'crave_web_cancelled_orders', 'crave_web_daily_closeouts',
-    'crave_web_deals', 'crave_web_next_petty_id'
-  ];
-  staleKeys.forEach(k => localStorage.removeItem(k));
-
-  await saveToLocal(true);
-  if (supabaseClient) {
-    try {
-      await Promise.all([
-        supabaseClient.from('orders').delete().neq('id', '___NONE___'),
-        supabaseClient.from('unpaid_bills').delete().neq('bill_key', '___NONE___'),
-        supabaseClient.from('inventory').delete().gte('id', 0),
-        supabaseClient.from('employees').delete().gte('id', 0),
-        supabaseClient.from('petty_cash').delete().gte('id', 0),
-        supabaseClient.from('sales_ledger').delete().neq('id', '___NONE___'),
-        supabaseClient.from('expense_ledger').delete().gte('id', 0),
-        supabaseClient.from('cancelled_orders').delete().neq('id', '___NONE___'),
-        supabaseClient.from('daily_closeouts').delete().neq('id', '___NONE___'),
-        supabaseClient.from('deals').delete().gte('id', 0),
-        supabaseClient.from('tables').upsert(tables.map(t => ({
-          id: t.id, status: 'available', persons: 0, seats: 4, reserved_for: '', reserved_time: ''
-        })))
-      ]);
-    } catch(err) {
-      console.warn('Cloud wipe error:', err);
-    }
-  }
-
-  showToast('✅ All data cleared! Menu & Categories preserved.', 'success');
-  closeModal();
-  if (typeof renderDashboard === 'function') renderDashboard();
-  if (typeof renderOrders === 'function') renderOrders();
-  if (typeof renderTables === 'function') renderTables();
-  if (typeof renderMenu === 'function') renderMenu();
+  toast('Disabled: this action permanently deleted financial records. An audit-safe replacement (reversal entries) will come in a later phase.', 'error');
 }
 
 async function saveCloudConfig() {

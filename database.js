@@ -696,22 +696,10 @@ function backupDatabase(destPath) {
   }
 }
 
+// DISABLED (Phase 1): used to DELETE every row of every table, financial
+// records included. Kept as a stub so old callers fail loudly instead of wiping data.
 function clearAllData() {
-  if (!db) return;
-  const tables = [
-    'menu_items', 'menu_categories', 'tables', 'orders', 'unpaid_bills',
-    'inventory', 'employees', 'petty_cash', 'sales_ledger', 'expense_ledger',
-    'settings', 'deals', 'cancelled_orders', 'daily_closeouts',
-  ];
-  const tx = db.transaction(() => {
-    for (const t of tables) {
-      db.prepare(`DELETE FROM ${t}`).run();
-    }
-    try {
-      db.prepare(`DELETE FROM sqlite_sequence`).run();
-    } catch (e) {}
-  });
-  tx();
+  throw new Error('clearAllData is disabled: financial records must not be hard-deleted');
 }
 
 function getAppUsers() {
