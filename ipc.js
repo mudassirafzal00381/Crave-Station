@@ -1,6 +1,7 @@
 // Registers ipcMain.handle for every db.js function, under a 'db:' channel prefix,
 // plus system handlers for printing, backups, and file exports.
 const { ipcMain, dialog, BrowserWindow } = require('electron');
+const APP_SLUG = String(require('./package.json').productName || 'pos').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pos';
 const fs = require('fs');
 const { exec } = require('child_process');
 const { getBusinessDate } = require('./renderer/business-date.js');
@@ -79,8 +80,8 @@ function registerIpcHandlers(db) {
       try {
         const today = getBusinessDate();
         const { canceled, filePath } = await dialog.showSaveDialog({
-          title: "Backup Crave Station Database",
-          defaultPath: `crave-station-backup-${today}.db`,
+          title: 'Backup ' + require('./package.json').productName + ' Database',
+          defaultPath: `${APP_SLUG}-backup-${today}.db`,
           filters: [
             { name: 'SQLite Database', extensions: ['db', 'sqlite'] },
             { name: 'All Files', extensions: ['*'] }
@@ -99,7 +100,7 @@ function registerIpcHandlers(db) {
       try {
         const { canceled, filePath } = await dialog.showSaveDialog({
           title: 'Save CSV Report',
-          defaultPath: defaultName || 'crave-station-report.csv',
+          defaultPath: defaultName || `${APP_SLUG}-report.csv`,
           filters: [
             { name: 'CSV Document (*.csv)', extensions: ['csv'] },
             { name: 'All Files', extensions: ['*'] }

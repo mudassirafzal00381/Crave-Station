@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// ⚡ Crave Station — CENTRAL BACKEND HTTP API SERVER
+// ⚡ POS — CENTRAL BACKEND HTTP API SERVER
 // ══════════════════════════════════════════════════════════════════════════════
 // Provides a REST API and static file web server on port 4850 for the
 // Electron app (silent printing, local SQLite) and, in LAN mode, other devices.
@@ -197,7 +197,7 @@ async function handleApiRequest(req, res, urlPath) {
     // ── Health Check ──
     if (urlPath === '/api/status' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: 'ok', app: "Crave Station", empty: database.isDbEmpty() }));
+      res.end(JSON.stringify({ status: 'ok', app: require('./package.json').productName, empty: database.isDbEmpty() }));
       return;
     }
 

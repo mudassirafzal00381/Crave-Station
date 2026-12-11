@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// Crave Station — login, roles and idle logout (Phase 2)
+// POS — login, roles and idle logout (Phase 2)
 //
 // Sign-in goes through Supabase Auth:
 //   * Owner:  email + password (supabase.auth.signInWithPassword).

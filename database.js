@@ -61,6 +61,14 @@ function migrateColumns() {
   if (!menuItemCols.includes('variants')) {
     db.exec(`ALTER TABLE menu_items ADD COLUMN variants TEXT DEFAULT '[]'`);
   }
+  // Phase 3: PRICE_TBD flag on items and deals.
+  if (!menuItemCols.includes('priceTbd')) {
+    db.exec(`ALTER TABLE menu_items ADD COLUMN priceTbd INTEGER DEFAULT 0`);
+  }
+  const dealCols = db.prepare('PRAGMA table_info(deals)').all().map(c => c.name);
+  if (!dealCols.includes('priceTbd')) {
+    db.exec(`ALTER TABLE deals ADD COLUMN priceTbd INTEGER DEFAULT 0`);
+  }
 
   const orderCols = db.prepare('PRAGMA table_info(orders)').all().map(c => c.name);
   if (!orderCols.includes('orderType')) {
@@ -118,6 +126,11 @@ function migrateColumns() {
   }
   if (!salesCols.includes('closeoutId')) {
     db.exec(`ALTER TABLE sales_ledger ADD COLUMN closeoutId TEXT DEFAULT ''`);
+  }
+  // Phase 3: invoice number, tax, service charge, delivery charge.
+  for (const [col, type] of [['invoiceNo', "TEXT DEFAULT ''"], ['tax', 'REAL DEFAULT 0'],
+                             ['serviceCharge', 'REAL DEFAULT 0'], ['deliveryCharge', 'REAL DEFAULT 0']]) {
+    if (!salesCols.includes(col)) db.exec(`ALTER TABLE sales_ledger ADD COLUMN ${col} ${type}`);
   }
 
   const pettyCols = db.prepare('PRAGMA table_info(petty_cash)').all().map(c => c.name);
@@ -318,17 +331,18 @@ function replaceAll(table, rows, insertSql, toParams) {
 // leave it empty and just use the flat `price` column.
 function getMenuItems() {
   return db.prepare('SELECT * FROM menu_items ORDER BY id').all()
-    .map(r => ({ ...r, available: !!r.available, variants: JSON.parse(r.variants || '[]') }));
+    .map(r => ({ ...r, available: !!r.available, priceTbd: !!r.priceTbd, variants: JSON.parse(r.variants || '[]') }));
 }
 function saveMenuItems(items) {
   replaceAll(
     'menu_items', items,
-    `INSERT INTO menu_items (id,name,cat,price,discount,desc,img,available,variants)
-     VALUES (@id,@name,@cat,@price,@discount,@desc,@img,@available,@variants)`,
+    `INSERT INTO menu_items (id,name,cat,price,discount,desc,img,available,variants,priceTbd)
+     VALUES (@id,@name,@cat,@price,@discount,@desc,@img,@available,@variants,@priceTbd)`,
     i => ({
       id: i.id, name: i.name, cat: i.cat || '', price: i.price || 0,
       discount: i.discount || 0, desc: i.desc || '', img: i.img || '',
       available: i.available ? 1 : 0, variants: JSON.stringify(i.variants || []),
+      priceTbd: i.priceTbd ? 1 : 0,
     })
   );
 }
@@ -337,17 +351,18 @@ function saveMenuItems(items) {
 // multiple products rather than being a single sellable item ──
 function getDeals() {
   return db.prepare('SELECT * FROM deals ORDER BY id').all()
-    .map(r => ({ ...r, available: !!r.available, items: JSON.parse(r.items || '[]') }));
+    .map(r => ({ ...r, available: !!r.available, priceTbd: !!r.priceTbd, items: JSON.parse(r.items || '[]') }));
 }
 function saveDeals(deals) {
   replaceAll(
     'deals', deals,
-    `INSERT INTO deals (id,name,category,items,price,available)
-     VALUES (@id,@name,@category,@items,@price,@available)`,
+    `INSERT INTO deals (id,name,category,items,price,available,priceTbd)
+     VALUES (@id,@name,@category,@items,@price,@available,@priceTbd)`,
     d => ({
       id: d.id, name: d.name, category: d.category || '',
       items: JSON.stringify(d.items || []), price: d.price || 0,
       available: d.available === false ? 0 : 1,
+      priceTbd: d.priceTbd ? 1 : 0,
     })
   );
 }
@@ -513,14 +528,16 @@ function getSalesLedger() {
     orderType: r.orderType || 'Dine-in', customerPhone: r.customerPhone || '',
     customerAddress: r.customerAddress || '',
     closed: !!r.closed,
-    closeoutId: r.closeoutId || ''
+    closeoutId: r.closeoutId || '',
+    invoiceNo: r.invoiceNo || '', tax: Number(r.tax || 0),
+    serviceCharge: Number(r.serviceCharge || 0), deliveryCharge: Number(r.deliveryCharge || 0)
   }));
 }
 function saveSalesLedger(salesLedger) {
   replaceAll(
     'sales_ledger', salesLedger,
-    `INSERT INTO sales_ledger (id,date,table_id,items,total,payment,waiter,discount,perHead,orderType,customerPhone,customerAddress,closed,closeoutId)
-     VALUES (@id,@date,@table_id,@items,@total,@payment,@waiter,@discount,@perHead,@orderType,@customerPhone,@customerAddress,@closed,@closeoutId)`,
+    `INSERT INTO sales_ledger (id,date,table_id,items,total,payment,waiter,discount,perHead,orderType,customerPhone,customerAddress,closed,closeoutId,invoiceNo,tax,serviceCharge,deliveryCharge)
+     VALUES (@id,@date,@table_id,@items,@total,@payment,@waiter,@discount,@perHead,@orderType,@customerPhone,@customerAddress,@closed,@closeoutId,@invoiceNo,@tax,@serviceCharge,@deliveryCharge)`,
     s => ({
       id: String(s.id), date: s.date || '', table_id: s.table ?? null, items: JSON.stringify(s.items || []),
       total: Number(s.total || 0), payment: s.payment || '', waiter: s.waiter || '',
@@ -528,7 +545,9 @@ function saveSalesLedger(salesLedger) {
       orderType: s.orderType || 'Dine-in', customerPhone: s.customerPhone || '',
       customerAddress: s.customerAddress || '',
       closed: s.closed ? 1 : 0,
-      closeoutId: s.closeoutId || ''
+      closeoutId: s.closeoutId || '',
+      invoiceNo: s.invoiceNo || '', tax: Number(s.tax || 0),
+      serviceCharge: Number(s.serviceCharge || 0), deliveryCharge: Number(s.deliveryCharge || 0)
     })
   );
 }

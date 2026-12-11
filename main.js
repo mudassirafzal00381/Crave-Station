@@ -18,7 +18,7 @@ function createSplashWindow() {
       alwaysOnTop: true,
       resizable: false,
       center: true,
-      icon: path.join(__dirname, 'logo.png'),
+      icon: path.join(__dirname, 'renderer', 'assets', 'brand', 'icon.png'),
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
@@ -35,8 +35,8 @@ function createWindow() {
   mainWin = new BrowserWindow({
     width: 1400,
     height: 900,
-    title: "Restaurant Management System",
-    icon: path.join(__dirname, 'logo.png'),
+    title: require('./package.json').productName || "POS",
+    icon: path.join(__dirname, 'renderer', 'assets', 'brand', 'icon.png'),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

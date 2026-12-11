@@ -3,9 +3,10 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>Crave Station - Loading</title>
-  <link rel="icon" href="../logo.png" type="image/png">
-  <link rel="shortcut icon" href="../logo.png" type="image/png">
+  <title>Loading</title>
+  <link rel="icon" href="assets/brand/icon.png" type="image/png">
+  <script src="brand-defaults.js"></script>
+  <script src="brand.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');
 
@@ -152,9 +153,9 @@
   <div class="splash-container">
     <div class="logo-wrapper">
       <div class="logo-pulse"></div>
-      <img src="../logo.png" class="logo-img" alt="CRAVE STATION Logo" onerror="this.style.display='none'">
+      <img src="assets/brand/logo.svg" data-brand-logo class="logo-img" alt="" onerror="this.style.display='none'">
     </div>
-    <h1>CRAVE STATION</h1>
+    <h1 data-brand="name-upper"></h1>
     <div class="subtitle">Restaurant Management System</div>
 
     <div class="progress-container">
@@ -164,6 +165,8 @@
   </div>
 
   <script>
+    document.documentElement.setAttribute('data-title-suffix', 'Loading');
+    CraveBrand.apply(document);
     const statuses = [
       'Initializing SQLite Database...',
       'Loading Menu & Inventory...',

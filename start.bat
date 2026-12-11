@@ -1,9 +1,9 @@
 @echo off
-title Crave Station RMS
+title POS
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Launching Crave Station RMS...
+echo   Launching the POS...
 echo ========================================================
 
 if not exist "node_modules\electron" (

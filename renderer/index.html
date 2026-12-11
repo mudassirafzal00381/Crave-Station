@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Crave Station RMS</title>
-<link rel="icon" href="../logo.png" type="image/png">
+<title>POS</title>
+<link rel="icon" href="assets/brand/icon.png" type="image/png">
+<script src="brand-defaults.js"></script>
+<script src="brand.js"></script>
+<script src="receipt.js"></script>
 <script src="supabase.min.js"></script>
 <script>
   if (!window.supabase && typeof supabase !== 'undefined') {
@@ -637,8 +640,9 @@ tr:hover td{background:rgba(201,168,76,.04)}
 <div id="login-screen">
   <div class="login-card">
     <div class="login-header">
-      <img src="../logo.png" alt="Crave Station Logo" class="login-logo">
-      <h1 class="login-title">Crave Station</h1>
+      <img src="assets/brand/logo.svg" data-brand-logo alt="" class="login-logo">
+      <h1 class="login-title" data-brand="name"></h1>
+      <p class="login-subtitle" data-brand="tagline" data-brand-hide-empty></p>
       <p class="login-subtitle">Restaurant Management & Terminal Access</p>
     </div>
 
@@ -723,8 +727,8 @@ tr:hover td{background:rgba(201,168,76,.04)}
   <div class="topbar">
     <div class="topbar-left">
       <div style="display:flex;align-items:center;gap:.7rem">
-        <img src="../logo.png" style="height:56px;width:56px;object-fit:contain" alt="Crave Station Logo">
-        <span class="brand">Crave Station</span>
+        <img src="assets/brand/logo.svg" data-brand-logo style="height:56px;width:56px;object-fit:contain" alt="">
+        <span class="brand" data-brand="name"></span>
       </div>
       <span style="font-size:.78rem;color:var(--text2)"><span class="status-dot"></span>System Active</span>
     </div>
@@ -738,6 +742,7 @@ tr:hover td{background:rgba(201,168,76,.04)}
       <button class="icon-btn" id="btn-printer-settings" onclick="openPrinterSettings()" title="Thermal Receipt Printer Settings">🖨 Printer</button>
       <button class="icon-btn" id="btn-db-backup" onclick="performDbBackup()" title="Backup Database File">💾 Backup Data</button>
       <button class="icon-btn" id="btn-manage-staff" onclick="openManageUsers()" style="display:none">👥 Staff</button>
+      <button class="icon-btn" id="btn-brand-settings" onclick="openBrandSettings()" style="display:none">🏷 Business</button>
       <button class="icon-btn" id="btn-change-pwd" onclick="openChangePassword()" style="display:none">🔑 PIN</button>
       <button class="icon-btn" id="btn-logout" onclick="doLogout()" title="Sign out of system" style="border-color:var(--red);color:var(--red)">🚪 Logout</button>
     </div>
@@ -767,7 +772,16 @@ tr:hover td{background:rgba(201,168,76,.04)}
 // ── API CONFIG ──
 const API_BASE = window.location.origin; // e.g. http://192.168.1.5:3000
 let API_CONNECTED = false;
-const appLogoUrl = new URL('../logo.png', window.location.href).toString();
+// Brand (name, logo, address, tax…) — see renderer/brand.js. Never hard-code
+// a business name in this file.
+const brand = () => CraveBrand.current();
+const brandLogoUrl = () => new URL(brand().logo, window.location.href).toString();
+CraveBrand.onChange(b => {
+  CraveBrand.apply(document);
+  window.CRAVE_BUSINESS_DAY_CUTOFF_HOUR = b.businessDayCutoffHour;
+});
+window.CRAVE_BUSINESS_DAY_CUTOFF_HOUR = CraveBrand.current().businessDayCutoffHour;
+document.addEventListener('DOMContentLoaded', () => CraveBrand.apply(document));
 
 // ── OUTPUT ESCAPING ──
 // Every user-controlled value (item/category/customer/employee names, notes,
@@ -894,6 +908,11 @@ let tables = [];
 let menuCategories = [];
 
 let menuItems = [];
+// Phase 3: sizes, modifiers and deal components (read from Supabase after
+// sign-in; edited by owner/manager in Menu → Modifiers & Prices).
+let menuSizes = [];          // [{code,label,inches,sort}]
+let modifierGroups = [];     // [{id,name,minSelect,maxSelect,categories,options:[{id,name,priceTbd,prices:{S:..,'':..}}]}]
+let dealComponents = [];     // [{dealId,menuItemId,category,sizeCode,qty,label}]
 
 let deals = [];
 let inventory = [];
@@ -979,7 +998,7 @@ function showLoginScreen() {
 function requireCloud() {
   if (!supabaseClient) initSupabaseFromStorage();
   if (supabaseClient) return true;
-  showLoginError('This device is not connected to the Crave Station cloud database. Ask the owner to install the app with the correct settings.');
+  showLoginError('This device is not connected to the cloud database. Ask the owner to install the app with the correct settings.');
   return false;
 }
 
@@ -1078,6 +1097,8 @@ async function enterAppForSession() {
   const roleDisp = document.getElementById('role-display');
   if (roleDisp) roleDisp.textContent = CraveAuth.roleLabel(prof.role);
 
+  await CraveBrand.load(supabaseClient);
+  await loadMenuExtras();
   buildNav();
   setupRealtimeSubscriptions();
   validateSupabaseConnection();
@@ -1148,6 +1169,7 @@ function buildNav(){
   const pwdBtn = document.getElementById('btn-change-pwd');
   if (pwdBtn) pwdBtn.textContent = role === 'owner' ? '🔑 Password' : '🔑 PIN';
   show('btn-manage-staff', isManager);
+  show('btn-brand-settings', isManager);
   show('btn-cloud-sync', isManager);
   show('btn-db-backup', isManager);
 
@@ -1346,8 +1368,10 @@ function renderMenu(){
     <div style="display:flex;gap:.5rem;flex-wrap:wrap">
       <button class="print-btn" onclick="openAddItem()">+ Add Item</button>
       <button class="print-btn" onclick="openAddCategory()">+ Category</button>
+      ${currentProfile && ['owner','manager'].includes(currentProfile.role) ? `<button class="print-btn" onclick="openPriceManager()">💲 Deals & Modifier Prices</button>` : ''}
     </div>
   </div>
+  ${renderPriceTbdBanner()}
   <div class="cat-tabs">
     ${cats.map(c=>`<div class="cat-tab${activeMenuCat===c?' active':''}" onclick="filterMenu(${jsArg(c)})">${escapeHtml(c)}</div>`).join('')}
   </div>
@@ -1387,7 +1411,7 @@ function renderMenuGrid(){
       <div class="menu-item" id="mi-${i.id}">
         ${renderMenuItemImg(i)}
         <div class="menu-info">
-          <div class="menu-name">${escapeHtml(i.name)}</div>
+          <div class="menu-name">${escapeHtml(i.name)}${i.priceTbd?' <span style="color:var(--amber);font-size:.68rem;font-weight:800;border:1px solid var(--amber);border-radius:4px;padding:0 .25rem">PRICE_TBD</span>':''}</div>
           <div class="menu-cat">${escapeHtml(i.cat)}</div>
           <div style="font-size:.75rem;color:var(--text3);margin-top:.25rem">${escapeHtml(i.desc)}</div>
           ${i.variants && i.variants.length ? `
@@ -1442,24 +1466,23 @@ function renderVariantSection(existingVariants = []){
   <div class="form-full" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);padding:.75rem;margin-bottom:.75rem">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
       <label style="font-size:.8rem;color:var(--gold);font-weight:600;margin:0">🍕 Optional Product Sizes & Prices</label>
-      <span style="font-size:.72rem;color:var(--text2)">Small, Medium, Large, Family, etc.</span>
+      <span style="font-size:.72rem;color:var(--text2)">${escapeHtml(menuSizes.map(z => z.label).join(', ') || 'Small, Medium, Large')}</span>
     </div>
     <div style="display:flex;gap:.4rem;margin-bottom:.65rem;flex-wrap:wrap">
-      <button type="button" class="btn-sm btn-gold" style="font-size:.75rem;padding:.2rem .5rem" onclick="applySizePreset()">+ Size Preset (Full / Half / Quarter)</button>
-      <button type="button" class="btn-sm btn-blue" style="font-size:.75rem;padding:.2rem .5rem" onclick="applyPortionPreset()">+ Portion Preset (Half / Full)</button>
+      <button type="button" class="btn-sm btn-gold" style="font-size:.75rem;padding:.2rem .5rem" onclick="applySizePreset()">+ Standard sizes</button>
       <button type="button" class="btn-sm btn-outline" style="font-size:.75rem;padding:.2rem .5rem" onclick="addVariantRow()">+ Add Size</button>
       <button type="button" class="btn-sm btn-red" style="font-size:.75rem;padding:.2rem .5rem" onclick="clearVariants()">Clear Sizes</button>
     </div>
     <div id="variants-list" style="display:flex;flex-direction:column;gap:.4rem">
-      ${(existingVariants || []).map(v => getVariantRowHTML(v.label, v.price)).join('')}
+      ${(existingVariants || []).map(v => getVariantRowHTML(v.label, v.price, sizeCodeFor(v))).join('')}
     </div>
     <div style="font-size:.72rem;color:var(--text3);margin-top:.4rem">Leave empty if this product has only one fixed price.</div>
   </div>`;
 }
 
-function getVariantRowHTML(label = '', price = '') {
+function getVariantRowHTML(label = '', price = '', code = '') {
   return `
-  <div class="variant-row" style="display:flex;gap:.5rem;align-items:center">
+  <div class="variant-row" data-code="${escapeHtml(code)}" style="display:flex;gap:.5rem;align-items:center">
     <input class="input-field v-label" style="flex:1;font-size:.82rem" placeholder="Size Name (e.g. Medium)" value="${escapeHtml(label)}">
     <input class="input-field v-price" style="flex:1;font-size:.82rem" type="number" step="any" placeholder="Price (Rs)" value="${price}">
     <button type="button" class="btn-sm btn-red" style="padding:.2rem .45rem;font-size:.75rem" onclick="this.parentElement.remove()" title="Remove Size">✕</button>
@@ -1477,21 +1500,9 @@ function addVariantRow(label = '', price = '') {
 function applySizePreset() {
   const container = document.getElementById('variants-list');
   if (!container) return;
-  container.innerHTML = `
-    ${getVariantRowHTML('Small', 599)}
-    ${getVariantRowHTML('Medium', 1199)}
-    ${getVariantRowHTML('Large', 1599)}
-    ${getVariantRowHTML('Family', 2299)}
-  `;
-}
-
-function applyPortionPreset() {
-  const container = document.getElementById('variants-list');
-  if (!container) return;
-  container.innerHTML = `
-    ${getVariantRowHTML('Half', 450)}
-    ${getVariantRowHTML('Full', 850)}
-  `;
+  // Sizes come from the menu_sizes table (Small 6", Medium 9", …); price 0 = PRICE_TBD.
+  const sizes = menuSizes.length ? menuSizes : [{ code: 'S', label: 'Small' }, { code: 'M', label: 'Medium' }, { code: 'L', label: 'Large' }];
+  container.innerHTML = sizes.map(z => getVariantRowHTML(z.label, 0, z.code)).join('');
 }
 
 function clearVariants() {
@@ -1508,7 +1519,8 @@ function getVariantsFromInputs() {
     const label = r.querySelector('.v-label').value.trim();
     const price = parseFloat(r.querySelector('.v-price').value) || 0;
     if (label) {
-      variants.push({ label, price });
+      const code = sizeCodeFor({ label, code: r.getAttribute('data-code') || '' });
+      variants.push(code ? { code, label, price } : { label, price });
     }
   });
   return variants;
@@ -1517,7 +1529,7 @@ function getVariantsFromInputs() {
 function openAddItem(){
   showModal(`<h3>Add Menu Item</h3>
   <div class="form-row">
-    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="m-name" placeholder="Full Sajji with Rice"></div>
+    <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Item Name</label><input class="input-field" style="width:100%" id="m-name" placeholder="Chicken Tikka Pizza"></div>
     <div><label style="font-size:.8rem;color:var(--text2);margin-bottom:.3rem;display:block">Category</label><select class="input-field" style="width:100%" id="m-cat">${menuCategories.map(c=>`<option>${escapeHtml(c)}</option>`).join('')}</select></div>
   </div>
   <div class="form-row">
@@ -1596,7 +1608,7 @@ async function saveItem(){
     }
   }
   // Fallback to local
-  menuItems.push({id:Date.now(),name,cat:category,price,discount:+document.getElementById('m-disc').value||0,desc,img,imgEmoji,available:true,variants});
+  menuItems.push({id:Date.now(),name,cat:category,price,discount:+document.getElementById('m-disc').value||0,desc,img,imgEmoji,available:true,variants,priceTbd:!allPricesSet(price,variants)});
   window._menuImgData=null;
   await saveToLocal();
   closeModal();showSection('menu');toast('Item added ✓');
@@ -1644,6 +1656,7 @@ async function saveEdit(id){
   }
   // Fallback local
   i.name=name; i.cat=cat; i.price=price; i.discount=discount; i.desc=desc; i.variants=variants;
+  i.priceTbd=!allPricesSet(price,variants);
   await saveToLocal();
   closeModal();showSection('menu');toast('Item updated ✓');
 }
@@ -1822,6 +1835,7 @@ function renderWaiter(){
     <div><div class="section-title">Take Order</div><div class="section-sub">Choose order type, browse menu, add to cart</div></div>
     ${currentRole !== 'Order Taker' ? `<button class="btn-outline" onclick="goToOrderBoard()">← Back to Orders Board</button>` : ''}
   </div>
+  ${renderPriceTbdBanner()}
   <div style="margin-bottom:1rem">
     <div style="font-size:.85rem;color:var(--text2);margin-bottom:.5rem">Order Type</div>
     <div style="display:flex;flex-wrap:wrap;gap:.5rem">
@@ -1877,7 +1891,7 @@ function renderWaiter(){
       ${cart.length===0?`<p style="color:var(--text3);font-size:.85rem;text-align:center;margin:2rem 0">${orderType==='Dine-in'?'Select a table & add items':'Add items to start the order'}</p>`:''}
       ${cart.map((c,idx)=>`
         <div class="cart-item">
-          <div style="flex:1"><div style="font-size:.85rem;font-weight:500">${escapeHtml(c.name)}</div>${c.desc?`<div style="font-size:.72rem;color:var(--gold);margin-top:.1rem">↳ ${escapeHtml(c.desc)}</div>`:''}<div style="font-size:.75rem;color:var(--text2)">Rs ${c.price} each</div></div>
+          <div style="flex:1"><div style="font-size:.85rem;font-weight:500">${escapeHtml(c.name)}</div>${(c.modifiers||[]).map(m=>`<div style="font-size:.72rem;color:var(--text2);margin-left:.5rem">+ ${escapeHtml(m.name)}${m.price?` (Rs ${Number(m.price).toLocaleString()})`:''}</div>`).join('')}${c.desc?`<div style="font-size:.72rem;color:var(--gold);margin-top:.1rem">↳ ${escapeHtml(c.desc)}</div>`:''}<div style="font-size:.75rem;color:var(--text2)">Rs ${c.price} each</div></div>
           <div class="cart-qty">
             <div class="qty-btn" onclick="changeQty(${idx},-1)" title="-1">−</div>
             <input type="number" step="1" min="1" value="${c.qty}" style="width:52px;text-align:center;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);color:var(--text1);font-size:.875rem;font-weight:600;padding:.2rem .3rem;font-family:'DM Sans',sans-serif" onchange="setQty(${idx},this.value)" onclick="this.select()">
@@ -2068,7 +2082,7 @@ function setMenuSearch(val){
   const input=document.getElementById('menu-search');
   if(input && document.activeElement!==input){input.value=val;input.focus();}
 }
-function addToCart(id, variantLabel = null, variantPrice = null){
+function addToCart(id, variantLabel = null, variantPrice = null, modifiers = null){
   const item = menuItems.find(x => String(x.id) === String(id));
   if (!item) return;
   if (orderType === 'Dine-in' && !selectedTable) {
@@ -2082,26 +2096,289 @@ function addToCart(id, variantLabel = null, variantPrice = null){
     return;
   }
 
-  const displayName = variantLabel ? `${item.name} (${variantLabel})` : item.name;
-  const finalPrice = variantPrice !== null ? Number(variantPrice) : (item.discount || item.price);
-  const cartItemId = variantLabel ? `${item.id}_${variantLabel}` : item.id;
+  // Modifier groups for this category (crust, toppings, sauces) → pick first.
+  if (modifiers === null && modifierGroupsFor(item).length > 0) {
+    openModifierModal(id, variantLabel, variantPrice);
+    return;
+  }
 
-  const existing = cart.find(c => c.name === displayName);
+  const mods = Array.isArray(modifiers) ? modifiers : [];
+  const displayName = variantLabel ? `${item.name} (${variantLabel})` : item.name;
+  const basePrice = variantPrice !== null ? Number(variantPrice) : (item.discount || item.price);
+  const finalPrice = CraveReceipt.unitPrice(basePrice, mods);
+  const cartItemId = variantLabel ? `${item.id}_${variantLabel}` : item.id;
+  const line = { id: cartItemId, itemId: item.id, name: displayName, price: finalPrice, basePrice,
+                 size: variantLabel || '', modifiers: mods, qty: 1 };
+
+  const existing = cart.find(c => CraveReceipt.lineKey(c) === CraveReceipt.lineKey(line));
   if (existing) {
     existing.qty++;
   } else {
-    cart.push({
-      id: cartItemId,
-      itemId: item.id,
-      name: displayName,
-      price: finalPrice,
-      size: variantLabel || '',
-      qty: 1
-    });
+    cart.push(line);
   }
 
   showSection('orders');
   toast(`${displayName} added ✓`);
+}
+
+// ── BUSINESS & BRAND SETTINGS (owner/manager) ──
+function openBrandSettings() {
+  if (!currentProfile || !['owner', 'manager'].includes(currentProfile.role)) return;
+  const b = brand();
+  const f = (id, label, val, attrs = '') => `<div><label class="lbl-sm" for="${id}">${label}</label>
+    <input class="input-field" style="width:100%" id="${id}" value="${escapeHtml(val)}" ${attrs}></div>`;
+  showModal(`<h3>🏷 Business & Brand</h3>
+    <p style="font-size:.8rem;color:var(--text2);margin-bottom:.8rem">Shown on every screen, receipt and kitchen ticket. Changes are saved for all devices and recorded in the audit log.</p>
+    <div class="form-row">${f('bs-name', 'Business name', b.name, 'maxlength="80"')}${f('bs-tagline', 'Tagline', b.tagline, 'maxlength="120"')}</div>
+    <div class="form-row">${f('bs-address', 'Address', b.address, 'maxlength="200"')}${f('bs-phone', 'Phone', b.phone, 'maxlength="60"')}</div>
+    <div class="form-row">${f('bs-currency', 'Currency code', b.currency, 'maxlength="3"')}${f('bs-symbol', 'Currency symbol', b.currencySymbol, 'maxlength="5"')}</div>
+    <div class="form-row">${f('bs-tax', 'Tax %', b.taxPercent, 'type="number" min="0" max="100" step="0.01"')}${f('bs-service', 'Service charge %', b.serviceChargePercent, 'type="number" min="0" max="100" step="0.01"')}</div>
+    <div class="form-row">${f('bs-cutoff', 'Business day starts at (hour 0–23)', b.businessDayCutoffHour, 'type="number" min="0" max="23"')}${f('bs-tables', 'Number of dine-in tables', b.tableCount, 'type="number" min="0" max="200"')}</div>
+    <div class="form-row">${f('bs-timezone', 'Timezone', b.timezone)}${f('bs-logo', 'Logo URL (https://… or assets/…; empty = bundled logo)', b.logo === 'assets/brand/logo.svg' ? '' : b.logo)}</div>
+    <div class="form-full">${f('bs-footer', 'Receipt footer', b.receiptFooter, 'maxlength="300"')}</div>
+    <div class="form-row">
+      ${f('bs-primary', 'Primary colour', b.theme.primary, 'type="color"')}${f('bs-accent', 'Accent colour', b.theme.accent, 'type="color"')}
+    </div>
+    <div id="bs-error" style="color:var(--red);font-size:.8rem;min-height:1em"></div>
+    <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveBrandSettings()">Save</button></div>`);
+}
+
+async function saveBrandSettings() {
+  const v = id => (document.getElementById(id)?.value ?? '').trim();
+  const errEl = document.getElementById('bs-error');
+  const draft = {
+    name: v('bs-name'), tagline: v('bs-tagline'), address: v('bs-address'), phone: v('bs-phone'),
+    currency: v('bs-currency').toUpperCase(), currencySymbol: v('bs-symbol'),
+    taxPercent: Number(v('bs-tax')), serviceChargePercent: Number(v('bs-service')),
+    businessDayCutoffHour: Number(v('bs-cutoff')), tableCount: Number(v('bs-tables')),
+    timezone: v('bs-timezone'), logo: v('bs-logo') || 'assets/brand/logo.svg', receiptFooter: v('bs-footer'),
+    theme: Object.assign({}, brand().theme, { primary: v('bs-primary'), accent: v('bs-accent') }),
+  };
+  if (!draft.name) { errEl.textContent = 'Business name is required.'; return; }
+  if (!/^[A-Z]{3}$/.test(draft.currency)) { errEl.textContent = 'Currency code must be 3 letters (e.g. PKR).'; return; }
+  for (const [k, lo, hi] of [['taxPercent', 0, 100], ['serviceChargePercent', 0, 100], ['businessDayCutoffHour', 0, 23], ['tableCount', 0, 200]]) {
+    if (!Number.isFinite(draft[k]) || draft[k] < lo || draft[k] > hi) { errEl.textContent = `${k} must be between ${lo} and ${hi}.`; return; }
+  }
+  const row = CraveBrand.toRow(draft);
+  const { error } = await supabaseClient.from('business_settings').update(row).eq('id', 1);
+  if (error) { errEl.textContent = 'Could not save: ' + error.message; return; }
+  CraveBrand.set(Object.assign({}, row));
+  await applyTableCount(draft.tableCount);
+  closeModal();
+  buildNav();
+  showSection(activeSection || 'dashboard');
+  toast('Business settings saved ✓');
+}
+
+// Makes the dine-in table list match the configured count: adds missing
+// tables; removes (tombstones) extra ones only while they are free.
+async function applyTableCount(count) {
+  const n = Math.max(0, Math.min(200, Math.floor(Number(count) || 0)));
+  let changed = false;
+  for (let id = 1; id <= n; id++) {
+    if (!tables.some(t => Number(t.id) === id)) {
+      tables.push({ id, status: 'available', persons: 0, seats: 4, reservedFor: '', reservedTime: '' });
+      changed = true;
+    }
+  }
+  const extra = tables.filter(t => Number(t.id) > n);
+  const busy = extra.filter(t => t.status !== 'available');
+  if (extra.length) {
+    tables = tables.filter(t => Number(t.id) <= n || t.status !== 'available');
+    changed = true;
+  }
+  tables.sort((a, b) => Number(a.id) - Number(b.id));
+  if (busy.length) toast(`Tables ${busy.map(t => t.id).join(', ')} are in use and were kept`, 'error');
+  if (changed) await saveToLocal();
+}
+
+// ── DEAL & MODIFIER PRICES (owner/manager) ──
+function openPriceManager() {
+  if (!currentProfile || !['owner', 'manager'].includes(currentProfile.role)) return;
+  const sym = escapeHtml(brand().currencySymbol);
+  const sizes = menuSizes;
+  const dealsHtml = deals.map(d => `
+    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem">
+      <div style="flex:1"><strong>${escapeHtml(d.name)}</strong>${d.priceTbd ? ' <span style="color:var(--amber);font-size:.7rem">PRICE_TBD</span>' : ''}
+        <div style="font-size:.72rem;color:var(--text2)">${escapeHtml(dealComponents.filter(c => String(c.dealId) === String(d.id)).map(c => c.qty + '× ' + c.label).join(' + ') || (d.items || []).join(' + '))}</div></div>
+      <input class="input-field pm-deal" data-id="${escapeHtml(d.id)}" type="number" min="0" step="1" style="width:110px" value="${Number(d.price) || 0}"> <span style="font-size:.75rem">${sym}</span>
+    </div>`).join('') || '<p style="color:var(--text3);font-size:.8rem">No deals.</p>';
+  const groupsHtml = modifierGroups.map(g => {
+    const usesSizes = (g.categories || []).length && g.options.some(o => sizes.some(z => o.prices[z.code] !== undefined));
+    const usesPlain = g.options.some(o => o.prices[''] !== undefined) || !usesSizes;
+    const cols = [...(usesSizes ? sizes : []), ...(usesPlain ? [{ code: '', label: 'No size' }] : [])];
+    return `<div style="margin:.8rem 0 .4rem;font-weight:700;color:var(--gold)">${escapeHtml(g.name)}
+        <span style="font-size:.72rem;color:var(--text3);font-weight:400">(${escapeHtml((g.categories || []).join(', '))})</span></div>
+      <table style="font-size:.78rem;width:100%"><thead><tr><th style="text-align:left">Option</th>${cols.map(z => `<th>${escapeHtml(z.label)}</th>`).join('')}</tr></thead><tbody>
+      ${g.options.filter(o => o.active !== false).map(o => `<tr><td>${escapeHtml(o.name)}${o.priceTbd ? ' <span style="color:var(--amber);font-size:.66rem">PRICE_TBD</span>' : ''}</td>
+        ${cols.map(z => `<td><input class="input-field pm-mod" style="width:80px;padding:.2rem .35rem" type="number" min="0" step="1"
+          data-option="${o.id}" data-size="${escapeHtml(z.code)}" value="${Number(o.prices[z.code] || 0)}"></td>`).join('')}</tr>`).join('')}
+      </tbody></table>`;
+  }).join('');
+  showModal(`<h3>💲 Deals & Modifier Prices</h3>
+    <p style="font-size:.8rem;color:var(--text2);margin-bottom:.6rem">Menu item prices are set with Edit on each item. A price of 0 stays PRICE_TBD (except options that are free by design, like Regular Crust).</p>
+    <div style="max-height:60vh;overflow-y:auto">
+      <div style="font-weight:700;margin-bottom:.4rem">Deals & combos</div>${dealsHtml}
+      ${groupsHtml || '<p style="color:var(--text3);font-size:.8rem">No modifiers loaded.</p>'}
+    </div>
+    <div id="pm-error" style="color:var(--red);font-size:.8rem;min-height:1em"></div>
+    <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="savePriceManager()">Save prices</button></div>`);
+}
+
+async function savePriceManager() {
+  const errEl = document.getElementById('pm-error');
+  // Deals (legacy synced table)
+  document.querySelectorAll('.pm-deal').forEach(el => {
+    const d = deals.find(x => String(x.id) === el.getAttribute('data-id'));
+    const price = Math.max(0, Number(el.value) || 0);
+    if (d && (Number(d.price) !== price || (d.priceTbd && price > 0))) { d.price = price; d.priceTbd = !(price > 0); }
+  });
+  // Modifier option prices
+  const rows = [];
+  const byOption = {};
+  document.querySelectorAll('.pm-mod').forEach(el => {
+    const optionId = Number(el.getAttribute('data-option'));
+    const sizeCode = el.getAttribute('data-size') || '';
+    const price = Math.max(0, Math.round((Number(el.value) || 0) * 100) / 100);
+    const opt = modifierGroups.flatMap(g => g.options).find(o => o.id === optionId);
+    if (!opt) return;
+    (byOption[optionId] = byOption[optionId] || []).push(price);
+    if (Number(opt.prices[sizeCode] || 0) !== price || opt.prices[sizeCode] === undefined) rows.push({ option_id: optionId, size_code: sizeCode, price });
+  });
+  try {
+    if (rows.length) {
+      const { error } = await supabaseClient.from('modifier_option_prices').upsert(rows, { onConflict: 'option_id,size_code' });
+      if (error) throw error;
+    }
+    for (const [id, prices] of Object.entries(byOption)) {
+      const opt = modifierGroups.flatMap(g => g.options).find(o => o.id === Number(id));
+      if (opt && opt.priceTbd && prices.some(p => p > 0)) {
+        const { error } = await supabaseClient.from('modifier_options').update({ price_tbd: false }).eq('id', Number(id));
+        if (error) throw error;
+      }
+    }
+  } catch (e) {
+    errEl.textContent = 'Could not save modifier prices: ' + (e.message || e);
+    return;
+  }
+  await saveToLocal();
+  await loadMenuExtras();
+  closeModal();
+  showSection('menu');
+  toast('Prices saved ✓');
+}
+
+// ── SIZES & MODIFIERS ──
+function sizeCodeFor(v) {
+  if (!v) return '';
+  if (v.code) return String(v.code);
+  const s = menuSizes.find(x => String(x.label).toLowerCase() === String(v.label || v).toLowerCase());
+  return s ? s.code : '';
+}
+function modifierGroupsFor(item) {
+  if (!item) return [];
+  return modifierGroups.filter(g => g.active !== false && (g.categories || []).includes(item.cat)
+    && (g.options || []).some(o => o.active !== false));
+}
+// Price of an option for a size code ('' = item without sizes).
+function modifierPrice(option, sizeCode) {
+  const p = option.prices || {};
+  if (p[sizeCode] !== undefined) return Number(p[sizeCode]) || 0;
+  if (p[''] !== undefined) return Number(p['']) || 0;
+  return 0;
+}
+function openModifierModal(id, variantLabel, variantPrice) {
+  const item = menuItems.find(x => String(x.id) === String(id));
+  if (!item) return;
+  const variant = (item.variants || []).find(v => v.label === variantLabel);
+  const code = variant ? sizeCodeFor(variant) : '';
+  const groups = modifierGroupsFor(item);
+  const sym = escapeHtml(brand().currencySymbol);
+  const body = groups.map(g => {
+    const single = Number(g.maxSelect) === 1;
+    return `<div style="margin-bottom:.9rem">
+      <div style="font-weight:700;color:var(--gold);margin-bottom:.35rem">${escapeHtml(g.name)}
+        <span style="font-size:.72rem;color:var(--text3);font-weight:400">${single ? 'choose one' : (g.maxSelect ? 'up to ' + g.maxSelect : 'any')}</span></div>
+      ${(g.options || []).filter(o => o.active !== false).map(o => {
+        const price = modifierPrice(o, code);
+        return `<label style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.4rem .55rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.3rem;cursor:pointer">
+          <span><input type="${single ? 'radio' : 'checkbox'}" name="modgrp-${g.id}" class="mod-input" data-group="${escapeHtml(g.name)}" data-group-id="${g.id}" data-max="${Number(g.maxSelect) || 0}" data-name="${escapeHtml(o.name)}" data-price="${price}"> ${escapeHtml(o.name)}
+          ${o.priceTbd ? '<span style="color:var(--amber);font-size:.7rem;font-weight:700"> PRICE_TBD</span>' : ''}</span>
+          <span style="color:var(--text2);font-size:.8rem">${price ? '+' + sym + ' ' + price.toLocaleString() : ''}</span></label>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+  showModal(`<h3 style="margin-bottom:.25rem">${escapeHtml(item.name)}${variantLabel ? ' <span style="color:var(--gold)">(' + escapeHtml(variantLabel) + ')</span>' : ''}</h3>
+    <p style="font-size:.8rem;color:var(--text2);margin-bottom:.8rem">Choose extras (optional)</p>
+    <div id="modifier-form" style="max-height:55vh;overflow-y:auto">${body}</div>
+    <div class="modal-footer"><button class="btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn-primary" onclick="confirmModifiers(${jsArg(item.id)}, ${jsArg(variantLabel)}, ${variantPrice === null ? 'null' : Number(variantPrice)})">Add to cart</button></div>`);
+}
+function confirmModifiers(id, variantLabel, variantPrice) {
+  const picked = [];
+  const perGroup = {};
+  document.querySelectorAll('#modifier-form .mod-input:checked').forEach(el => {
+    const gid = el.getAttribute('data-group-id');
+    perGroup[gid] = (perGroup[gid] || 0) + 1;
+    picked.push({ group: el.getAttribute('data-group'), name: el.getAttribute('data-name'), price: Number(el.getAttribute('data-price')) || 0,
+                  _max: Number(el.getAttribute('data-max')) || 0, _gid: gid });
+  });
+  const over = picked.find(m => m._max && perGroup[m._gid] > m._max);
+  if (over) { toast(`${over.group}: choose at most ${over._max}`, 'error'); return; }
+  closeModal();
+  addToCart(id, variantLabel || null, variantPrice, picked.map(({ group, name, price }) => ({ group, name, price })));
+}
+
+// PRICE_TBD: items, deals and modifier options whose price the owner has not set yet.
+function allPricesSet(price, variants) {
+  if (Array.isArray(variants) && variants.length) return variants.every(v => Number(v.price) > 0);
+  return Number(price) > 0;
+}
+function priceTbdCount() {
+  const items = menuItems.filter(m => m.priceTbd).length;
+  const dls = deals.filter(d => d.priceTbd).length;
+  const opts = modifierGroups.reduce((a, g) => a + (g.options || []).filter(o => o.priceTbd && o.active !== false).length, 0);
+  return { items, deals: dls, options: opts, total: items + dls + opts };
+}
+function renderPriceTbdBanner() {
+  const c = priceTbdCount();
+  if (!c.total) return '';
+  const canFix = currentProfile && ['owner', 'manager'].includes(currentProfile.role);
+  return `<div class="card" style="border:2px solid var(--amber);background:rgba(249,115,22,.12);margin-bottom:1rem;padding:.75rem 1rem">
+    <strong style="color:var(--amber)">⚠ PRICE_TBD:</strong>
+    <span style="font-size:.85rem">${c.items} menu item(s), ${c.deals} deal(s) and ${c.options} modifier option(s) still have no price (Rs 0).
+    ${canFix ? 'Set the prices in Menu before taking real orders.' : 'Ask the manager to set the prices.'}</span>
+    ${canFix ? `<button class="btn-sm btn-gold" style="margin-left:.5rem" onclick="showSection('menu')">Open Menu</button>` : ''}
+  </div>`;
+}
+
+async function loadMenuExtras() {
+  if (!supabaseClient || !currentProfile) return;
+  try {
+    const [sz, gr, op, pr, dc] = await Promise.all([
+      supabaseClient.from('menu_sizes').select('*').eq('active', true).order('sort'),
+      supabaseClient.from('modifier_groups').select('*').order('sort'),
+      supabaseClient.from('modifier_options').select('*').order('sort'),
+      supabaseClient.from('modifier_option_prices').select('*'),
+      supabaseClient.from('deal_components').select('*').eq('active', true).order('sort'),
+    ]);
+    if (sz.error || gr.error || op.error || pr.error || dc.error) throw (sz.error || gr.error || op.error || pr.error || dc.error);
+    menuSizes = sz.data.map(r => ({ code: r.code, label: r.label, inches: r.inches, sort: r.sort }));
+    const prices = {};
+    pr.data.forEach(r => { (prices[r.option_id] = prices[r.option_id] || {})[r.size_code] = Number(r.price); });
+    modifierGroups = gr.data.map(g => ({
+      id: g.id, name: g.name, minSelect: g.min_select, maxSelect: g.max_select, categories: g.categories || [],
+      sort: g.sort, active: g.active,
+      options: op.data.filter(o => o.group_id === g.id).map(o => ({ id: o.id, name: o.name, sort: o.sort, active: o.active,
+        priceTbd: !!o.price_tbd, prices: prices[o.id] || {} }))
+    }));
+    dealComponents = dc.data.map(r => ({ dealId: r.deal_id, menuItemId: r.menu_item_id, category: r.category,
+      sizeCode: r.size_code, qty: r.qty, label: r.label }));
+  } catch (e) {
+    console.warn('Menu extras (sizes/modifiers) not loaded:', e && e.message);
+  }
 }
 
 function openSelectSizeModal(id){
@@ -2141,6 +2418,13 @@ function setQty(idx,val){
   showSection('orders');
 }
 function clearCart(){cart=[];showSection('orders');}
+function orderLineFromCart(c) {
+  const line = { name: c.name, qty: c.qty, price: c.price, desc: c.desc || '' };
+  if (c.itemId != null) line.itemId = c.itemId;
+  if (c.size) line.size = c.size;
+  if (Array.isArray(c.modifiers) && c.modifiers.length) line.modifiers = c.modifiers.map(m => ({ group: m.group, name: m.name, price: Number(m.price) || 0 }));
+  return line;
+}
 function cartTotals(){
   const sub=cart.reduce((a,c)=>a+c.price*c.qty,0);
   return [{label:'Subtotal',val:sub},{label:'Total',val:sub,final:true}];
@@ -2160,7 +2444,7 @@ async function submitOrder(){
   const newKitchenTicket = {
     id: orderIdStr,
     table: orderType === 'Dine-in' ? selectedTable : null,
-    items: cart.map(c => ({ name: c.name, qty: c.qty, price: c.price, desc: c.desc || '' })),
+    items: cart.map(orderLineFromCart),
     status: 'pending',
     note,
     time: timeStr,
@@ -2174,13 +2458,13 @@ async function submitOrder(){
   orders.unshift(newKitchenTicket);
   const billKey = orderType === 'Dine-in' ? selectedTable : newKitchenTicket.id;
   if (isAddOn && unpaidBills[billKey]) {
-    unpaidBills[billKey].items.push(...cart.map(c => ({ name: c.name, qty: c.qty, price: c.price, desc: c.desc || '' })));
+    unpaidBills[billKey].items.push(...cart.map(orderLineFromCart));
     unpaidBills[billKey].addOnTickets = (unpaidBills[billKey].addOnTickets || 0) + 1;
     toast('New items sent to kitchen ✓');
   } else {
     unpaidBills[billKey] = {
       orderId: newKitchenTicket.id,
-      items: [...cart.map(c => ({ name: c.name, qty: c.qty, price: c.price, desc: c.desc || '' }))],
+      items: [...cart.map(orderLineFromCart)],
       time: timeStr
     };
     toast('Order submitted! ✓');
@@ -2612,7 +2896,7 @@ function printKitchenCancellationTicket(order, cancelledItems, isFullCancellatio
   </style>
   </head><body>
 
-  <div class="center bold" style="font-size:11px;letter-spacing:3px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:4px">Crave Station</div>
+  <div class="center bold" style="font-size:11px;letter-spacing:3px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:4px">${escapeHtml(brand().name)}</div>
   <div class="center bold" style="font-size:13px;margin-bottom:2px;letter-spacing:1px">⚠️ KITCHEN CANCELLATION ⚠️</div>
   <div class="center" style="font-size:10px;color:#000">${now}</div>
 
@@ -2904,7 +3188,7 @@ function printKitchenUpdateTicket(id){
   </head><body>
 
   <!-- LOGO HEADER -->
-  <div class="center bold" style="font-size:11px;letter-spacing:3px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:4px">Crave Station</div>
+  <div class="center bold" style="font-size:11px;letter-spacing:3px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:4px">${escapeHtml(brand().name)}</div>
   <div class="center bold" style="font-size:11px;margin-bottom:2px">*** KITCHEN TICKET ***</div>
   <div class="center" style="font-size:10px;color:#333">${now}</div>
 
@@ -2984,7 +3268,7 @@ function renderKitchen(){
         <div style="padding:.75rem 1rem;border-top:1px solid var(--border);display:flex;gap:.5rem">
           ${o.status==='confirmed'?`<button class="btn-sm btn-gold" style="flex:1" onclick="kitchenUpdate(${jsArg(o.id)},'preparing')">Start Preparing</button>`:''}
           ${o.status==='preparing'?`<button class="btn-sm btn-green" style="flex:1" onclick="kitchenUpdate(${jsArg(o.id)},'ready')">Mark Ready ✓</button>`:''}
-          <button class="print-btn" onclick="printKitchenTicket(${jsArg(o.id)})">🖨 Print</button>
+          <button class="print-btn" onclick="printKitchenTicket(${jsArg(o.id)}, true)">🖨 Reprint KOT</button>
         </div>
       </div>`).join('')}
   </div>`;
@@ -3002,84 +3286,14 @@ async function kitchenUpdate(id,status){
   showSection('kitchen');toast('Order '+o.id+' → '+status);
 }
 
-function printKitchenTicket(id){
+// Kitchen order ticket. duplicate = reprint (prints a DUPLICATE label).
+function printKitchenTicket(id, duplicate = false){
   const o=orders.find(x=>x.id===id);
   if(!o){toast('Order not found','error');return;}
-  const now=new Date().toLocaleString('en-PK');
-  const statusLabel=o.status==='confirmed'?'NEW ORDER':o.status==='preparing'?'IN PREPARATION':'READY';
-
-  const htmlContent = `<!DOCTYPE html><html><head>
-  <meta charset="UTF-8">
-  <title>Kitchen Ticket - ${o.id}</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    @page { size: 80mm portrait; margin: 0; }
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 13px;
-      font-weight: 600;
-      color: #000 !important;
-      background: #fff;
-      width: 80mm;
-      padding: 4mm 4mm 8mm 4mm;
-      -webkit-font-smoothing: antialiased;
-      print-color-adjust: exact;
-    }
-    .center { text-align: center; }
-    .bold { font-weight: bold; }
-    .divider { border-top: 1px dashed #000; margin: 5px 0; }
-    .divider-solid { border-top: 2px solid #000; margin: 5px 0; }
-    .status-box {
-      border: 3px solid #000;
-      text-align: center;
-      padding: 4px;
-      font-size: 16px;
-      font-weight: bold;
-      margin: 6px 0;
-      letter-spacing: 2px;
-    }
-    .item-row { display:flex; align-items:baseline; gap:6px; margin: 4px 0; font-size:14px; font-weight:bold; }
-    .item-qty { font-size:18px; font-weight:900; min-width:28px; }
-    .note-box { border:2px solid #000; padding:5px 7px; margin-top:6px; font-size:12px; }
-    @media print { button { display:none; } }
-  </style>
-  </head><body>
-
-  <!-- LOGO HEADER -->
-  <div class="center bold" style="font-size:11px;letter-spacing:3px;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:4px">Crave Station</div>
-  <div class="center bold" style="font-size:11px;margin-bottom:2px">*** KITCHEN TICKET ***</div>
-  <div class="center" style="font-size:10px;color:#333">${now}</div>
-
-  <div class="divider-solid"></div>
-
-  <!-- TABLE & ORDER INFO -->
-  <div class="center bold" style="font-size:22px;letter-spacing:2px;margin:4px 0">${(o.orderType||'Dine-in')==='Dine-in'?'TABLE '+o.table:(o.orderType==='Delivery'?'DELIVERY':'TAKEAWAY')}</div>
-  <div class="center" style="font-size:11px;margin-bottom:4px">Order: ${o.id} &nbsp;&bull;&nbsp; ${o.time}</div>
-  ${o.orderType==='Delivery'?`<div class="center bold" style="font-size:11px;margin-bottom:4px">${escapeHtml(o.customerPhone||'—')}${o.customerAddress?' &bull; '+escapeHtml(o.customerAddress):''}</div>`:''}
-  ${o.isAddOn?`<div class="center bold" style="font-size:12px;border:2px solid #000;padding:2px;margin-bottom:4px">[ ADD-ON ORDER ]</div>`:''}
-
-  <div class="status-box">${statusLabel}</div>
-  <div class="divider"></div>
-
-  <!-- ITEMS -->
-  ${o.items.map(i=>`
-    <div class="item-row">
-      <span class="item-qty">${i.qty}×</span>
-      <span>${escapeHtml(i.name)}</span>
-    </div>
-    ${i.desc ? `<div style="font-size:11px;font-weight:normal;padding-left:34px;margin-bottom:4px;color:#000">↳ ${escapeHtml(i.desc)}</div>` : ''}`).join('')}
-
-  ${o.note?`
-  <div class="divider"></div>
-  <div class="note-box">
-    <div class="bold" style="font-size:11px;margin-bottom:2px">⚠ SPECIAL INSTRUCTIONS:</div>
-    <div>${escapeHtml(o.note)}</div>
-  </div>`:''}
-
-  <div class="divider-solid" style="margin-top:8px"></div>
-  <div class="center" style="font-size:10px;margin-top:4px">— End of Ticket —</div>
-  </body></html>`;
+  const htmlContent = CraveReceipt.buildKotHtml({
+    brand: brand(), order: o, duplicate: !!duplicate,
+    printedAt: new Date().toLocaleString('en-PK', { timeZone: brand().timezone })
+  });
 
   const printerDevice = getPrinterDevice('kitchen');
   const silentPrint = isSilentPrintEnabled();
@@ -3088,17 +3302,13 @@ function printKitchenTicket(id){
     window.api.printReceipt(htmlContent, {
       silent: silentPrint,
       deviceName: printerDevice || undefined
-    }).then(res => {
-      if (res && res.success) {
-        toast(`Kitchen ticket printed for ${orderLabel(o)} ✓`);
-      } else {
-        toast(`Kitchen ticket sent to printer ✓`);
-      }
+    }).then(() => {
+      toast(`${duplicate ? 'Duplicate k' : 'K'}itchen ticket printed for ${orderLabel(o)} ✓`);
     }).catch(() => {
-      fallbackPrintWindow(htmlContent);
+      fallbackPrintWindow(htmlContent, false);
     });
   } else {
-    fallbackPrintWindow(htmlContent);
+    fallbackPrintWindow(htmlContent, false);
   }
 }
 
@@ -3335,7 +3545,7 @@ function renderBillPreviewPlaceholder(){
   return `
   <div class="bill-preview" id="bill-display" style="max-width:none;width:100%;margin:0;padding:.75rem .9rem">
     <div class="bill-header" style="padding-bottom:.4rem;margin-bottom:.4rem">
-      <div class="bill-logo" style="font-size:1.05rem">Crave Station</div>
+      <div class="bill-logo" style="font-size:1.05rem">${escapeHtml(brand().name)}</div>
       <div style="font-size:.68rem;color:var(--text3);margin-top:.1rem">${new Date().toLocaleString('en-PK')}</div>
     </div>
     <p style="color:var(--text3);text-align:center;font-size:.8rem;margin:1rem 0">Generate a bill to preview</p>
@@ -3423,8 +3633,9 @@ function generateMergedBill(billKey,type,quiet=false){
   const mergedItems={};
   group.forEach(o=>{
     (o.items || []).forEach(i=>{
-      if(mergedItems[i.name]){mergedItems[i.name].qty+=(Number(i.qty)||0);}
-      else{mergedItems[i.name]={...i, qty: Number(i.qty)||0, price: Number(i.price)||0};}
+      const k=CraveReceipt.lineKey(i);
+      if(mergedItems[k]){mergedItems[k].qty+=(Number(i.qty)||0);}
+      else{mergedItems[k]={...i, qty: Number(i.qty)||0, price: Number(i.price)||0};}
     });
   });
   const items=Object.values(mergedItems);
@@ -3436,9 +3647,11 @@ function generateMergedBill(billKey,type,quiet=false){
   const perHeadPersons=parseInt(document.getElementById('per-head-persons')?.value,10)||0;
   const perHead=perHeadRate*perHeadPersons;
   const deliveryCharge=parseFloat(document.getElementById('delivery-charge')?.value)||0;
-  const total=Math.max(0, sub-discAmt+perHead+deliveryCharge);
-
   const cashReceived=parseFloat(document.getElementById('cash-received')?.value)||0;
+  const bt=CraveReceipt.computeBill({ items, discount: discRaw, perHead, deliveryCharge, cashReceived,
+    taxPercent: brand().taxPercent, serviceChargePercent: brand().serviceChargePercent });
+  const taxAmt=bt.tax/100, serviceAmt=bt.service/100;
+  const total=bt.total/100;
   const balance=cashReceived-total;
 
   if (typeof updateCashReceivedCalc === 'function') {
@@ -3454,19 +3667,21 @@ function generateMergedBill(billKey,type,quiet=false){
   if(billDisplay){
     billDisplay.innerHTML=`
     <div class="bill-header" style="padding-bottom:.4rem;margin-bottom:.4rem">
-      <div class="bill-logo" style="font-size:1.05rem">Crave Station</div>
+      <div class="bill-logo" style="font-size:1.05rem">${escapeHtml(brand().name)}</div>
       <div style="font-size:.8rem;color:var(--gold);margin-top:.15rem;font-weight:600">${headerLabel} · ${group.length>1?'Merged Bill':'Bill #'+group[0].id}</div>
       ${type==='Delivery'?`<div style="font-size:.68rem;color:var(--text2);margin-top:.2rem">📞 ${custPhone}${custAddress?' · '+custAddress:''}</div>`:''}
       ${group.length>1?`<div style="font-size:.65rem;color:var(--blue);margin-top:.15rem">Orders: ${billNums}</div>`:''}
     </div>
     ${group.length>1?`<div style="background:rgba(74,144,217,.08);border-radius:4px;padding:.25rem .5rem;margin:.35rem 0;font-size:.65rem;color:var(--blue)">✓ ${group.length} bills merged</div>`:''}
     <div style="max-height:120px;overflow-y:auto">
-      ${items.map(i=>`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>${i.qty}× ${escapeHtml(i.name)}${i.desc?`<br><small style="color:var(--text2);font-weight:normal">↳ ${escapeHtml(i.desc)}</small>`:''}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
+      ${items.map(i=>`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>${i.qty}× ${escapeHtml(i.name)}${(i.modifiers||[]).map(m=>`<br><small style="color:var(--text2);font-weight:normal">+ ${escapeHtml(m.name)}</small>`).join('')}${i.desc?`<br><small style="color:var(--text2);font-weight:normal">↳ ${escapeHtml(i.desc)}</small>`:''}</span><span>Rs ${(i.qty*i.price).toLocaleString()}</span></div>`).join('')}
     </div>
     <div class="bill-row" style="margin-top:.3rem;padding:.12rem 0;font-size:.78rem"><span>Subtotal</span><span>Rs ${sub.toLocaleString()}</span></div>
     ${discAmt?`<div class="bill-row" style="color:var(--green);padding:.12rem 0;font-size:.78rem"><span>Discount (${escapeHtml(discInfo.label)})</span><span>−Rs ${discAmt.toLocaleString()}</span></div>`:''}
     ${perHead?`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>Per Head (Rs ${perHeadRate.toLocaleString()} &times; ${perHeadPersons})</span><span>Rs ${perHead.toLocaleString()}</span></div>`:''}
     ${deliveryCharge?`<div class="bill-row" style="color:var(--amber);padding:.12rem 0;font-size:.78rem"><span>Delivery Charges</span><span>+Rs ${deliveryCharge.toLocaleString()}</span></div>`:''}
+    ${serviceAmt?`<div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>Service charge (${brand().serviceChargePercent}%)</span><span>Rs ${serviceAmt.toLocaleString()}</span></div>`:''}
+    <div class="bill-row" style="padding:.12rem 0;font-size:.78rem"><span>Tax (${brand().taxPercent}%)</span><span>Rs ${taxAmt.toLocaleString()}</span></div>
     <div class="bill-row total" style="font-size:.95rem;padding-top:.3rem;margin-top:.25rem"><span>TOTAL</span><span>Rs ${total.toLocaleString()}</span></div>
     ${cashReceived?`
       <div class="bill-row" style="margin-top:.25rem;padding:.12rem 0;font-size:.78rem;border-top:1px dashed var(--border)"><span>Cash Received</span><span>Rs ${cashReceived.toLocaleString()}</span></div>
@@ -3512,188 +3727,67 @@ function selectPayment(m){
   toast(`Payment: ${m} selected`);
 }
 
-function buildReceiptHtml(isCustomerInvoice = false) {
-  let orderIds = currentBillOrderIds;
+// Customer receipt (paid) or unpaid invoice for the current bill.
+// invoiceNo: the sale id when the bill is being settled.
+function currentBillData(invoiceNo) {
+  const orderIds = currentBillOrderIds;
   if(!orderIds || orderIds.length === 0) return null;
-
   const group = orderIds.map(id=>orders.find(o=>o.id===id)).filter(Boolean);
   if(group.length === 0) return null;
-
   const type = currentBillOrderType;
-  const headerLabel = type==='Dine-in' ? `Table ${currentBillKey}` : type;
-  const custPhone = group[0].customerPhone||'';
-  const custAddress = group[0].customerAddress||'';
-  const mergedItems = {};
-  group.forEach(o=>{ o.items.forEach(i=>{ if(mergedItems[i.name]) mergedItems[i.name].qty+=i.qty; else mergedItems[i.name]={...i}; }); });
-  const items = Object.values(mergedItems);
-  const sub = items.reduce((a,i)=>a+i.qty*i.price, 0);
-  const discRaw = parseFloat(document.getElementById('discount-value')?.value)||0;
-  const discInfo = computeDiscount(sub, discRaw);
-  const discAmt = discInfo.amt;
   const perHeadRate = parseFloat(document.getElementById('per-head-rate')?.value)||0;
   const perHeadPersons = parseInt(document.getElementById('per-head-persons')?.value,10)||0;
-  const perHead = perHeadRate*perHeadPersons;
-  const deliveryCharge = parseFloat(document.getElementById('delivery-charge')?.value)||0;
-  const total = Math.max(0, sub - discAmt + perHead + deliveryCharge);
-  const cashReceived = parseFloat(document.getElementById('cash-received')?.value)||0;
-  const balance = cashReceived - total;
-
   const paymentEl = document.getElementById('selected-payment');
-  const paymentMethod = paymentEl?.textContent?.replace('✓ ','').replace(' selected','').trim() || 'Cash';
-  const billRef = group.length>1 ? 'Merged #'+group.map(o=>o.id).join('+') : 'Bill #'+group[0].id;
-  const now = new Date().toLocaleString('en-PK');
-  const receiptNo = (group[0].id||'').replace(/^ORD/,'').slice(-6);
-  const servedBy = group[0]?.waiter || currentUser;
-  const orderTypeLabel = type==='Dine-in' ? 'DINE IN' : type.toUpperCase();
+  return {
+    invoiceNo: invoiceNo || ('EST-' + String(group[0].id || '').replace(/^ORD/, '').slice(-6)),
+    dateText: new Date().toLocaleString('en-PK', { timeZone: brand().timezone }),
+    orderType: type,
+    table: type === 'Dine-in' ? currentBillKey : null,
+    orderIds: group.map(o => o.id).join(' + '),
+    cashier: currentUser || group[0].waiter || '',
+    customerPhone: group[0].customerPhone || '',
+    customerAddress: group[0].customerAddress || '',
+    items: group.flatMap(o => o.items || []),
+    discount: parseFloat(document.getElementById('discount-value')?.value)||0,
+    perHead: perHeadRate*perHeadPersons,
+    deliveryCharge: parseFloat(document.getElementById('delivery-charge')?.value)||0,
+    cashReceived: parseFloat(document.getElementById('cash-received')?.value)||0,
+    payment: billingState.paymentMethod || paymentEl?.textContent?.replace('✓ ','').replace(' selected','').trim() || 'Cash',
+    taxPercent: brand().taxPercent,
+    serviceChargePercent: brand().serviceChargePercent,
+  };
+}
 
-  const docTitle = isCustomerInvoice ? `Customer Invoice - ${headerLabel}` : `Receipt - ${headerLabel}`;
-  const tagLabel = isCustomerInvoice ? `CUSTOMER INVOICE (UNPAID)` : `SALES RECEIPT`;
+function buildReceiptHtml(isCustomerInvoice = false, invoiceNo = '') {
+  const bill = currentBillData(invoiceNo);
+  if (!bill) return null;
+  return CraveReceipt.buildReceiptHtml({ brand: brand(), bill, kind: isCustomerInvoice ? 'invoice' : 'receipt', logoUrl: brandLogoUrl() });
+}
 
-  return `<!DOCTYPE html><html><head>
-  <meta charset="UTF-8">
-  <title>${docTitle}</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    @page { size: 80mm portrait; margin: 0; }
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 12px;
-      font-weight: 600;
-      color: #000;
-      background: #fff;
-      width: 80mm;
-      padding: 4mm 5mm 12mm 5mm;
-      -webkit-font-smoothing: antialiased;
-      print-color-adjust: exact;
+// Reprint of a settled sale from the sales ledger → DUPLICATE label.
+function reprintSaleReceipt(saleId) {
+  const s = salesLedger.find(x => String(x.id) === String(saleId));
+  if (!s) { toast('Sale not found', 'error'); return; }
+  const htmlContent = CraveReceipt.buildReceiptHtml({
+    brand: brand(), kind: 'receipt', duplicate: true, logoUrl: brandLogoUrl(),
+    reprintedAt: new Date().toLocaleString('en-PK', { timeZone: brand().timezone }),
+    bill: {
+      invoiceNo: s.invoiceNo || s.id, dateText: s.date, orderType: s.orderType, table: s.table,
+      cashier: s.waiter, customerPhone: s.customerPhone, customerAddress: s.customerAddress,
+      items: s.items || [], discount: s.discount, perHead: s.perHead, deliveryCharge: s.deliveryCharge,
+      cashReceived: s.cashReceived, payment: s.payment,
+      // Rates as charged on the day (stored amounts → percent is informative only)
+      taxPercent: s.taxPercent != null ? s.taxPercent : brand().taxPercent,
+      serviceChargePercent: s.serviceChargePercent != null ? s.serviceChargePercent : brand().serviceChargePercent,
     }
-    .center { text-align: center; }
-    .bold { font-weight: 900; }
-    .divider { border-top: 1px dashed #000; margin: 5px 0; }
-    .divider-solid { border-top: 2px solid #000; margin: 5px 0; }
-    .logo-box {
-      text-align: center;
-      border: 3px double #000;
-      padding: 6px 4px 5px 4px;
-      margin-bottom: 6px;
-    }
-    .logo-main { font-size: 22px; font-weight: 900; letter-spacing: 3px; line-height: 1.1; }
-    .logo-sub  { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform:uppercase; margin-top:2px; }
-    .logo-tag  { font-size: 9px; font-weight: 900; letter-spacing: 2px; margin-top: 4px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 2px 0; }
-    .logo-info { font-size: 10px; font-weight: 700; margin-top: 3px; }
-    .logo-addr { font-size: 9px;  font-weight: 700; margin-top: 2px; }
-
-    .meta-row { display:flex; justify-content:space-between; font-size:10px; font-weight:bold; padding:1px 0; }
-
-    table.receipt-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-    table.receipt-table td {
-      font-size: 12px;
-      font-weight: bold;
-      color: #000;
-      padding: 3px 0;
-      vertical-align: top;
-    }
-    td.col-no    { width: 8%; }
-    td.col-name  { width: 54%; word-break: break-word; padding-right: 3px; }
-    td.col-amt   { width: 38%; text-align: right; white-space: nowrap; font-weight: 900; }
-    .unit-note   { font-size: 9px; font-weight: 700; color: #333; }
-    tr.total-row td { font-size: 15px; font-weight: 900; padding-top: 6px; border-top: 3px solid #000; }
-    tr.hdr-row td { font-size: 10px; font-weight: 900; letter-spacing: 1px; border-bottom: 2px solid #000; padding-bottom: 3px; }
-
-    .footer { text-align:center; margin-top:8px; }
-    .disclaimer { font-size: 8px; font-weight: 700; color: #444; margin-top: 4px; }
-    @media print { button { display:none; } }
-  </style>
-  </head><body>
-
-  <div class="logo-box">
-    <img src="${appLogoUrl}" style="max-height:92px;width:auto;margin:0 auto 6px auto;display:block;box-shadow:none" alt="Crave Station Logo">
-    <div class="logo-main">Crave Station</div>
-    <div class="logo-sub">Satisfy Every Craving</div>
-    <div class="logo-tag">${tagLabel}</div>
-    <div class="logo-info">&#128222; 0300-1863406</div>
-    <div class="logo-addr">In Front of Govt Graduate College, Multan Road, Muzaffargarh</div>
-  </div>
-
-  <div class="meta-row"><span>${isCustomerInvoice ? 'Invoice #' : 'Receipt #'}</span><span>${receiptNo}</span></div>
-  <div class="meta-row"><span>Date</span><span>${now}</span></div>
-  <div class="meta-row"><span>Order Type</span><span>${orderTypeLabel}${type==='Dine-in'?' · T'+currentBillKey:''}</span></div>
-  <div class="meta-row"><span>Served By</span><span>${servedBy}</span></div>
-  <div class="divider-solid"></div>
-  ${type==='Delivery'?`<div class="center" style="font-size:10px;font-weight:bold;margin-bottom:3px">📞 ${custPhone}${custAddress?' — '+custAddress:''}</div>`:''}
-  ${group.length>1?`<div class="center" style="font-size:10px;font-weight:bold;margin-bottom:3px">${billRef} &nbsp;|&nbsp; Merged: ${group.map(o=>o.id).join(' + ')}</div>`:''}
-  ${!isCustomerInvoice ? `<div class="center" style="font-size:11px;font-weight:900;margin-bottom:4px">Payment: ${paymentMethod}</div>` : `<div class="center" style="font-size:10px;font-weight:900;margin-bottom:4px;border:1px dashed #000;padding:2px">* UNPAID INVOICE (ESTIMATE) *</div>`}
-  <div class="divider"></div>
-
-  <table class="receipt-table">
-    <tr class="hdr-row">
-      <td class="col-no">#</td>
-      <td class="col-name">ITEM</td>
-      <td class="col-amt">AMOUNT</td>
-    </tr>
-    ${items.map((i,idx)=>{
-      const lineTotal = 'Rs '+(i.qty*i.price).toLocaleString();
-      return `<tr>
-        <td class="col-no">${idx+1}.</td>
-        <td class="col-name">${i.qty}&times; ${escapeHtml(i.name)}${i.desc?`<br><span class="unit-note" style="font-weight:normal;color:#000">↳ ${escapeHtml(i.desc)}</span>`:''}${i.qty>1?`<br><span class="unit-note">@ Rs ${i.price.toLocaleString()} each</span>`:''}</td>
-        <td class="col-amt">${lineTotal}</td>
-      </tr>`;
-    }).join('')}
-    <tr><td colspan="3"><div class="divider" style="margin:4px 0"></div></td></tr>
-    <tr>
-      <td class="col-no"></td>
-      <td class="col-name">Subtotal</td>
-      <td class="col-amt">Rs ${sub.toLocaleString()}</td>
-    </tr>
-    ${discAmt?`<tr>
-      <td class="col-no"></td>
-      <td class="col-name">Discount (${escapeHtml(discInfo.label)})</td>
-      <td class="col-amt">- Rs ${discAmt.toLocaleString()}</td>
-    </tr>`:''}
-    ${perHead?`<tr>
-      <td class="col-no"></td>
-      <td class="col-name">Per Head (Rs ${perHeadRate.toLocaleString()} x ${perHeadPersons})</td>
-      <td class="col-amt">Rs ${perHead.toLocaleString()}</td>
-    </tr>`:''}
-    ${deliveryCharge?`<tr>
-      <td class="col-no"></td>
-      <td class="col-name">Delivery Charges</td>
-      <td class="col-amt">+ Rs ${deliveryCharge.toLocaleString()}</td>
-    </tr>`:''}
-    <tr class="total-row">
-      <td class="col-no"></td>
-      <td class="col-name">TOTAL</td>
-      <td class="col-amt">Rs ${total.toLocaleString()}</td>
-    </tr>
-    ${!isCustomerInvoice && cashReceived?`
-    <tr><td colspan="3"><div class="divider" style="margin:4px 0"></div></td></tr>
-    <tr>
-      <td class="col-no"></td>
-      <td class="col-name">Cash Received</td>
-      <td class="col-amt">Rs ${cashReceived.toLocaleString()}</td>
-    </tr>
-    <tr style="font-size:13px;font-weight:900">
-      <td class="col-no"></td>
-      <td class="col-name">${balance>=0?'CHANGE RETURN':'BALANCE DUE'}</td>
-      <td class="col-amt">Rs ${Math.abs(balance).toLocaleString()}</td>
-    </tr>
-    `:''}
-  </table>
-
-  <div class="divider-solid" style="margin-top:7px"></div>
-
-  <div class="footer">
-    <div style="font-size:12px;font-weight:900;margin-bottom:2px">Thank you for dining with us!</div>
-    <div style="font-size:11px;font-weight:bold;margin-bottom:4px">Please visit again &#x1F64F;</div>
-    <div style="font-size:9px;font-weight:bold;letter-spacing:1px">* * * Crave Station * * *</div>
-    <div class="disclaimer" style="font-size:9.5px;font-weight:bold;color:#000;margin-top:4px">Developer Contact: 03255775600</div>
-    <div class="disclaimer">This is a computer generated ${isCustomerInvoice ? 'customer invoice' : 'receipt'}.</div>
-  </div>
-  </body></html>`;
+  });
+  const printerDevice = getPrinterDevice('bill');
+  if (window.api && window.api.printReceipt) {
+    window.api.printReceipt(htmlContent, { silent: isSilentPrintEnabled(), deviceName: printerDevice || undefined })
+      .then(() => toast('Duplicate receipt printed ✓')).catch(() => fallbackPrintWindow(htmlContent, false));
+  } else {
+    fallbackPrintWindow(htmlContent, false);
+  }
 }
 
 function printCustomerInvoice() {
@@ -3848,7 +3942,7 @@ async function testDualPrint(target) {
 
   const targetPrinter = (target === 'kitchen') ? kitchenSel : billSel;
   const label = (target === 'kitchen') ? 'KITCHEN PRINTER TEST' : 'COUNTER BILL PRINTER TEST';
-  const testHtml = `<!DOCTYPE html><html><head><style>@page { size: 80mm portrait; margin: 0; } body{font-family:monospace;padding:15px;text-align:center}</style></head><body><h2>Crave Station</h2><h3>*** ${label} ***</h3><p>${new Date().toLocaleString()}</p></body></html>`;
+  const testHtml = `<!DOCTYPE html><html><head><style>@page { size: 80mm portrait; margin: 0; } body{font-family:monospace;padding:15px;text-align:center}</style></head><body><h2>${escapeHtml(brand().name)}</h2><h3>*** ${label} ***</h3><p>${new Date().toLocaleString()}</p></body></html>`;
 
   toast(`Sending test print to ${target} printer...`, 'info');
   await sendPrintJob(testHtml, targetPrinter, silent);
@@ -3997,7 +4091,8 @@ function printBill(){
     }
   }
 
-  const htmlContent = buildReceiptHtml(false); // false = Final Sales Receipt
+  const saleId = newSaleId();
+  const htmlContent = buildReceiptHtml(false, saleId); // false = Final Sales Receipt
   if (!htmlContent) {
     toast('No bill to print','error'); return;
   }
@@ -4023,7 +4118,13 @@ function printBill(){
     fallbackPrintWindow(htmlContent, false);
   }
 
-  finalizeSale();
+  finalizeSale(saleId);
+}
+
+// Timestamp+random based (not salesLedger.length) so two devices finalizing a
+// sale in the same instant can never compute the same id.
+function newSaleId() {
+  return 'SL' + Date.now() + String(Math.floor(Math.random() * 1000)).padStart(3, '0');
 }
 
 async function fallbackPrintWindow(htmlContent, finalize = true) {
@@ -4087,7 +4188,7 @@ async function performDbBackup() {
   }
 }
 
-async function finalizeSale(){
+async function finalizeSale(saleId){
   if(!currentBillKey){toast('No bill generated yet','error');return;}
   const today=getBusinessDate();
   const selectedPayment=document.getElementById('selected-payment')?.textContent?.replace('✓ ','').replace(' selected','').trim()||'Cash';
@@ -4122,18 +4223,15 @@ async function finalizeSale(){
   }
 
   const mergedItems={};
-  group.forEach(o=>{ (o.items || []).forEach(i=>{ if(mergedItems[i.name])mergedItems[i.name].qty+=(Number(i.qty)||0); else mergedItems[i.name]={...i, qty: Number(i.qty)||0, price: Number(i.price)||0}; }); });
+  group.forEach(o=>{ (o.items || []).forEach(i=>{ const k=CraveReceipt.lineKey(i); if(mergedItems[k])mergedItems[k].qty+=(Number(i.qty)||0); else mergedItems[k]={...i, qty: Number(i.qty)||0, price: Number(i.price)||0}; }); });
   const items=Object.values(mergedItems);
   const sub=items.reduce((a,i)=>a+(Number(i.qty)||0)*(Number(i.price)||0),0);
-  const discInfo=computeDiscount(sub, discRaw);
-  const discAmt=discInfo.amt;
-  const total=Number(Math.max(0, sub-discAmt+perHead+deliveryCharge)||0);
+  const bt=CraveReceipt.computeBill({ items, discount: discRaw, perHead, deliveryCharge, cashReceived,
+    taxPercent: brand().taxPercent, serviceChargePercent: brand().serviceChargePercent });
+  const discInfo={ amt: bt.discount/100 };
+  const total=bt.total/100;
   const changeReturn=cashReceived>=total ? (cashReceived-total) : 0;
-
-  // Timestamp+random based (not salesLedger.length) so two devices finalizing a
-  // sale in the same instant can never compute the same id and silently
-  // overwrite each other's sale record on the shared Supabase table.
-  const slId='SL'+Date.now()+Math.floor(Math.random()*1000);
+  const slId=saleId||newSaleId();
   salesLedger.push({
     id:slId, date:today, table:type==='Dine-in'?Number(billKey):null,
     orderType:type, customerPhone:group[0]?.customerPhone||'', customerAddress:group[0]?.customerAddress||'',
@@ -4141,6 +4239,8 @@ async function finalizeSale(){
     payment:selectedPayment,
     waiter:group[0]?.waiter||currentUser,
     discount:discInfo.amt, perHead, deliveryCharge, cashReceived, changeReturn,
+    invoiceNo: slId, tax: bt.tax/100, serviceCharge: bt.service/100,
+    taxPercent: brand().taxPercent, serviceChargePercent: brand().serviceChargePercent,
     closed: 0, closeoutId: ''
   });
 
@@ -4933,8 +5033,8 @@ function reprintCloseoutReceipt(closeoutId) {
     .box-title { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; border-bottom: 1px solid #000; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; }
   </style>
   </head><body>
-  <img src="${appLogoUrl}" style="max-height:85px;width:auto;margin:0 auto 6px auto;display:block" alt="Crave Station Logo">
-  <div class="center heavy" style="font-size:16px;letter-spacing:1px;text-transform:uppercase">CRAVE STATION</div>
+  <img src="${escapeHtml(brandLogoUrl())}" style="max-height:85px;width:auto;margin:0 auto 6px auto;display:block" alt="">
+  <div class="center heavy" style="font-size:16px;letter-spacing:1px;text-transform:uppercase">${escapeHtml(brand().name)}</div>
   <div class="center" style="font-size:10px;font-weight:500;margin-top:2px">In Front of Govt Graduate College, Multan Road, Muzaffargarh</div>
   <div class="center" style="font-size:10px;font-weight:600">Ph: 0300-1863406</div>
   <div class="divider-solid"></div>
@@ -4969,7 +5069,7 @@ function reprintCloseoutReceipt(closeoutId) {
   </div>
   <div class="divider"></div>
   <div class="center heavy" style="font-size:11px;margin-top:6px;letter-spacing:0.5px">Developer Contact: 03255775600</div>
-  <div class="center" style="font-size:9px;margin-top:2px;font-weight:500">Crave Station POS System &bull; Day Closeout</div>
+  <div class="center" style="font-size:9px;margin-top:2px;font-weight:500">${escapeHtml(brand().name)} POS &bull; Day Closeout</div>
   </body></html>`;
 
   const printerDevice = getPrinterDevice('bill');
@@ -5153,8 +5253,8 @@ async function printEndDaySalesReport() {
   </style>
   </head><body>
 
-  <img src="${appLogoUrl}" style="max-height:85px;width:auto;margin:0 auto 6px auto;display:block" alt="Crave Station Logo">
-  <div class="center heavy" style="font-size:16px;letter-spacing:1px;text-transform:uppercase">CRAVE STATION</div>
+  <img src="${escapeHtml(brandLogoUrl())}" style="max-height:85px;width:auto;margin:0 auto 6px auto;display:block" alt="">
+  <div class="center heavy" style="font-size:16px;letter-spacing:1px;text-transform:uppercase">${escapeHtml(brand().name)}</div>
   <div class="center" style="font-size:10px;font-weight:500;margin-top:2px">In Front of Govt Graduate College, Multan Road, Muzaffargarh</div>
   <div class="center" style="font-size:10px;font-weight:600">Ph: 0300-1863406</div>
   
@@ -5201,7 +5301,7 @@ async function printEndDaySalesReport() {
 
   <div class="divider"></div>
   <div class="center heavy" style="font-size:11px;margin-top:6px;letter-spacing:0.5px">Developer Contact: 03255775600</div>
-  <div class="center" style="font-size:9px;margin-top:2px;font-weight:500">Crave Station POS System &bull; Day Closeout</div>
+  <div class="center" style="font-size:9px;margin-top:2px;font-weight:500">${escapeHtml(brand().name)} POS &bull; Day Closeout</div>
 
   </body></html>`;
 
@@ -5533,16 +5633,17 @@ function buildDateReportHTML(from,to){
       ${sales.length===0?`<p style="color:var(--text3);font-size:.82rem">No transactions in this period.</p>`:`
       <div style="overflow-x:auto">
         <table style="font-size:.78rem">
-          <thead><tr><th>Date</th><th>Order ID</th><th>Table</th><th>Items</th><th>Payment</th><th>Waiter</th><th style="text-align:right">Amount</th></tr></thead>
+          <thead><tr><th>Date</th><th>Invoice #</th><th>Table</th><th>Items</th><th>Payment</th><th>Waiter</th><th style="text-align:right">Amount</th><th></th></tr></thead>
           <tbody>
             ${[...sales].sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<tr>
               <td style="color:var(--text2)">${fmtDate(s.date)}</td>
-              <td style="color:var(--blue)">${s.id}</td>
-              <td>T-${s.table}</td>
+              <td style="color:var(--blue)">${escapeHtml(s.invoiceNo || s.id)}</td>
+              <td>${s.table != null ? 'T-' + escapeHtml(s.table) : escapeHtml(s.orderType || '')}</td>
               <td style="color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.items.map(i=>`${i.qty}× ${escapeHtml(i.name)}`).join(', ')}</td>
               <td><span style="background:rgba(74,144,217,.12);color:var(--blue);border-radius:4px;padding:.1rem .45rem;font-size:.7rem">${escapeHtml(s.payment)}</span></td>
               <td style="color:var(--text2)">${escapeHtml(s.waiter)}</td>
               <td style="text-align:right;font-weight:700;color:var(--gold)">Rs ${s.total.toLocaleString()}</td>
+              <td><button class="btn-sm btn-outline" style="font-size:.7rem;padding:.15rem .45rem" onclick="reprintSaleReceipt(${jsArg(s.id)})" title="Reprint (DUPLICATE)">🖨</button></td>
             </tr>`).join('')}
           </tbody>
         </table>
@@ -6129,12 +6230,14 @@ const CLOUD_TABLE_SPECS = [
     records: () => (menuItems || []).map(m => ({
       id: Number(m.id), name: m.name, cat: m.cat || '', price: Number(m.price || 0),
       discount: Number(m.discount || 0), desc_text: m.desc || m.desc_text || '', img: m.img || '🍕',
-      available: m.available !== false, variants: Array.isArray(m.variants) ? m.variants : []
+      available: m.available !== false, variants: Array.isArray(m.variants) ? m.variants : [],
+      price_tbd: !!m.priceTbd
     })) },
   { table: 'deals', key: 'id', allowDelete: true,
     records: () => (deals || []).map(d => ({
       id: Number(d.id), name: d.name, category: d.category || 'Deals',
-      items: Array.isArray(d.items) ? d.items : [], price: Number(d.price || 0), available: d.available !== false
+      items: Array.isArray(d.items) ? d.items : [], price: Number(d.price || 0), available: d.available !== false,
+      price_tbd: !!d.priceTbd
     })) },
   { table: 'tables', key: 'id', allowDelete: true,
     records: () => (tables || []).map(t => ({
@@ -6182,6 +6285,9 @@ const CLOUD_TABLE_SPECS = [
       table_id: s.table != null ? Number(s.table) : (s.table_id != null ? Number(s.table_id) : null),
       items: Array.isArray(s.items) ? s.items : [], total: Number(s.total || 0), payment: s.payment || 'Cash',
       waiter: s.waiter || '', discount: Number(s.discount || 0), per_head: Number(s.perHead || s.per_head || 0),
+      invoice_no: s.invoiceNo || s.invoice_no || '', tax: Number(s.tax || 0),
+      service_charge: Number(s.serviceCharge || s.service_charge || 0),
+      delivery_charge: Number(s.deliveryCharge || s.delivery_charge || 0),
       order_type: s.orderType || s.order_type || 'Dine-in',
       customer_phone: s.customerPhone || s.customer_phone || '',
       customer_address: s.customerAddress || s.customer_address || '',
@@ -6559,7 +6665,8 @@ async function loadFromLocal(options = {}) {
         if (Array.isArray(liveMenu) && cloudMenu.length > 0) {
           menuItems = liveMenu.map(r => ({
             id: Number(r.id), name: r.name, cat: r.cat, price: Number(r.price || 0), discount: Number(r.discount || 0),
-            desc: r.desc_text || '', img: r.img || '🍕', available: r.available !== false, variants: r.variants || []
+            desc: r.desc_text || '', img: r.img || '🍕', available: r.available !== false, variants: r.variants || [],
+            priceTbd: !!r.price_tbd
           }));
         }
 
@@ -6571,7 +6678,7 @@ async function loadFromLocal(options = {}) {
           deals = liveDeals.map(r => ({
             id: Number(r.id), name: r.name, category: r.category,
             items: typeof r.items === 'string' ? JSON.parse(r.items) : (r.items || []),
-            price: Number(r.price || 0), available: r.available !== false
+            price: Number(r.price || 0), available: r.available !== false, priceTbd: !!r.price_tbd
           }));
         }
 
@@ -6608,7 +6715,9 @@ async function loadFromLocal(options = {}) {
             total: Number(r.total || 0), payment: r.payment, waiter: r.waiter,
             discount: Number(r.discount || 0), perHead: Number(r.per_head || 0), orderType: r.order_type || 'Dine-in',
             customerPhone: r.customer_phone || '', customerAddress: r.customer_address || '',
-            closed: !!r.closed, closeoutId: r.closeout_id || ''
+            closed: !!r.closed, closeoutId: r.closeout_id || '',
+            invoiceNo: r.invoice_no || '', tax: Number(r.tax || 0),
+            serviceCharge: Number(r.service_charge || 0), deliveryCharge: Number(r.delivery_charge || 0)
           }));
         }
 
@@ -6824,6 +6933,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (reason === 'expired') showLoginError('Your session ended. Please sign in again.');
   } catch (e) {}
   if (!requireCloud()) return;
+  CraveBrand.load(supabaseClient); // public brand columns, before sign-in
   try {
     const status = await CraveAuth.callAuthFunction(supabaseClient, 'setup_status', {});
     if (status && status.needsSetup) { showSetupPanel(true); return; }

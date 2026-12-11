@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// Business date for Crave Station.
+// Business date for the POS.
 //
 // A "business day" runs from the cutoff hour (default 05:00) Pakistan time
 // until the same hour the next day, so a sale at 02:00 PKT belongs to the

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// Crave Station — cloud project configuration
+// POS — cloud project configuration
 // ══════════════════════════════════════════════════════════════════════════════
 // The values come from renderer/env-config.js, which `npm run config` writes
 // from environment variables (Vercel project settings, or the local .env file):
