@@ -11,8 +11,9 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 1 — Fix verified bugs in the existing app** (business date, order route, sync deletes/stale writes, XSS, damaged names, dead code, safe schema, destructive purges, background poll)
 - [x] **Phase 2 — Security and login** (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md; live checks passed 2026-12-12
 - [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
-- [ ] Phase 4 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — moved here from Phase 3; the planned "App shell, branding and menu" phase is mostly covered by Phase 3, the rest joins Phase 5
-- [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
+- [x] **Phase 4 — New app foundation** (owner brief 2026-12-12: Vite + React + TypeScript PWA in /app, login and role guards, core screens ported, Vitest + Playwright + CI, Vercel deploys the new app) — brief: docs/phases/phase-4-brief.md; took the Phase 4 slot, see A5
+- [ ] *Database foundation* (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — **moves later** (A5); its number is for the owner to confirm. The planned "App shell, branding and menu" phase is covered by Phases 3 and 4.
+- [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
 - [ ] Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
 - [ ] Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
 - [ ] Phase 8 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
@@ -20,6 +21,62 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 10 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 12 — Testing, training, go-live and ownership handover
+
+## Phase 4 — New app foundation
+
+**Finished 2026-12-12** on branch `crave-station` (not pushed). Project
+`erldcdaxnhxasrudbiyi`. Migration 0007 applied via the connector; advisors
+after it: security 0, performance INFO only (the same 3 unused indexes).
+Next migration number: 0008.
+
+| Brief item | Done as |
+|---|---|
+| 1. New app | `app/`: Vite 8, React 19, TypeScript (strict), vite-plugin-pwa (installable, offline app shell). React Router, React Query (5 s refresh of tables/orders/bills), zustand cart, Dexie (menu snapshot and cart draft survive a reload), error boundary per screen, design system with 48–72 px touch buttons. Typed Supabase client from connector-generated types (`app/src/lib/database.types.ts`). |
+| 2. Login and roles | Owner email + password; staff username + PIN via the `crave-auth` Edge Function; first-run owner setup screen. Role guards: cashier → tables, order, kitchen, billing; kitchen → kitchen only; owner/manager → also menu, staff, business. Idle logout: owner/manager 30 min, cashier 15, kitchen 120 (`settings.security.idleMinutes` overrides). Switched-off accounts are signed out. |
+| 3. Core screens | Tables, Take Order (dine-in / takeaway / delivery, sizes, modifiers, deals, add-on orders onto an open table bill), Kitchen tickets (start → ready, KOT print), Billing (discount, delivery charge, per-head, cash/online, change), Receipt (80 mm, DUPLICATE on reprint), Menu admin (items, categories, sizes, modifiers with per-size prices, deals), Staff, Business settings. Brand from `business_settings` + `brand.config.json` everywhere. |
+| 4. renderer/ | Untouched. Not removed yet: parity is not fully proven (real login, printers, Electron — see NOT VERIFIED). Removal will be its own commit after the owner's check. |
+| 5. Tests and CI | Vitest (53 unit tests), Playwright e2e (cashier flow against a mock Supabase), `.github/workflows/ci.yml`: lint, type-check, Vitest, build and e2e on every push; legacy node tests in a second job. |
+| 6. Vercel | `vercel.json`: install `cd app && npm ci`, build `cd app && npm run build`, output `app/dist`, SPA rewrite, security headers kept. |
+
+Phase 4 decisions:
+
+- **D20:** Sale discounts are audited by a database trigger (migration 0007,
+  `private.audit_sale_discount`): a `discount` audit row when a sale is
+  recorded with a discount, `discount_change` if it changes later. Manager
+  approval for discounts belongs to the billing/anti-fraud phase.
+- **D21:** The new app keeps the legacy data rules (order id `ORD`+time,
+  bill key = table number for dine-in, tombstones instead of deletes,
+  `updated_at` optimistic lock on open bills), so the legacy app and the new
+  app can share the database until the switch-over.
+- **D22:** End-to-end tests use an in-memory mock of Supabase
+  (`app/e2e/mockSupabase.ts`): no real staff accounts exist, and CI must not
+  create accounts in the client's project. The real database side of the
+  same flow is checked by `tests/sql/phase4-cashier-flow-check.sql`
+  (rolled back).
+- **D23:** The Vercel CSP allows same-origin framing (`frame-ancestors 'self'`,
+  `X-Frame-Options: SAMEORIGIN`) because receipts print through a
+  same-origin iframe; framing by other sites stays blocked. No inline
+  scripts (`script-src 'self'`).
+- **D24:** On this PC the downloaded Playwright browser is blocked by Windows
+  Application Control; locally the e2e test runs with
+  `E2E_BROWSER_CHANNEL=msedge`. CI uses Playwright's own Chromium.
+
+Tests run 2026-12-12:
+
+| Check | Result |
+|---|---|
+| `npm run lint` (app) | 0 problems |
+| `npm run typecheck` (app) | pass |
+| `npm test` (app, Vitest) | 7 files, 53 tests passed |
+| `npm run build` (app) | built, service worker generated |
+| `E2E_BROWSER_CHANNEL=msedge npm run test:e2e` (dev server) | 2 passed (wrong PIN refused; full cashier flow) |
+| Same e2e against the production build served with the vercel.json headers | 2 passed (no CSP breakage) |
+| `npm test` (root, legacy) | 69 tests: 63 pass, 0 fail, 6 skipped (live) |
+| `tests/sql/phase4-cashier-flow-check.sql` via execute_sql (rolled back) | PASS — cashier reads menu; 2 orders + 2 open bills + table occupied; kitchen item change refused; double settle refused (23505); 1 discount audit row; nothing left behind |
+
+NOT VERIFIED: GitHub Actions run (not pushed yet), Vercel preview deploy,
+real staff PIN / owner sign-in (no accounts yet), idle logout with a real
+session, receipt/KOT on the thermal printer, tablets and phones.
 
 ## Phase 3 — Rebrand to Crave Station and white-label
 
@@ -235,3 +292,8 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
 - **A4 (2026-12-12):** Owner's Phase 3 brief took the Phase 3 slot; the old
   Phase 3 (database foundation) is now Phase 4. Owner to confirm the order of
   4–12.
+- **A5 (2026-12-12):** The owner's Phase 4 brief (new app foundation) took
+  the Phase 4 slot; "Database foundation" moves later. Owner to confirm its
+  number and the order of the remaining phases. CLAUDE.md still lists the old
+  numbering (and "next migration 0007"; it is now 0008) until the owner
+  approves the change.
