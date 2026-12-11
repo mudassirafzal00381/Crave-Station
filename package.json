@@ -8,6 +8,7 @@
   "scripts": {
     "start": "npx electron .",
     "server": "node server.js",
+    "test": "node --test \"tests/*.test.js\"",
     "dist": "electron-builder --win"
   },
   "devDependencies": {

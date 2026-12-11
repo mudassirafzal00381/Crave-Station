@@ -432,9 +432,23 @@ function startServer(port = DEFAULT_PORT) {
     });
 
     server.listen(port, '0.0.0.0', () => {
+      activeServer = server;
       console.log(`🚀 Central Backend HTTP API Server listening on http://localhost:${port}`);
       resolve(true);
     });
+  });
+}
+
+let activeServer = null;
+
+// Stops the server started by startServer() (used by tests).
+function stopServer() {
+  return new Promise((resolve) => {
+    if (!activeServer) return resolve();
+    const server = activeServer;
+    activeServer = null;
+    if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+    server.close(() => resolve());
   });
 }
 
@@ -442,4 +456,4 @@ if (require.main === module) {
   startServer();
 }
 
-module.exports = { startServer, DEFAULT_PORT };
+module.exports = { startServer, stopServer, DEFAULT_PORT };
