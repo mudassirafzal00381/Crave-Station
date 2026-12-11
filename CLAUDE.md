@@ -60,8 +60,9 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
 - **Supabase:** the connector is signed in to the client's account
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
-  15 tables; migrations 0001 (sync columns + sync_guard trigger) and 0002
-  (sync_table_versions RPC) are applied — next migration number is 0003.
+  15 tables; migrations 0001–0006 are applied (0005 white-label tables, 0006 Crave
+  Station seed) — next migration number is 0007. Inserts into the legacy
+  tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
   in the same message:** Supabase ref `obeaiypgrowizbvbzgcr` (owner's own account,
@@ -92,8 +93,8 @@ End every phase with exactly these 8 sections:
 - Phase 0 — Project setup
 - Phase 1 — Fix verified bugs in the existing app (no new features)
 - Phase 2 — Security and login (brief: docs/phases/phase-2-brief.md; project erldcdaxnhxasrudbiyi; protect server.js, do not delete it)
-- Phase 3 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- Phase 4 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
+- Phase 3 — Rebrand to Crave Station and white-label (owner brief 2026-12-12; done)
+- Phase 4 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
 - Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
 - Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
 - Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
@@ -103,7 +104,7 @@ End every phase with exactly these 8 sections:
 - Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - Phase 12 — Testing, training, go-live and ownership handover
 
-Phases 1 and 2 follow the owner's briefs; the order of 3–12 is an assumption (A3 in docs/PROGRESS.md) until the owner confirms.
+Phases 1–3 follow the owner's briefs; the order of 4–12 is an assumption (A3/A4 in docs/PROGRESS.md) until the owner confirms. Brand: brand.config.json + `npm run config`; live values in business_settings.
 
 ## Testing
 

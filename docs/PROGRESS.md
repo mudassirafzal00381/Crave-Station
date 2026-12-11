@@ -9,9 +9,9 @@ Phase Report format: see CLAUDE.md.
 
 - [x] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
 - [x] **Phase 1 — Fix verified bugs in the existing app** (business date, order route, sync deletes/stale writes, XSS, damaged names, dead code, safe schema, destructive purges, background poll)
-- [ ] Phase 2 — Security and login (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md
-- [ ] Phase 3 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- [ ] Phase 4 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
+- [~] Phase 2 — Security and login (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md. Code done (bc530e1, 8ced714); live checks still open, see "Phase 2 — status".
+- [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
+- [ ] Phase 4 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — moved here from Phase 3; the planned "App shell, branding and menu" phase is mostly covered by Phase 3, the rest joins Phase 5
 - [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
 - [ ] Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
 - [ ] Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
@@ -20,6 +20,53 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 10 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 12 — Testing, training, go-live and ownership handover
+
+## Phase 3 — Rebrand to Crave Station and white-label
+
+**Finished 2026-12-12** on branch `crave-station`, project
+`erldcdaxnhxasrudbiyi`. Migrations 0005 and 0006 applied via the connector;
+advisors after each: security 0, performance INFO only (3 unused indexes on
+new/empty tables).
+
+| Brief item | Done as |
+|---|---|
+| 1. Brand config | `business_settings` table (one row) + `brand.config.json` → `npm run config` writes `renderer/brand-defaults.js` and package.json productName / appId. `renderer/brand.js` feeds sign-in, top bar, page title, favicon, splash, receipts, KOTs, closeout reports. Owner/manager edit it in the app: 🏷 Business. Old-name grep is a test (`tests/brand.test.js`). |
+| 2. Logo | Placeholder text logo `renderer/assets/brand/logo.svg` + `icon.png` (also `build/icon.png`). Replace the files, or set a logo URL in 🏷 Business. |
+| 3. Fresh schema | Migrations 0005 (white-label, sizes, modifiers, deal components, tax fields, audit triggers, RLS) and 0006 (Crave Station seed). No default users. |
+| 4. Starter menu | 8 categories, 7 pizzas × 4 sizes, 6 other items, 2 deals; every price 0 + PRICE_TBD. Orange PRICE_TBD banner on Take Order and Menu until all prices are set. |
+| 5. Modifiers and deals | Groups Crust (pick 1), Extra Toppings, Sauces; price per size (`modifier_option_prices`). Deals list their parts in `deal_components`. Price screen: 💲 Deals & Modifier Prices. |
+| 6. Receipt and KOT | `renderer/receipt.js` (80 mm): brand header, address, phone, invoice #, order type, table, cashier, items with modifiers, service charge, tax, total, footer. Reprints say DUPLICATE (receipt from the transaction log, KOT from the kitchen board). |
+| 7. Tables | `business_settings.table_count` (default 10); 10 tables seeded, 11–12 tombstoned. Changing the number in 🏷 Business adds tables or retires free ones. |
+| 8. Setup guide | `docs/NEW_CLIENT_SETUP.md`. |
+
+Phase 3 decisions:
+
+- **D14 (2026-12-12, owner):** The owner's Phase 3 brief (rebrand +
+  white-label) replaces the planned "Database foundation" Phase 3 (now Phase 4).
+- **D15:** Anonymous visitors may read only `id, name, tagline, logo_url,
+  theme` of `business_settings` (the sign-in screen needs the name and logo).
+  Address, phone, tax and the rest need a signed-in staff member.
+- **D16:** Migration 0006 is Crave Station's own data; a new client skips it
+  or runs an edited copy (see NEW_CLIENT_SETUP.md).
+- **D17:** Bill math: discount first, then service charge on (subtotal −
+  discount), then tax on (that + service charge); per-head and delivery
+  charges are added untaxed. Money is integer paisa in `receipt.js`.
+- **D18:** appId stays `com.cravestation.rms` so installs on the shop PC
+  upgrade instead of installing a second app.
+- **D19:** The modifier price-per-size table and the deal parts are new
+  cloud tables; the offline SQLite copy does not hold them yet (the app reads
+  them from the cloud). Offline mode belongs to Phase 10.
+
+## Phase 2 — status
+
+Code is committed (bc530e1 migrations 0003–0004, 8ced714 login, PIN Edge
+Function, protected server.js, env config, security headers). Still open:
+
+- Live test: a cashier cannot change a price (RLS) — expected: update refused.
+- Live test: anonymous requests get no data except the public brand columns.
+- Live test: the 6th wrong PIN is locked — expected: "locked, try later".
+- Browser check of owner email sign-in and staff PIN sign-in with real accounts.
+- Phase 2 report.
 
 ## Phase 1 — Fix verified bugs in the existing app
 
@@ -160,6 +207,8 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
 - **A3:** Owner briefs renamed Phase 1 (bug fixes) and Phase 2 (security and
   login); the other planned phases keep their names and fill 3–12. Owner to
   confirm the order of 3–12.
-- **A2:** `PROJECT_DOCUMENTATION.md` and `Dogar_Sajji_Project_Documentation.doc`
-  were kept because they were not in the exclude list; they describe the old
-  client and should be replaced before handover.
+- **A2 (closed in Phase 3):** the old client's documentation files and
+  images were removed from the repo (they are still in git history).
+- **A4 (2026-12-12):** Owner's Phase 3 brief took the Phase 3 slot; the old
+  Phase 3 (database foundation) is now Phase 4. Owner to confirm the order of
+  4–12.
