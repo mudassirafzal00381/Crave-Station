@@ -27,7 +27,7 @@ Phase Report format: see CLAUDE.md.
 | Fresh-history repo, first commit "Initial import from Dogar Sajji RMS", branch `crave-station` | Done |
 | Remote repo attached and pushed | Done — `mudassirafzal00381/Crave-Station` (owner chose this repo over a new `crave-station-pos`). Old history replaced by force-push with lease on 2026-12-11 (owner approved). Repo made **private** by the owner; checked 2026-12-11: anonymous GitHub API and web page return 404, authenticated git access works. |
 | CLAUDE.md and this file | Done |
-| New empty Supabase project `crave-station` | Done — ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai), created at $0 (no cost confirmation requested by Supabase) |
+| New empty Supabase project `crave-station` | Done, then superseded by D7 — ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai), created at $0 (no cost confirmation requested by Supabase) |
 | Migrations | None applied (by design for Phase 0) |
 | Secret scan | Done — see Secret scan |
 | Read-only CSV backup of old Dogar Sajji DB | Not done — owner: leave Dogar Sajji untouched (D4) |
@@ -40,11 +40,12 @@ Phase Report format: see CLAUDE.md.
   in the dashboard. It is NOT the empty project from this phase and NOT Dogar Sajji
   (`obeaiypgrowizbvbzgcr`, owner's own account). Checked 2026-12-11 (read-only):
   15 legacy tables, data only in `tables` (12 rows) and `app_users` (3 default
-  users); no orders, sales or menu. Not used by the rewrite; owner may delete it.
+  users); no orders, sales or menu. **Chosen by the owner as the rewrite's
+  project (D7).**
 - **New project `crave-station`: ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai),
   created 2026-12-11 via the connector.** Checked right after creation: status
-  ACTIVE_HEALTHY, 0 tables in `public`, 0 migrations. This is the project for the
-  rewrite; Phase 1 migrations go here.
+  ACTIVE_HEALTHY, 0 tables in `public`, 0 migrations. **Not used (D7)** — owner
+  may delete it.
 - The org is now at the free-plan limit (2 active projects).
 
 ### Secret scan (2026-12-11)
@@ -95,6 +96,11 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
 - **D4 (2026-12-11, owner):** Dogar Sajji stays exactly as it is — no changes
   to its repo, Supabase project or keys (no rotation, no export). Its anon key
   remains in old public git history; accepted by the owner.
+- **D7 (2026-12-11, owner):** The rewrite uses the owner's project
+  `erldcdaxnhxasrudbiyi`, not `hrksensdpaxtksswlwcg`. Phase 1's first migration
+  drops its 15 legacy tables (only 12 restaurant-table rows and 3 default users,
+  no orders/sales/menu) — owner approved this drop. After that the legacy app in
+  `renderer/` no longer works against this project.
 - **D6 (2026-12-11, owner):** Phase list 0–11 and the 8-part Phase Report
   format approved (replaces the earlier proposed 0–12 list).
 - **A2:** `PROJECT_DOCUMENTATION.md` and `Dogar_Sajji_Project_Documentation.doc`

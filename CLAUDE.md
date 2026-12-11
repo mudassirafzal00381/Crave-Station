@@ -58,8 +58,11 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
   old history (with old keys). Do not push this repo's history there and do not
   copy history from there.
 - **Supabase:** the connector is signed in to the client's account
-  (org `hafizg00381@gmail.com's Org`). Project refs are recorded in
-  `docs/PROGRESS.md`. Never write keys into the repo, docs or chat.
+  (org `hafizg00381@gmail.com's Org`). **The rewrite's project is
+  `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai), chosen by the owner. The
+  first Phase 1 migration drops its 15 legacy tables (owner approved, D7) before
+  creating the new schema. `hrksensdpaxtksswlwcg` is NOT used — never apply
+  migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
   in the same message:** Supabase ref `obeaiypgrowizbvbzgcr` (owner's own account,
   not reachable from the connector now).
