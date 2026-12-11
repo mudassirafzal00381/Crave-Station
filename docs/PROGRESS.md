@@ -23,8 +23,8 @@ owner confirms them.
 
 | Step | Status |
 |---|---|
-| Fresh-history repo, first commit "Initial import from Dogar Sajji RMS", branch `crave-station` | Done locally |
-| Remote repo attached and pushed | Waiting — target repo not found |
+| Fresh-history repo, first commit "Initial import from Dogar Sajji RMS", branch `crave-station` | Done |
+| Remote repo attached and pushed | Done — `mudassirafzal00381/Crave-Station` (owner chose this repo over a new `crave-station-pos`). Old history replaced by force-push with lease on 2026-12-11 (owner approved). Repo is still **public** — owner to make it private. |
 | CLAUDE.md and this file | Done |
 | New empty Supabase project `crave-station` | Done — ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai), created at $0 (no cost confirmation requested by Supabase) |
 | Migrations | None applied (by design for Phase 0) |
@@ -84,6 +84,10 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
   no migrations. Migration numbering in this repo starts fresh.
 - **D3:** `.gitignore` also ignores `.env*` (except `.env.example`) and SQLite
   WAL files.
+- **D5 (2026-12-11, owner):** Use the existing `Crave-Station` GitHub repo; its
+  `main` and `crave-station` branches were force-pushed with this fresh history.
+  Old commits are no longer on any branch, but GitHub can keep unreferenced
+  commits reachable by direct link for a while; only GitHub Support can purge them.
 - **D4 (2026-12-11, owner):** Dogar Sajji stays exactly as it is — no changes
   to its repo, Supabase project or keys (no rotation, no export). Its anon key
   remains in old public git history; accepted by the owner.
