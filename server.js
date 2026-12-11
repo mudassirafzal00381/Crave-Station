@@ -42,6 +42,11 @@ function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
+function sendNotFound(res, message) {
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ success: false, error: message }));
+}
+
 function parseJsonBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
@@ -134,15 +139,6 @@ async function handleApiRequest(req, res, urlPath) {
       return;
     }
 
-    // ── One-time Legacy Migration ──
-    if (urlPath === '/api/migrate-legacy' && req.method === 'POST') {
-      const body = await parseJsonBody(req);
-      const isDone = database.migrateFromLocalStorage(body);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: isDone }));
-      return;
-    }
-
     // ── Printers API ──
     if (urlPath === '/api/printers' && req.method === 'GET') {
       let printers = [];
@@ -196,24 +192,26 @@ async function handleApiRequest(req, res, urlPath) {
         return res.end(JSON.stringify({ success: true }));
       }
       if (req.method === 'PUT') {
-        const orderId = urlPath.replace('/api/orders/', '');
+        const orderId = decodeURIComponent(urlPath.replace('/api/orders/', ''));
         const body = await parseJsonBody(req);
-        let allOrders = database.getOrders();
+        const allOrders = database.getOrders();
+        const index = allOrders.findIndex(o => String(o.id) === String(orderId));
+        if (index === -1) return sendNotFound(res, `Order ${orderId} not found`);
         if (body.status === 'completed' || body.status === 'rejected') {
-          allOrders = allOrders.filter(o => String(o.id) !== String(orderId));
+          allOrders.splice(index, 1);
         } else {
-          const target = allOrders.find(o => String(o.id) !== String(orderId));
-          if (target) Object.assign(target, body);
+          Object.assign(allOrders[index], body, { id: allOrders[index].id });
         }
         database.saveOrders(allOrders);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: true }));
       }
       if (req.method === 'DELETE') {
-        const orderId = urlPath.replace('/api/orders/', '');
-        let allOrders = database.getOrders();
-        allOrders = allOrders.filter(o => String(o.id) !== String(orderId));
-        database.saveOrders(allOrders);
+        const orderId = decodeURIComponent(urlPath.replace('/api/orders/', ''));
+        const allOrders = database.getOrders();
+        const remaining = allOrders.filter(o => String(o.id) !== String(orderId));
+        if (remaining.length === allOrders.length) return sendNotFound(res, `Order ${orderId} not found`);
+        database.saveOrders(remaining);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: true }));
       }
@@ -226,6 +224,21 @@ async function handleApiRequest(req, res, urlPath) {
       database.saveUnpaidBills(unpaid);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: true }));
+    }
+
+    // ── Update one table (status / persons / reservation) ──
+    if (urlPath.startsWith('/api/tables/') && req.method === 'PUT') {
+      const tableId = decodeURIComponent(urlPath.replace('/api/tables/', ''));
+      const body = await parseJsonBody(req);
+      const allTables = database.getTables();
+      const target = allTables.find(t => String(t.id) === String(tableId));
+      if (!target) return sendNotFound(res, `Table ${tableId} not found`);
+      for (const field of ['status', 'persons', 'seats', 'reservedFor', 'reservedTime']) {
+        if (body[field] !== undefined) target[field] = body[field];
+      }
+      database.saveTables(allTables);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, table: target }));
     }
 
     if (urlPath === '/api/tables') {
