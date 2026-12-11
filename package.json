@@ -2,15 +2,15 @@
   "name": "crave-station-rms",
   "productName": "Crave Station",
   "version": "1.0.0",
-  "description": "Crave Station Restaurant Management System",
+  "description": "Crave Station POS and restaurant management",
   "main": "main.js",
   "private": true,
   "scripts": {
-    "config": "node scripts/write-env-config.js",
-    "start": "node scripts/write-env-config.js && npx electron .",
-    "server": "node scripts/write-env-config.js && node server.js",
+    "config": "node scripts/apply-brand.js && node scripts/write-env-config.js",
+    "start": "node scripts/apply-brand.js && node scripts/write-env-config.js && npx electron .",
+    "server": "node scripts/apply-brand.js && node scripts/write-env-config.js && node server.js",
     "test": "node --test \"tests/*.test.js\"",
-    "dist": "node scripts/write-env-config.js && electron-builder --win"
+    "dist": "node scripts/apply-brand.js && node scripts/write-env-config.js && electron-builder --win"
   },
   "devDependencies": {
     "electron": "^33.4.11",
@@ -31,8 +31,6 @@
       "**/*",
       "!*.jpeg",
       "!*.ipynb",
-      "!remove_logo_bg.py",
-      "!process_logo.ps1",
       "!scratch_*",
       "!.claude/**",
       "!dist/**",

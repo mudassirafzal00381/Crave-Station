@@ -1,0 +1,20 @@
+{
+  "_comment": "Brand of this installation. Edit, then run `npm run config`. The live values come from the business_settings table (Settings → Business & Brand); these are the defaults used before sign-in, offline and for the installer.",
+  "appId": "com.cravestation.rms",
+  "productName": "Crave Station",
+  "name": "Crave Station",
+  "tagline": "Pizza & Fast Food",
+  "address": "Sohail Petrol Pump, Opposite Liberty Plaza",
+  "phone": "",
+  "logo": "assets/brand/logo.svg",
+  "icon": "assets/brand/icon.png",
+  "currency": "PKR",
+  "currencySymbol": "Rs",
+  "taxPercent": 0,
+  "serviceChargePercent": 0,
+  "receiptFooter": "Thank you for choosing Crave Station! Please visit again.",
+  "timezone": "Asia/Karachi",
+  "businessDayCutoffHour": 5,
+  "tableCount": 10,
+  "theme": { "primary": "#D62828", "accent": "#F77F00", "background": "#121212" }
+}
