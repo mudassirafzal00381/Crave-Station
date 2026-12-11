@@ -5,7 +5,7 @@
 Phase names 1–12 are a proposal (see Decisions and Assumptions) until the
 owner confirms them.
 
-- [ ] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
+- [x] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
 - [ ] Phase 1 — Database foundation (core schema, money as NUMERIC/paisa, business day, audit_log)
 - [ ] Phase 2 — Auth and roles (Supabase Auth, RLS per role)
 - [ ] Phase 3 — App shell (React + TypeScript + Vite PWA, layout, routing)
@@ -21,10 +21,12 @@ owner confirms them.
 
 ## Phase 0 — status
 
+**Finished 2026-12-11.** Re-checked at close: new Supabase project still has 0 tables and 0 migrations; repo has 33 tracked files, none from the exclude list; no keys in pushed history or docs.
+
 | Step | Status |
 |---|---|
 | Fresh-history repo, first commit "Initial import from Dogar Sajji RMS", branch `crave-station` | Done |
-| Remote repo attached and pushed | Done — `mudassirafzal00381/Crave-Station` (owner chose this repo over a new `crave-station-pos`). Old history replaced by force-push with lease on 2026-12-11 (owner approved). Repo is still **public** — owner to make it private. |
+| Remote repo attached and pushed | Done — `mudassirafzal00381/Crave-Station` (owner chose this repo over a new `crave-station-pos`). Old history replaced by force-push with lease on 2026-12-11 (owner approved). Repo made **private** by the owner; checked 2026-12-11: anonymous GitHub API and web page return 404, authenticated git access works. |
 | CLAUDE.md and this file | Done |
 | New empty Supabase project `crave-station` | Done — ref `hrksensdpaxtksswlwcg`, ap-south-1 (Mumbai), created at $0 (no cost confirmation requested by Supabase) |
 | Migrations | None applied (by design for Phase 0) |
