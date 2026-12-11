@@ -58,11 +58,11 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
   old history (with old keys). Do not push this repo's history there and do not
   copy history from there.
 - **Supabase:** the connector is signed in to the client's account
-  (org `hafizg00381@gmail.com's Org`). **The rewrite's project is
-  `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai), chosen by the owner. The
-  first Phase 1 migration drops its 15 legacy tables (owner approved, D7) before
-  creating the new schema. `hrksensdpaxtksswlwcg` is NOT used — never apply
-  migrations there. Never write keys into the repo, docs or chat.
+  (org `hafizg00381@gmail.com's Org`). **The project in use is
+  `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
+  15 tables; migrations 0001 (sync columns + sync_guard trigger) and 0002
+  (sync_table_versions RPC) are applied — next migration number is 0003.
+  `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
   in the same message:** Supabase ref `obeaiypgrowizbvbzgcr` (owner's own account,
   not reachable from the connector now).
@@ -87,19 +87,29 @@ End every phase with exactly these 8 sections:
 7. **docs/PROGRESS.md updated** — yes/no, commit hash.
 8. **Next phase** and what it needs from the owner.
 
-## Phases (owner-approved order, 2026-12-11)
+## Phases (owner-approved, 2026-12-11; Phase 1 per owner brief)
 
-- Phase 0 — Project setup (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
-- Phase 1 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- Phase 2 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
-- Phase 3 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
-- Phase 4 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
-- Phase 5 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
-- Phase 6 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
-- Phase 7 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
-- Phase 8 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
-- Phase 9 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
-- Phase 10 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
-- Phase 11 — Testing, training, go-live and ownership handover
+- Phase 0 — Project setup
+- Phase 1 — Fix verified bugs in the existing app (no new features)
+- Phase 2 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
+- Phase 3 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
+- Phase 4 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
+- Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
+- Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- Phase 8 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- Phase 9 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- Phase 10 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- Phase 12 — Testing, training, go-live and ownership handover
+
+Numbering after Phase 1 is an assumption (A3 in docs/PROGRESS.md) until the owner confirms.
+
+## Testing
+
+- `npm test` runs tests/*.test.js with node:test (no extra packages).
+- tests/sync-live.test.js hits the real database only when CRAVE_SUPABASE_URL and
+  CRAVE_SUPABASE_KEY are set; it uses ids >= 9_900_000_000 and deletes them after.
+- Git author for this repo is `mudassirafzal00381` (set in repo-local git config).
 
 Progress ticks live in docs/PROGRESS.md.

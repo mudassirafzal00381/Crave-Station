@@ -2,21 +2,54 @@
 
 ## Phase checklist
 
-Phase list approved by the owner on 2026-12-11 (Phases 0–11).
+Phase list approved by the owner on 2026-12-11. The owner's Phase 1 brief
+(same day) made Phase 1 "fix the verified bugs in the existing app"; the
+planned phases after it keep their names and move down by one (A3).
 Phase Report format: see CLAUDE.md.
 
 - [x] **Phase 0 — Project setup** (fresh repo, CLAUDE.md, empty Supabase project, secret scan)
-- [ ] Phase 1 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- [ ] Phase 2 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
-- [ ] Phase 3 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
-- [ ] Phase 4 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
-- [ ] Phase 5 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
-- [ ] Phase 6 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
-- [ ] Phase 7 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
-- [ ] Phase 8 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
-- [ ] Phase 9 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
-- [ ] Phase 10 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
-- [ ] Phase 11 — Testing, training, go-live and ownership handover
+- [x] **Phase 1 — Fix verified bugs in the existing app** (business date, order route, sync deletes/stale writes, XSS, damaged names, dead code, safe schema, destructive purges, background poll)
+- [ ] Phase 2 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
+- [ ] Phase 3 — Login, roles and RLS (PIN login, owner email login, lockout, role-based policies)
+- [ ] Phase 4 — App shell, branding and menu (Crave Station brand config, pizza menu, sizes, modifiers, combos)
+- [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
+- [ ] Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- [ ] Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- [ ] Phase 8 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- [ ] Phase 9 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- [ ] Phase 10 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- [ ] Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- [ ] Phase 12 — Testing, training, go-live and ownership handover
+
+## Phase 1 — Fix verified bugs in the existing app
+
+**Finished 2026-12-11** on branch `crave-station`. Supabase project
+`erldcdaxnhxasrudbiyi`; migrations 0001 and 0002 applied via the connector,
+advisors after each: security 0, performance 0.
+
+| # | Fix | Where |
+|---|---|---|
+| 1 | `getBusinessDate()` (Asia/Karachi, cutoff 05:00, configurable) replaces all 21 UTC dates | renderer/business-date.js:58, renderer/index.html (e.g. finalizeSale 4014–4016), ipc.js:82 |
+| 2 | PUT /api/orders/:id matches the exact id, 404 when missing; PUT /api/tables/:id added | server.js:198, server.js:230 |
+| 3 | Deletes sent as tombstones; tables with cloud history are authoritative; no re-seed | renderer/cloud-sync.js:42, renderer/index.html:6053, 6466, 6622; migration 0001 |
+| 4 | Only changed rows written; trigger refuses writes based on an older updated_at | renderer/index.html:6246; supabase/migrations/0001_sync_versioning.sql:24 |
+| 5 | `escapeHtml()` / `jsArg()` on user text in HTML and inline handlers | renderer/index.html:749, 754 (+ ~125 call sites) |
+| 6 | ROLE_CRDogarTIALS → ROLE_CREDENTIALS (old EDEN→Dogar replace) | renderer/index.html:831 |
+| 7 | roti_orders, localStorage/legacy migrations, hfc_/desi-bites keys removed; printers use crave_* settings | renderer/index.html:3783, database.js, server.js, ipc.js, preload.js |
+| 8 | Schema idempotent (CREATE IF NOT EXISTS, no DROP); reset moved to dev-only | supabase_schema.sql:18, supabase/dev-only/RESET_DANGER_drops_all_tables.sql |
+| 9 | purgeLastTwoDaysData, clearAllExceptMenu, database.clearAllData disabled | renderer/index.html:4677, 6719; database.js:701 |
+| 10 | Poll: 1 RPC, only changed tables, paused when hidden; no redraw during modal/form | renderer/index.html:6792, 6169, 6184; migration 0002 |
+
+Tests (`npm test`): 21 pass, 0 fail, 2 skipped (live tests need env vars).
+Live run against Supabase: 2 pass (delete stays deleted; stale write refused),
+test rows removed afterwards (checked: 0 left). Browser smoke test (static
+server, offline mode): login, dashboard, menu render; XSS payload in item and
+category names not executed; redraw deferred while modal/input active; poll
+does nothing while hidden and fetches only changed tables.
+
+NOT VERIFIED: Electron desktop app, LAN server with real SQLite, thermal
+printers, two real devices against the cloud. Manual tests are in the Phase 1
+report.
 
 ## Phase 0 — status
 
@@ -96,6 +129,18 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
 - **D4 (2026-12-11, owner):** Dogar Sajji stays exactly as it is — no changes
   to its repo, Supabase project or keys (no rotation, no export). Its anon key
   remains in old public git history; accepted by the owner.
+- **D8 (2026-12-11, owner):** Phase 1 = fix the verified bugs in the existing
+  (legacy) app, no new features. Because the legacy app now runs on
+  `erldcdaxnhxasrudbiyi`, the D7 plan to drop its 15 legacy tables is cancelled;
+  migrations 0001/0002 add sync columns, trigger and RPC to them instead.
+- **D9 (2026-12-11):** Versioned sync covers the Supabase path, which every
+  device treats as the master copy. The offline LAN/SQLite path (server.js
+  /api/save-all, Electron SQLite) still saves whole lists; a write there can
+  overwrite another device's change while the cloud is unreachable. Proper fix
+  belongs to the offline-mode phase (outbox queue).
+- **D10 (2026-12-11):** Pakistan is UTC+5 with no DST, so the old UTC date
+  happened to equal a 05:00-cutoff business date. Fix #1 changes no stored
+  dates today; it makes the rule explicit, timezone-safe and configurable.
 - **D7 (2026-12-11, owner):** The rewrite uses the owner's project
   `erldcdaxnhxasrudbiyi`, not `hrksensdpaxtksswlwcg`. Phase 1's first migration
   drops its 15 legacy tables (only 12 restaurant-table rows and 3 default users,
@@ -103,6 +148,9 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
   `renderer/` no longer works against this project.
 - **D6 (2026-12-11, owner):** Phase list 0–11 and the 8-part Phase Report
   format approved (replaces the earlier proposed 0–12 list).
+- **A3:** Planned phases after Phase 1 are renumbered 2–12 with unchanged
+  names, because the owner's brief used "Phase 1" for the bug fixes. Owner to
+  confirm.
 - **A2:** `PROJECT_DOCUMENTATION.md` and `Dogar_Sajji_Project_Documentation.doc`
   were kept because they were not in the exclude list; they describe the old
   client and should be replaced before handover.
