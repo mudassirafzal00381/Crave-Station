@@ -10,7 +10,8 @@
     "start": "node scripts/apply-brand.js && node scripts/write-env-config.js && npx electron .",
     "server": "node scripts/apply-brand.js && node scripts/write-env-config.js && node server.js",
     "test": "node --test \"tests/*.test.js\"",
-    "dist": "node scripts/apply-brand.js && node scripts/write-env-config.js && electron-builder --win"
+    "dist": "node scripts/apply-brand.js && node scripts/write-env-config.js && electron-builder --win",
+    "test:live": "node --env-file=.env --test tests/phase2-live.test.js"
   },
   "devDependencies": {
     "electron": "^33.4.11",
