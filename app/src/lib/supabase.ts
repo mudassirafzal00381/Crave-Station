@@ -34,6 +34,13 @@ export function checkMaybe<R extends { data: unknown; error: PgError }>(res: R):
   return res.data ?? null;
 }
 
+// The exact 401 texts crave-auth uses for an ended session. Other 401s (wrong
+// PIN, wrong current password) must not sign the user out.
+const SESSION_ENDED = new Set(['Not signed in', 'Session expired, please sign in again']);
+let sessionEndedHandler: (() => void) | null = null;
+/** AuthProvider registers what to do when the server says the session is over. */
+export function onSessionEnded(fn: (() => void) | null) { sessionEndedHandler = fn; }
+
 /** POST to the crave-auth Edge Function; rejects with its error text. */
 export async function callAuthFunction<T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
   const res = await supabase.functions.invoke('crave-auth', { body: { action, ...payload } });
@@ -52,5 +59,6 @@ export async function callAuthFunction<T = Record<string, unknown>>(action: stri
   } catch { /* keep the generic message */ }
   const err = new Error(message) as Error & { status?: number };
   err.status = status;
+  if (status === 401 && SESSION_ENDED.has(message)) sessionEndedHandler?.();
   throw err;
 }

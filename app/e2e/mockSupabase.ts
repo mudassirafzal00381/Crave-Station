@@ -98,6 +98,10 @@ export class MockSupabase {
   db: Record<string, Row[]>;
   /** Every write the app made, for assertions: [method, table, body]. */
   writes: [string, string, unknown][] = [];
+  /** Scope of every sign-out request ('local' = this device only). */
+  logoutScopes: (string | null)[] = [];
+  /** True: the server has ended the session (signed-in auth actions answer 401). */
+  sessionEnded = false;
   private clock = Date.parse('2026-12-12T09:00:00Z');
 
   constructor() {
@@ -128,7 +132,10 @@ export class MockSupabase {
         const sub = this.subFromAuth(req.headers()['authorization']);
         return sub ? json(200, this.user(sub)) : json(401, { message: 'invalid token' });
       }
-      if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors });
+      if (url.pathname === '/auth/v1/logout') {
+        this.logoutScopes.push(url.searchParams.get('scope'));
+        return route.fulfill({ status: 204, headers: cors });
+      }
       if (url.pathname.startsWith('/rest/v1/')) return this.rest(method, url, req.headers(), req.postData(), json);
       return json(404, { message: `mock: no handler for ${method} ${url.pathname}` });
     } catch (e) {
@@ -160,6 +167,7 @@ export class MockSupabase {
         profile: { username: CASHIER.username, name: CASHIER.name, role: CASHIER.role },
       });
     }
+    if (this.sessionEnded) return json(401, { error: 'Session expired, please sign in again' });
     return json(400, { error: `mock: action ${String(body.action)} not supported` });
   }
 

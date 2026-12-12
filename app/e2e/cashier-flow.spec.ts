@@ -22,6 +22,32 @@ test('wrong PIN is refused', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('sign out ends the session on this device only', async ({ page }) => {
+  const mock = new MockSupabase();
+  await mock.attach(page);
+  await pinLogin(page, CASHIER.username, CASHIER.pin);
+  await expect(page).toHaveURL(/\/tables$/);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(mock.logoutScopes).toEqual(['local']);
+});
+
+test('a session ended by the server returns to the login screen', async ({ page }) => {
+  const mock = new MockSupabase();
+  mock.db.profiles![0]!.role = 'manager';
+  await mock.attach(page);
+  await pinLogin(page, CASHIER.username, CASHIER.pin);
+  await expect(page).toHaveURL(/\/tables$/);
+  await nav(page, 'Staff');
+  await page.getByLabel('Username (for sign-in)').fill('newcashier');
+  await page.getByLabel('Full name').fill('New Cashier');
+  await page.getByLabel(/^PIN/).fill('4821');
+  mock.sessionEnded = true;
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText('Your sign-in has ended. Please sign in again.')).toBeVisible();
+});
+
 test('cashier: dine-in + takeaway → kitchen → bill with discount → receipt', async ({ page }) => {
   const mock = new MockSupabase();
   await mock.attach(page);

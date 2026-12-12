@@ -9,6 +9,7 @@ import { Field, Input } from '../ui/Field';
 
 const END_TEXT: Record<string, string> = {
   idle: 'You were signed out after a period of no activity.',
+  expired: 'Your sign-in has ended. Please sign in again.',
   inactive: 'This account is switched off. Ask the manager.',
 };
 

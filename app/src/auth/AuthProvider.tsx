@@ -8,7 +8,7 @@ import type { Session } from '@supabase/supabase-js';
 import { fetchProfile, fetchSecuritySettings } from '../data/api';
 import type { Profile } from '../data/types';
 import { createIdleTimer, idleMinutesFor, isValidPin } from '../lib/roles';
-import { callAuthFunction, supabase } from '../lib/supabase';
+import { callAuthFunction, onSessionEnded, supabase } from '../lib/supabase';
 import { useCart } from '../state/cart';
 import { AuthContext, type AuthStatus, type AuthValue } from './AuthContext';
 
@@ -24,7 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async (reason?: string) => {
     setEndReason(reason ?? null);
     loadedFor.current = null;
-    await supabase.auth.signOut().catch(() => undefined);
+    // 'local': only this device. The default signs the same account out everywhere.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     setProfile(null);
     setStatus('signedOut');
     qc.clear();
@@ -63,6 +64,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, [loadSession]);
+
+  // The server no longer knows this session: show the login screen, not a dead page.
+  useEffect(() => {
+    onSessionEnded(() => { void signOut('expired'); });
+    return () => onSessionEnded(null);
+  }, [signOut]);
 
   // Idle logout: owner/manager 30 min, cashier 15, kitchen 120 (settings 'security' may override).
   useEffect(() => {
