@@ -15,14 +15,76 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 5 — Tamper-proof billing core** (owner brief 2026-12-12: docs/phases/phase-5-brief.md) — code and tests finished 2026-12-12; **not live yet**: migration 0013 and the push to `main` wait for the owner's yes. Covers the planned "Database foundation" phase, see A6
 - [x] **Phase 6A — Recipes and automatic inventory** (owner brief 2026-12-12: docs/phases/phase-6a-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0014 and 0015 wait for 0013
 - [x] **Phase 6B — Purchase management and stock control** (owner brief 2026-12-12: docs/phases/phase-6b-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0016 and 0017 wait for 0013–0015
+- [x] **Phase 7 (owner brief) — Staff and cash management** (docs/phases/phase-7-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0018 and 0019 wait for 0013–0017
 - [ ] Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
-- [ ] Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- [ ] Phase 9 — Staff and cash — its whole list was built in the owner's Phase 7; owner to decide what this slot becomes (A8)
 - [ ] Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
 - [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 7 (owner brief) — Staff and cash management
+
+**Code finished 2026-12-12** on branch `crave-station` (brief:
+docs/phases/phase-7-brief.md). **Not live yet:** migrations 0018 and 0019 are
+tested in memory only; 0013 is still not live (checked the same day). Nothing is
+pushed.
+
+| Brief item | Done as |
+|---|---|
+| Staff 1. Accounts | Staff → Sign-in accounts: add, change name and role, reset PIN, switch off. No delete |
+| Staff 2. Permissions | `role_permissions` (0018) read by `private.can()` in RLS and in every function, and by the app for its screens. Staff → Permissions (owner) |
+| Staff 3. Employees | Staff → Employees and salary, Attendance: `staff_attendance`, `staff_payments`; each salary or advance is one `expense_ledger` row; all audited |
+| Cash 1. Shift | `cash_sessions`, one open per till and person; orders and payments are refused without it |
+| Cash 2. During the shift | Payments carry the shift; `cash_movements` for expenses (category, reason) and withdrawals (reason, manager PIN) |
+| Cash 3. Closing | Count by notes or total; expected cash is worked out by the database and shown after the count |
+| Cash 4. Sign-off | Closed shifts cannot change; `cash_session_reviews`; a shortage above `cash_shortage_limit` (default Rs. 500) makes an `owner_alerts` row and a red bar on the owner's screens |
+| Cash 5. Day | Shift → Cash summary: every shift and the totals of the day |
+
+Go-live order: first the lists below up to 0017, then 0018 and 0019, both
+advisors, tests/sql/phase7-staff-cash-check.sql must answer "PHASE7 RESULT:
+PASS", regenerate app/src/lib/database.types.ts, and only then push the app.
+From 0019 on no order or payment works without an open shift, so apply it while
+the shop is closed and push the app at once.
+
+Phase 7 decisions:
+
+- **D49:** A shift belongs to a till (cash drawer). The person who opened it is
+  accountable; others may sell into it on the same till. There is one till at
+  first; more are added under Business and chosen per device on the Shift screen.
+- **D50:** Blind count: before the count the Shift screen does not say how much
+  should be there, so the cashier cannot simply type that figure. (A cashier can
+  still add up the bills they may see.)
+- **D51:** Only shortages above the limit alert the owner, not surpluses. Nobody
+  but the owner signs off a shift they opened or closed; a flagged one needs a note.
+- **D52:** Cash paid to suppliers and staff can be marked "taken from the till".
+  Suppliers are an own line in the formula, staff counts as an expense. No more
+  cash can be taken out than the drawer should hold. Replaces D48.
+- **D53:** A deducted advance is not an expense again: the money left with the
+  advance. "Settle" closes an advance without cash.
+- **D54:** A business day can be closed only after all its shifts are closed. A
+  shift may be closed with unpaid bills; they go to the next shift.
+- **D55:** Some permissions are fixed and cannot be switched even by the owner:
+  what the brief forbids cashiers, the owner settings for managers, and staff
+  accounts for managers. Tax, service charge, limits, currency, timezone and the
+  business day hour are owner settings.
+- **D56:** 0018 moves the old attendance, salary and advance lists into the new
+  tables and stops direct writing to `employees`, `expense_ledger` and
+  `petty_cash`. The old program's staff and expense pages cannot save after that.
+- **D57:** Not in the brief, so not built: adding change money to the till during
+  a shift, and handing a running shift to another person.
+- **A8:** Phase 9 (Staff and cash) is now empty; the owner decides what it becomes.
+
+Tests (2026-12-12): app `npm test` 172 passed; root `npm test` 63 passed, 6
+skipped (live tests without keys); Playwright 23 passed; lint, typecheck and build
+clean. The four live checks (phase5, 6a, 6b, 7) are now part of the app tests
+(app/db/livechecks.db.test.ts).
+
+NOT VERIFIED: everything on the live project (advisors, live check, staff
+accounts through the real crave-auth function from the new Change button); real
+phones and tablets.
 
 ## Phase 6B — Purchase management and stock control
 
@@ -65,7 +127,7 @@ Phase 6B decisions:
   it was entered, so the shop can stay open. Uncounted ingredients stay as they are.
 - **D47:** Expiring batches are an estimate: the oldest delivery counts as used first.
 - **D48:** Cash paid to suppliers is not taken off "Cash that should be in the
-  drawer"; that belongs to the cash sessions of Phase 9.
+  drawer"; that belongs to the cash sessions of Phase 9. (Replaced by D52.)
 - **A7:** Phase 8 (Purchases) is now empty; the owner decides what it becomes.
 
 Tests (2026-12-12): app `npm test` 140 passed; root `npm test` 63 passed, 6
