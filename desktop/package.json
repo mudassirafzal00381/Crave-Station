@@ -1,0 +1,24 @@
+{
+  "name": "crave-station-desktop",
+  "productName": "Crave Station",
+  "version": "1.0.0",
+  "description": "Crave Station in a window, with silent printing",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.cravestation.desktop",
+    "productName": "Crave Station",
+    "directories": { "output": "dist", "buildResources": "../build" },
+    "files": ["main.js", "preload.js", "rules.js"],
+    "win": { "target": "nsis", "icon": "../build/icon.png" },
+    "nsis": { "oneClick": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
+  }
+}
