@@ -93,6 +93,15 @@ unpriced sample items and 2 sample deals from 0006 (owner approved, tombstones
 only). Live now: 66 items, 22 deals. Still PRICE_TBD: 23 items (18 pizzas, 5
 wraps) and 8 modifier options.
 
+Bugs found while the owner tried the live app (2026-12-12):
+- Sign out ended the account's sessions on every device, and the other screen
+  still looked signed in. Fixed in 7496e89 (this device only; an ended session
+  now returns to the login screen).
+- Creating staff always failed ("Account is not active"): service_role had no
+  rights on `profiles`, so no staff action in crave-auth had ever worked live.
+  Fixed by migration 0010; tests/sql/staff-admin-check.sql passes (rolled back).
+  crave-auth still shows "Account is not active" for any database error there.
+
 NOT VERIFIED: staff PIN sign-in with a real cashier, a real order, bill with
 discount and receipt on the live app, idle logout with a real session,
 receipt/KOT on the thermal printer, tablets and phones. The Vercel Hobby plan is
