@@ -86,6 +86,12 @@ The owner created the real owner account; owner sign-in reaches Tables
 (1 active owner in the database). The four Eden Crust Vercel projects were
 deleted at the owner's request; `dogar-sajji-rms` was not touched.
 
+Menu (migration 0008, 2026-12-12): 63 items and 22 deals from the owner's price
+list PDF (previous brand's name left out), plus prices for Zinger Burger, Regular
+Fries, Extra Cheese and Extra Chicken. Still PRICE_TBD: 33 items (24 pizzas, 6
+wraps/rolls, 3 starter items), 2 starter deals, 8 modifier options. Starter items
+from 0006 were kept; the owner decides which to remove.
+
 NOT VERIFIED: staff PIN sign-in with a real cashier, a real order, bill with
 discount and receipt on the live app, idle logout with a real session,
 receipt/KOT on the thermal printer, tablets and phones. The Vercel Hobby plan is
