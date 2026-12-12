@@ -22,6 +22,37 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
 
+## Phase 6A — Recipes and automatic inventory (IN PROGRESS, 2026-12-12)
+
+Brief: docs/phases/phase-6a-brief.md. Migrations 0014 and 0015 are written and
+tested in memory only; they are NOT on the live project (0013 was not there
+when last checked). Nothing is pushed.
+
+Done: database rules with tests (app/db/inventory.db.test.ts), and the first
+version of the screens: Stock, recipe editor, costs in Menu, deal choices,
+refund question, CSV import.
+
+Left:
+- Playwright tests for the new screens. They only compile so far; nobody has
+  opened them in a browser yet.
+- Empty template files in the repo (the Stock screen can download them).
+- tests/sql/phase6a-inventory-check.sql, a rolled-back live check.
+- `npm test` in the repo root.
+- Once 0013 is live: apply 0014, then 0015, run both advisors and the live
+  check, regenerate app/src/lib/database.types.ts (hand-edited until then).
+- CLAUDE.md (migration numbers, testing notes) and the Phase Report.
+
+Decisions (6A):
+- A part refund moves only money. Stock is reversed once, exactly as the bill
+  took it, when the bill is fully refunded.
+- Food counts as made when the kitchen started any order of the bill, or when
+  the person refunding says so; then it becomes wastage.
+- An item without a recipe can still be sold. It is listed under "Sold without
+  recipe" and is not deducted later.
+- For deal parts like "any Large pizza" the cashier picks the item.
+- Average cost has 6 decimals per g / ml / piece (unit cost only).
+- Purchases are simple stock entries; suppliers and invoices stay in Phase 8.
+
 ## Phase 5 — Tamper-proof billing core
 
 **Code finished 2026-12-12** on branch `crave-station`, project
