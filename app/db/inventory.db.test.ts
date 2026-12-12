@@ -271,7 +271,6 @@ describe('who can see and change it', () => {
   it('cashier and kitchen cannot use the stock functions, and nothing in a bill tells them', async () => {
     const calls: [string, Row][] = [
       ['save_ingredient', { p_ingredient: { name: 'X', unit: 'g' } }], ['save_recipe', { p_kind: 'item', p_target: FRIES, p_size: '', p_lines: [] }],
-      ['record_stock', { p_key: uuid(), p_ingredient_id: ing.Dough, p_type: 'purchase', p_qty: 1 }],
       ['import_stock_file', { p_kind: 'ingredients', p_rows: [{ row: 2, name: 'X', unit: 'g' }], p_apply: false }],
     ];
     for (const u of [cashier, kitchen]) for (const [f, a] of calls) await expect(rpc(u, f, a), `${u.role} ${f}`).rejects.toThrow(/Not allowed/);
@@ -300,42 +299,8 @@ describe('who can see and change it', () => {
   });
 });
 
-describe('stock entries', () => {
-  const entry = (p_type: string, p_qty: number, over: Row = {}, name = 'Onion') =>
-    rpc(manager, 'record_stock', { p_key: uuid(), p_ingredient_id: ing[name], p_type, p_qty, p_reason: 'test', ...over });
-  const level = async (name = 'Onion') => (await all('select stock::float, avg_cost::float, status from stock_levels where name = $1', [name]))[0];
-
-  it('purchase, use, count; weighted average cost; low and negative alerts', async () => {
-    await addIngredient('Onion', 'g', 0, { min_level: 500 });
-    expect(await level()).toEqual({ stock: 0, avg_cost: 0, status: 'low' });
-    const key = uuid();
-    const buy = () => entry('purchase', 1000, { p_key: key, p_reason: '', p_total_cost: 100 });
-    expect(Number(await buy())).toBe(1000);
-    expect(Number(await buy())).toBe(1000); // repeated request
-    expect(await level()).toEqual({ stock: 1000, avg_cost: 0.1, status: 'ok' });
-    await entry('purchase', 3000, { p_total_cost: 900 });
-    expect(await level()).toEqual({ stock: 4000, avg_cost: 0.25, status: 'ok' });
-    for (const t of ['wastage', 'expired', 'damaged', 'staff_meal', 'complimentary']) await entry(t, 100);
-    await entry('adjustment', -3000);
-    expect(await level()).toMatchObject({ stock: 500, status: 'low' });
-    expect(Number(await entry('count_correction', 480))).toBe(480);
-    await entry('count_correction', 480); // counted and right: a row with 0
-    expect((await all(`select qty_delta::float q from stock_ledger where type = 'count_correction' order by id`)).map(r => r.q)).toEqual([-20, 0]);
-    await entry('wastage', 600);
-    expect(await level()).toMatchObject({ stock: -120, status: 'negative' });
-    const [a] = await all(`select user_id, new_data ->> 'type' as type from audit_log where action = 'stock_entry' order by id desc limit 1`);
-    expect(a).toEqual({ user_id: manager.id, type: 'wastage' });
-  });
-
-  it('refuses a missing reason, wrong quantities and types the system writes itself', async () => {
-    await expect(entry('wastage', 5, { p_reason: ' ' })).rejects.toThrow(/reason/);
-    await expect(entry('purchase', 0)).rejects.toThrow(/quantity/);
-    await expect(entry('wastage', -5)).rejects.toThrow(/quantity/);
-    await expect(entry('sale', 5)).rejects.toThrow(/what happened/);
-    await expect(entry('sale_reversal', 5)).rejects.toThrow(/what happened/);
-    await expect(entry('wastage', 5, { p_total_cost: 5 })).rejects.toThrow(/price/);
-  });
-
+// Purchases, losses and counts: purchasing.db.test.ts (Phase 6B).
+describe('ingredients', () => {
   it('keeps names unique and the unit fixed once used', async () => {
     await expect(addIngredient('dough', 'g', 1)).rejects.toThrow(/already an ingredient/);
     await expect(rpc(owner, 'save_ingredient', { p_ingredient: { id: ing.Dough, name: 'Dough', unit: 'pcs' } })).rejects.toThrow(/cannot change/);

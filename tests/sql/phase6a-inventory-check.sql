@@ -43,8 +43,10 @@ begin
   perform public.save_recipe('item', v_item, 'L', jsonb_build_array(
     jsonb_build_object('ingredient_id', v_dough, 'qty', 350), jsonb_build_object('ingredient_id', v_cheese, 'qty', 180)), 'check');
   perform public.save_recipe('extra', v_option, 'L', jsonb_build_array(jsonb_build_object('ingredient_id', v_cheese, 'qty', 60)), 'check');
-  perform public.record_stock(gen_random_uuid(), v_dough, 'purchase', 1000, '', 150, 'check');
-  perform public.record_stock(gen_random_uuid(), v_cheese, 'purchase', 1000, '', 2000, 'check');
+  execute 'reset role';
+  insert into public.stock_ledger (ingredient_id, qty_delta, type, ref_type, ref_id, business_date)
+  select x, 1000, 'adjustment', 'opening', x::text, current_date from unnest(array[v_dough, v_cheese]) x;
+  execute 'set local role authenticated';
 
   -- A cashier sells one Large with extra cheese; the same request is sent twice.
   perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
@@ -63,8 +65,8 @@ begin
     if v_n <> 0 then v_fail := v_fail || ('cashier can read ' || t); end if;
   end loop;
   begin
-    perform public.record_stock(gen_random_uuid(), v_dough, 'adjustment', 5, 'x', null, 'check');
-    v_fail := v_fail || 'cashier could change stock'::text;
+    perform public.save_ingredient(jsonb_build_object('id', v_dough, 'name', v_tag || ' dough', 'unit', 'g', 'avg_cost', 0), 'check');
+    v_fail := v_fail || 'cashier could change an ingredient'::text;
   exception when insufficient_privilege then v_out := v_out || 'cashier sees and changes nothing'::text;
   end;
 
