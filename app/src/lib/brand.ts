@@ -13,6 +13,8 @@ export interface Brand {
   /** Rupees a shift may be short before the owner gets an alert. */
   cashShortageLimit: number;
   expiryWarningDays: number;
+  /** An unfinished kitchen ticket turns red after this. */
+  kitchenLateMinutes: number;
   timezone: string; businessDayCutoffHour: number; tableCount: number;
   theme: { primary: string; accent: string; background: string };
 }
@@ -21,7 +23,7 @@ export const FALLBACK: Brand = {
   name: 'Restaurant', tagline: '', address: '', phone: '',
   logo: '/logo.svg', icon: '/icon.png', currency: 'PKR', currencySymbol: 'Rs', taxPercent: 0,
   serviceChargePercent: 0, receiptFooter: 'Thank you! Please visit again.', timezone: 'Asia/Karachi',
-  businessDayCutoffHour: 5, tableCount: 10, discountApprovalPercent: 10, lossApprovalValue: 500, cashShortageLimit: 500, expiryWarningDays: 7,
+  businessDayCutoffHour: 5, tableCount: 10, discountApprovalPercent: 10, lossApprovalValue: 500, cashShortageLimit: 500, expiryWarningDays: 7, kitchenLateMinutes: 15,
   theme: { primary: '#D62828', accent: '#F77F00', background: '#121212' },
 };
 
@@ -70,6 +72,7 @@ export function normalizeBrand(src: Src | null | undefined, base: Brand = FALLBA
     lossApprovalValue: num(pick('lossApprovalValue', 'loss_approval_value'), 0, 1_000_000, base.lossApprovalValue),
     cashShortageLimit: num(pick('cashShortageLimit', 'cash_shortage_limit'), 0, 1_000_000, base.cashShortageLimit),
     expiryWarningDays: num(pick('expiryWarningDays', 'expiry_warning_days'), 0, 365, base.expiryWarningDays),
+    kitchenLateMinutes: num(pick('kitchenLateMinutes', 'kitchen_late_minutes'), 1, 240, base.kitchenLateMinutes),
     theme,
   };
 }
@@ -83,7 +86,8 @@ export function brandToRow(b: Brand): Partial<Tables<'business_settings'>> {
     currency: n.currency, currency_symbol: n.currencySymbol, tax_percent: n.taxPercent,
     service_charge_percent: n.serviceChargePercent, receipt_footer: n.receiptFooter, timezone: n.timezone,
     business_day_cutoff_hour: n.businessDayCutoffHour, table_count: n.tableCount, discount_approval_percent: n.discountApprovalPercent,
-    loss_approval_value: n.lossApprovalValue, cash_shortage_limit: n.cashShortageLimit, expiry_warning_days: n.expiryWarningDays, theme: n.theme,
+    loss_approval_value: n.lossApprovalValue, cash_shortage_limit: n.cashShortageLimit, expiry_warning_days: n.expiryWarningDays,
+    kitchen_late_minutes: n.kitchenLateMinutes, theme: n.theme,
   };
 }
 

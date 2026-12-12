@@ -17,4 +17,5 @@ export const StaffNav = () => (
   <SubNav label="Staff screens" links={[['/staff', 'Sign-in accounts', 'staff'], ['/staff/employees', 'Employees and salary', 'payroll'], ['/staff/attendance', 'Attendance', 'payroll'],
     ['/staff/permissions', 'Permissions', 'permissions']]} />
 );
+export const KitchenNav = () => <SubNav label="Kitchen screens" links={[['/kitchen', 'Orders', 'kitchen'], ['/kitchen/tickets', 'Paper tickets', 'kitchen']]} />;
 export const CashNav = () => <SubNav label="Cash screens" links={[['/shift', 'My till', 'shift'], ['/shift/summary', 'Cash summary', 'cash']]} />;

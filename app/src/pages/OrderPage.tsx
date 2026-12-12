@@ -6,14 +6,10 @@ import { effectivePrice } from '../data/mappers';
 import { refreshBilling, useMenu, useShift, useTables } from '../data/queries';
 import { ORDER_TYPES, type Deal, type MenuData, type MenuItem, type Modifier, type ModifierGroup, type OrderLine, type Variant } from '../data/types';
 import { computeBill, lineTotal, unitPrice } from '../lib/bill';
-import { dateTimeText } from '../lib/businessDate';
-import { printHtml } from '../lib/print';
-import { buildKotHtml } from '../lib/receipt';
-import { useBrand } from '../state/brand';
 import { useCart } from '../state/cart';
-import { autoPrintKot, dealChoices, dealText, modifierGroupsFor, optionPrice, type DealChoice } from '../lib/menuRules';
+import { dealChoices, dealText, modifierGroupsFor, optionPrice, type DealChoice } from '../lib/menuRules';
 import { Button } from '../ui/Button';
-import { Check, Field, Input, Select, TextArea } from '../ui/Field';
+import { Field, Input, Select, TextArea } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { PriceTbdBanner } from '../ui/PriceTbdBanner';
 import { QueryState } from '../ui/QueryState';
@@ -109,7 +105,6 @@ export function OrderPage() {
   const tablesQ = useTables();
   const shift = useShift();
   const cart = useCart();
-  const brand = useBrand();
   const money = useMoney();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -118,7 +113,6 @@ export function OrderPage() {
   const [sizeFor, setSizeFor] = useState<MenuItem | null>(null);
   const [modsFor, setModsFor] = useState<{ item: MenuItem; variant: Variant | null } | null>(null);
   const [dealFor, setDealFor] = useState<{ deal: Deal; choices: DealChoice[] } | null>(null);
-  const [printKot, setPrintKot] = useState(autoPrintKot.get());
 
   useEffect(() => { void useCart.getState().restore(); }, []);
 
@@ -167,9 +161,6 @@ export function OrderPage() {
     }, cart.key),
     onSuccess: async order => {
       toast(order.isAddOn ? 'Add-on sent to kitchen ✓' : 'Order sent to kitchen ✓');
-      if (printKot) {
-        void printHtml(buildKotHtml({ brand, order: { ...order }, printedAt: dateTimeText(new Date(), brand.timezone) }), 'kitchen').catch(toastError);
-      }
       cart.reset();
       navigate('/tables');
       await refreshBilling(qc);
@@ -201,10 +192,10 @@ export function OrderPage() {
               </Select>
             </Field>
           )}
-          {cart.orderType === 'Delivery' && (
-            <div className="grid" style={{ gridTemplateColumns: '1fr 2fr' }}>
-              <Field label="Customer phone"><Input inputMode="tel" value={cart.customerPhone} onChange={e => cart.setField('customerPhone', e.target.value)} /></Field>
-              <Field label="Address"><Input value={cart.customerAddress} onChange={e => cart.setField('customerAddress', e.target.value)} /></Field>
+          {cart.orderType !== 'Dine-in' && (
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+              <Field label={cart.orderType === 'Delivery' ? 'Customer phone' : 'Customer phone (optional)'}><Input inputMode="tel" value={cart.customerPhone} onChange={e => cart.setField('customerPhone', e.target.value)} /></Field>
+              {cart.orderType === 'Delivery' && <Field label="Address"><Input value={cart.customerAddress} onChange={e => cart.setField('customerAddress', e.target.value)} /></Field>}
             </div>
           )}
           <Input type="search" placeholder="Search menu…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search menu" />
@@ -264,7 +255,6 @@ export function OrderPage() {
           ))}
           <Field label="Kitchen note"><TextArea value={cart.note} onChange={e => cart.setField('note', e.target.value)} maxLength={300} /></Field>
           <div className="total-row"><span>Subtotal</span><span data-testid="cart-subtotal">{money(sub)}</span></div>
-          <Check label="Print kitchen ticket (KOT) on send" checked={printKot} onChange={e => { setPrintKot(e.target.checked); autoPrintKot.set(e.target.checked); }} />
           {problem && cart.lines.length > 0 && <div className="small error">{problem}</div>}
           <Button variant="primary" size="xl" block busy={send.isPending} disabled={!!problem} onClick={() => send.mutate()}>Send to kitchen</Button>
         </aside>

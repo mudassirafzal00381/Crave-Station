@@ -21,7 +21,7 @@ import {
 } from './mappers';
 import type {
   ApprovalAction, Approver, Bill, BillDetail, CashierReportRow, DayFigures, DealComponent, DiningTable, MenuData, MenuItem,
-  ModifierGroup, Order, OrderLine, OrderStatus, OrderType, PaymentMethod, PaymentPart, Permission, Profile, Reason, Role,
+  ModifierGroup, Order, OrderLine, OrderType, PaymentMethod, PaymentPart, Permission, Profile, Reason, Role,
 } from './types';
 
 let db: Db = supabase;
@@ -216,6 +216,7 @@ export function validateNewOrder(o: NewOrder): string | null {
   if (!o.lines.length) return 'Add items first';
   if (o.orderType === 'Dine-in' && o.tableId == null) return 'Select a table first';
   if (o.orderType === 'Delivery' && !o.customerPhone.trim()) return 'Enter the customer phone number';
+  if (o.orderType === 'Delivery' && !o.customerAddress.trim()) return 'Enter the delivery address';
   if (o.lines.some(l => !(l.qty > 0) || l.price < 0)) return 'Check the quantities';
   return null;
 }
@@ -243,13 +244,6 @@ export async function submitOrder(o: NewOrder, key: string): Promise<Order> {
   const order = orderFromRow(row as Tables<'orders'>);
   if (order.total !== computeBill({ lines: o.lines }).sub || order.lines.length !== o.lines.length) throw new AlreadySentError(order);
   return order;
-}
-
-const KITCHEN_FLOW: Partial<Record<OrderStatus, OrderStatus>> = { pending: 'preparing', confirmed: 'preparing', preparing: 'ready' };
-export const nextKitchenStatus = (s: OrderStatus): OrderStatus | null => KITCHEN_FLOW[s] ?? null;
-
-export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {
-  await call('set_order_status', { p_order_id: id, p_status: status, p_device: deviceLabel() });
 }
 
 export interface OrderItemLeft { id: number; name: string; qty: number; price: number; modifiers: string }
@@ -381,15 +375,17 @@ export async function fetchBillDetail(id: string): Promise<BillDetail | null> {
   const row = checkMaybe(await db.from('bill_list').select('*').eq('id', id).maybeSingle());
   if (!row) return null;
   const bill = billFromRow(row);
-  const [pays, adjs, cancels, orders] = await Promise.all([
+  const [pays, adjs, cancels, orders, tickets] = await Promise.all([
     db.from('payments').select('*').eq('bill_id', id).order('created_at'),
     db.from('bill_adjustments').select('*').eq('bill_id', id).order('created_at'),
     db.from('order_cancellations').select('*').in('order_id', bill.orderIds).order('created_at'),
     db.from('orders').select('id, kitchen_started_at').in('id', bill.orderIds),
+    db.from('kitchen_tickets').select('day_no').in('order_id', bill.orderIds).order('day_no'),
   ]);
   return {
     bill, payments: check(pays).map(paymentFromRow), adjustments: check(adjs).map(adjustmentFromRow),
     cancellations: check(cancels).map(cancellationFromRow), kitchenStarted: check(orders).some(o => !!o.kitchen_started_at),
+    orderNo: [...new Set(check(tickets).map(t => t.day_no))].join(', '),
   };
 }
 

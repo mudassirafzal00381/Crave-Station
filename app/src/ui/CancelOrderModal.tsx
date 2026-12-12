@@ -25,7 +25,7 @@ export function CancelOrderModal({ order, onClose }: { order: Order; onClose: ()
       confirmLabel={all ? 'Cancel the whole order' : 'Cancel these items'} blocked={picked.length ? null : 'Choose what to cancel.'}
       run={async (approvalId, reason) => {
         await cancelOrderItems({ key, orderId: order.id, items: all ? null : picked, reason, approvalId });
-        toast(all ? 'Order cancelled' : 'Items cancelled');
+        toast(`${all ? 'Order' : 'Items'} cancelled. CANCEL ticket sent to the kitchen.`);
         onClose();
         await refreshBilling(qc);
       }} onClose={onClose}>

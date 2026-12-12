@@ -4,7 +4,9 @@ import { useIngredients } from '../data/queries';
 import { canUse, roleLabel, type Screen } from '../lib/roles';
 import { useBrand } from '../state/brand';
 import { ErrorBoundary } from './ErrorBoundary';
+import { KitchenLive } from './KitchenLive';
 import { OwnerAlerts } from './OwnerAlerts';
+import { ReadyOrders } from './ReadyOrders';
 import { ShiftBanner } from './ShiftBanner';
 
 const LINKS: { to: string; label: string; screen: Screen }[] = [
@@ -50,7 +52,8 @@ export function AppShell() {
       </header>
       <main className="main">
         {profile.role === 'owner' && <OwnerAlerts />}
-        {canUse(profile, 'tables') && <ShiftBanner />}
+        <KitchenLive />
+        {canUse(profile, 'tables') && <><ShiftBanner /><ReadyOrders /></>}
         <ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary>
       </main>
     </div>

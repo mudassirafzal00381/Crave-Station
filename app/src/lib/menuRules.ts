@@ -35,9 +35,3 @@ export function priceTbdCount(menu: MenuData) {
   const options = menu.modifierGroups.reduce((a, g) => a + g.options.filter(o => o.active && o.priceTbd).length, 0);
   return { items, deals, options, total: items + deals + options };
 }
-
-/** Device setting: print the KOT automatically when an order is sent. */
-export const autoPrintKot = {
-  get: () => localStorage.getItem('crave_auto_print_kot') === '1',
-  set: (on: boolean) => localStorage.setItem('crave_auto_print_kot', on ? '1' : '0'),
-};

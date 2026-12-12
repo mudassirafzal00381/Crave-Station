@@ -4,7 +4,7 @@ import type { Permission, Role } from '../data/types';
 // The database's starting values (0018).
 const P: Partial<Record<Role, Permission[]>> = {
   manager: ['orders', 'cash', 'losses', 'menu', 'recipes', 'purchases', 'stock', 'costs', 'reports', 'cash_review', 'payroll', 'staff', 'settings'],
-  cashier: ['orders', 'cash', 'losses'], kitchen: ['losses'],
+  cashier: ['orders', 'cash', 'losses'], kitchen: [],
 };
 const who = (role: Role): Who => ({ role, permissions: P[role] ?? [] });
 
@@ -17,7 +17,8 @@ describe('screen access by role', () => {
     expect(canUse(who('cashier'), 'reports')).toBe(false);
     expect(canUse(who('cashier'), 'stock') || canUse(who('kitchen'), 'stock')).toBe(false);
     // Everybody who handles food can enter a loss.
-    expect(canUse(who('cashier'), 'losses') && canUse(who('kitchen'), 'losses')).toBe(true);
+    expect(canUse(who('cashier'), 'losses')).toBe(true);
+    expect(canUse(who('kitchen'), 'losses')).toBe(false);
   });
   it('kitchen sees only the kitchen list', () => {
     expect(canUse(who('kitchen'), 'kitchen')).toBe(true);

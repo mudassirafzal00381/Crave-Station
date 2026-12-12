@@ -5,6 +5,7 @@ import { clampPercent, computeBill, lineTotal } from './bill';
 import { esc } from './escape';
 import { formatMoney } from './money';
 import { dateTimeText } from './businessDate';
+import type { TicketHead, TicketLine } from './kitchen';
 import { PAYMENT_LABEL, type BillDetail, type OrderLine, type OrderType } from '../data/types';
 
 const STYLE = `
@@ -23,8 +24,10 @@ const STYLE = `
   .mod { font-size: 11px; font-weight: 600; padding-left: 12px; display: flex; justify-content: space-between; }
   .total { font-size: 16px; font-weight: 900; border-top: 2px solid #000; margin-top: 4px; padding-top: 4px; }
   .kot-big { font-size: 22px; font-weight: 900; letter-spacing: 1px; text-align: center; margin: 4px 0; }
+  .kot-no { font-size: 34px; font-weight: 900; text-align: center; line-height: 1.1; }
+  .cancel { background: #000; color: #fff; font-size: 26px; font-weight: 900; text-align: center; padding: 6px 0; margin-bottom: 4px; }
   .kot-item { font-size: 15px; font-weight: 900; margin: 5px 0 1px; display: flex; gap: 6px; }
-  .kot-qty { min-width: 30px; font-size: 18px; }
+  .kot-qty { min-width: 30px; font-size: 18px; white-space: nowrap; }
   .kot-mod { font-size: 13px; font-weight: 800; padding-left: 36px; }
   .note { border: 2px solid #000; padding: 4px 6px; margin-top: 6px; font-size: 12px; }
   img.logo { max-height: 70px; max-width: 60mm; display: block; margin: 0 auto 4px; }`;
@@ -36,7 +39,7 @@ export function orderTypeLabel(type: OrderType | string | undefined, table?: num
 }
 
 export interface ReceiptBill {
-  invoiceNo: string; dateText: string; orderType: OrderType; table?: number | null; orderIds?: string;
+  invoiceNo: string; dateText: string; orderType: OrderType; table?: number | null; orderNo?: string;
   cashier: string; customerPhone?: string; customerAddress?: string; lines: OrderLine[];
   discount?: number; perHead?: number; deliveryCharge?: number; cashReceived?: number;
   /** Payment parts (label + amount); a split payment has several. */
@@ -98,7 +101,7 @@ export function buildReceiptHtml(opts: {
   <div class="row small"><span>Invoice #</span><span class="b">${esc(bill.invoiceNo)}</span></div>
   <div class="row small"><span>Date</span><span>${esc(bill.dateText)}</span></div>
   <div class="row small"><span>Order type</span><span class="b">${esc(orderTypeLabel(bill.orderType, bill.table))}</span></div>
-  ${bill.orderIds ? `<div class="row small"><span>Order(s)</span><span>${esc(bill.orderIds)}</span></div>` : ''}
+  ${bill.orderNo ? `<div class="row"><span>Order no.</span><span class="b">${esc(bill.orderNo)}</span></div>` : ''}
   <div class="row small"><span>Cashier</span><span>${esc(bill.cashier)}</span></div>
   ${bill.customerPhone ? `<div class="row small"><span>Customer</span><span>${esc(bill.customerPhone)}</span></div>` : ''}
   ${bill.customerAddress ? `<div class="small">${esc(bill.customerAddress)}</div>` : ''}
@@ -134,7 +137,7 @@ export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: b
     logoUrl: brand.logo.startsWith('https://') ? brand.logo : undefined,
     bill: {
       invoiceNo: bill.invoiceNo, dateText: dateTimeText(bill.createdAt ? new Date(bill.createdAt) : new Date(), brand.timezone),
-      orderType: bill.orderType, table: bill.tableId, cashier: bill.cashier, customerPhone: bill.customerPhone,
+      orderType: bill.orderType, table: bill.tableId, orderNo: opts.detail.orderNo, cashier: bill.cashier, customerPhone: bill.customerPhone,
       customerAddress: bill.customerAddress, lines: bill.lines, discount: bill.discount, perHead: bill.perHead,
       deliveryCharge: bill.deliveryCharge, payments: received.map(p => ({ label: PAYMENT_LABEL[p.method], amount: p.amount })),
       cashReceived: cash?.tendered ?? undefined, cashDue: cash?.amount, refunded: bill.refundedTotal,
@@ -143,34 +146,38 @@ export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: b
   });
 }
 
-export interface KotOrder {
-  id: string; orderType: OrderType; tableId: number | null; isAddOn?: boolean; time: string; waiter: string;
-  customerPhone?: string; lines: OrderLine[]; note?: string;
+export interface KitchenPaper extends TicketHead {
+  kind: 'kot' | 'cancel'; duplicate: boolean; lines: TicketLine[]; reason: string; createdBy: string;
 }
 
-/** Kitchen order ticket: no prices, big type, modifiers spelled out. */
-export function buildKotHtml(opts: { brand: Brand; order: KotOrder; duplicate?: boolean; printedAt?: string }): string {
-  const o = opts.order;
+/** Kitchen order ticket or CANCEL ticket: no prices, big type, extras spelled out. */
+export function buildKitchenTicketHtml(opts: { brand: Brand; paper: KitchenPaper; orderedAt: string; printedAt: string }): string {
+  const p = opts.paper;
+  const cancel = p.kind === 'cancel';
+  const row = (label: string, value: string) => (value ? `<div class="row small"><span>${label}</span><span class="b">${esc(value)}</span></div>` : '');
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
-<title>${esc('KOT ' + o.id)}</title>
+<title>${cancel ? 'CANCEL' : 'KOT'} #${esc(p.dayNo)}</title>
 <style>${STYLE}</style></head><body>
-  ${opts.duplicate ? '<div class="dup">DUPLICATE</div>' : ''}
-  <div class="c b small" style="letter-spacing:2px">${esc(opts.brand.name)}</div>
-  <div class="c b">*** KITCHEN ORDER TICKET ***</div>
+  ${p.duplicate ? '<div class="dup">DUPLICATE</div>' : ''}
+  ${cancel ? '<div class="cancel">*** CANCEL ***</div><div class="c b">DO NOT MAKE THESE ITEMS</div>' : `<div class="c b small" style="letter-spacing:2px">${esc(opts.brand.name)}</div>
+  <div class="c b">KITCHEN ORDER TICKET</div>`}
   <div class="hr2"></div>
-  <div class="kot-big">${esc(orderTypeLabel(o.orderType, o.tableId))}</div>
-  ${o.isAddOn ? '<div class="c b" style="border:2px solid #000;margin:2px 0">ADD-ON ORDER</div>' : ''}
-  <div class="row small"><span>Order #</span><span class="b">${esc(o.id)}</span></div>
-  <div class="row small"><span>Time</span><span>${esc(o.time)}</span></div>
-  <div class="row small"><span>Cashier</span><span>${esc(o.waiter)}</span></div>
-  ${o.orderType === 'Delivery' && o.customerPhone ? `<div class="row small"><span>Customer</span><span>${esc(o.customerPhone)}</span></div>` : ''}
+  <div class="kot-no">#${esc(p.dayNo)}</div>
+  <div class="kot-big">${esc(orderTypeLabel(p.orderType, p.tableId))}</div>
+  ${p.stationName ? `<div class="c b" style="font-size:16px">${esc(p.stationName.toUpperCase())}</div>` : ''}
+  ${p.isAddOn ? '<div class="c b" style="border:2px solid #000;margin:2px 0">ADD-ON ORDER</div>' : ''}
+  ${row('Ordered', opts.orderedAt)}
+  ${row(cancel ? 'Cancelled by' : 'Taken by', cancel ? p.createdBy : p.waiter)}
+  ${row('Reason', cancel ? p.reason : '')}
+  ${row('Phone', p.customerPhone)}
+  ${p.customerAddress ? `<div class="small b">Address: ${esc(p.customerAddress)}</div>` : ''}
   <div class="hr"></div>
-  ${o.lines.map(i => `
-    <div class="kot-item"><span class="kot-qty">${esc(i.qty)}×</span><span>${esc(i.name)}</span></div>
-    ${(i.modifiers ?? []).map(md => `<div class="kot-mod">+ ${esc(md.name)}</div>`).join('')}
-    ${i.desc ? `<div class="kot-mod">↳ ${esc(i.desc)}</div>` : ''}`).join('')}
-  ${o.note ? `<div class="note"><div class="b small">SPECIAL INSTRUCTIONS</div><div>${esc(o.note)}</div></div>` : ''}
+  ${p.lines.map(l => `
+    <div class="kot-item"><span class="kot-qty">${cancel ? 'CANCEL ' : ''}${esc(l.qty)}×</span><span>${esc(l.name)}</span></div>
+    ${l.modifiers.map(m => `<div class="kot-mod">+ ${esc(m)}</div>`).join('')}
+    ${l.details ? `<div class="kot-mod">↳ ${esc(l.details)}</div>` : ''}`).join('')}
+  ${p.note && !cancel ? `<div class="note"><div class="b small">SPECIAL INSTRUCTIONS</div><div>${esc(p.note)}</div></div>` : ''}
   <div class="hr2"></div>
-  <div class="c tiny">${esc(opts.printedAt ?? '')}${opts.duplicate ? ' · REPRINT' : ''}</div>
+  <div class="c tiny">Printed ${esc(opts.printedAt)}${p.duplicate ? ' · REPRINT' : ''}</div>
 </body></html>`;
 }

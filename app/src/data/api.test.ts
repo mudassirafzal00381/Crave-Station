@@ -1,5 +1,5 @@
 import {
-  AlreadySentError, billKeyFor, createBill, fetchOrderItems, groupBills, nextKitchenStatus, refundBill, requestApproval, setClient,
+  AlreadySentError, billKeyFor, createBill, fetchOrderItems, groupBills, refundBill, requestApproval, setClient,
   submitOrder, validateNewOrder, type NewOrder,
 } from './api';
 import { fakeDb, type Call } from '../test/fakeDb';
@@ -18,6 +18,7 @@ describe('validateNewOrder', () => {
     expect(validateNewOrder({ ...base, lines: [] })).toMatch(/items/);
     expect(validateNewOrder({ ...base, tableId: null })).toMatch(/table/);
     expect(validateNewOrder({ ...base, orderType: 'Delivery', tableId: null })).toMatch(/phone/);
+    expect(validateNewOrder({ ...base, orderType: 'Delivery', tableId: null, customerPhone: '0300' })).toMatch(/address/);
     expect(validateNewOrder({ ...base, orderType: 'Takeaway', tableId: null })).toBeNull();
   });
   it('bill key is the table for dine-in, the order id otherwise', () => {
@@ -59,11 +60,6 @@ describe('orders to bill', () => {
   it('merges dine-in orders of one table; takeaway stays apart; billed orders are left out', () => {
     const groups = groupBills([ord('O1'), ord('O2', { isAddOn: true }), ord('T1', { orderType: 'Takeaway', tableId: null }), ord('O3', { tableId: 4, billId: 'b1' })]);
     expect(groups.map(g => [g.billKey, g.orders.length, g.lines.length])).toEqual([['3', 2, 2], ['T1', 1, 1]]);
-  });
-  it('kitchen flow: new → preparing → ready', () => {
-    expect(nextKitchenStatus('pending')).toBe('preparing');
-    expect(nextKitchenStatus('preparing')).toBe('ready');
-    expect(nextKitchenStatus('ready')).toBeNull();
   });
   it('items left to cancel = ordered minus cancelled', async () => {
     setClient(fakeDb(c => (c.table === 'order_items'

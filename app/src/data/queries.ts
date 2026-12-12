@@ -11,6 +11,7 @@ import {
 } from './purchasing';
 import { fetchCosts, fetchGaps, fetchIngredients, fetchMoves, fetchRecipes } from './stock';
 import { fetchAlerts, fetchAttendance, fetchCashReport, fetchEmployees, fetchMovements, fetchPermissions, fetchShift, fetchStaffPayments, fetchTills } from './staffcash';
+import { fetchBoard, fetchPapers, fetchPrintProblems, fetchStations } from './kitchen';
 import { formatQty } from '../lib/units';
 
 export const LIVE_MS = 5_000;
@@ -25,11 +26,12 @@ export const keys = {
   stock: ['stock'] as const,
   shift: ['shift'] as const,
   payroll: ['payroll'] as const,
+  kitchen: ['kitchen'] as const,
 };
 
 /** After anything that changes orders or money. */
 export const refreshBilling = (qc: QueryClient) =>
-  Promise.all([keys.orders, keys.bills, keys.tables, keys.reports, keys.stock, keys.shift].map(queryKey => qc.invalidateQueries({ queryKey })));
+  Promise.all([keys.orders, keys.bills, keys.tables, keys.reports, keys.stock, keys.shift, keys.kitchen].map(queryKey => qc.invalidateQueries({ queryKey })));
 
 export const useMenu = () => useQuery({ queryKey: keys.menu, queryFn: fetchMenu, staleTime: 60_000 });
 export const useTables = () => useQuery({ queryKey: keys.tables, queryFn: fetchTables, refetchInterval: LIVE_MS });
@@ -72,6 +74,11 @@ export const useStaffPayments = (month: string) => useQuery({ queryKey: [...keys
 export const useEmployeePayments = (id: number) => useQuery({ queryKey: [...keys.payroll, 'employee', id], queryFn: () => fetchStaffPayments({ employeeId: id }) });
 export const useAttendance = (month: string) => useQuery({ queryKey: [...keys.payroll, 'attendance', month], queryFn: () => fetchAttendance(month) });
 export const usePermissions = () => useQuery({ queryKey: ['permissions'], queryFn: fetchPermissions });
+/** Open kitchen tickets. The database announces changes (KitchenLive); this is the safety net. */
+export const useKitchenBoard = () => useQuery({ queryKey: [...keys.kitchen, 'board'], queryFn: fetchBoard, refetchInterval: LIVE_MS });
+export const useKitchenPapers = () => useQuery({ queryKey: [...keys.kitchen, 'papers'], queryFn: fetchPapers, refetchInterval: 15_000 });
+export const usePrintProblems = () => useQuery({ queryKey: [...keys.kitchen, 'problems'], queryFn: fetchPrintProblems, refetchInterval: 15_000 });
+export const useStations = () => useQuery({ queryKey: [...keys.kitchen, 'stations'], queryFn: fetchStations, staleTime: 60_000 });
 export const useDay = (date: string) => useQuery({ queryKey: [...keys.reports, 'day', date], queryFn: () => fetchDay(date || undefined) });
 export const useDayCloses = () => useQuery({ queryKey: [...keys.reports, 'closes'], queryFn: fetchDayCloses });
 export const useCashierReport = (from: string, to: string) =>

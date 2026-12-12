@@ -3,7 +3,7 @@
 // (db/harness.ts), and every call runs as the signed-in user, so the screens
 // are tested against the real billing rules without touching the live project.
 import type { PGlite } from '@electric-sql/pglite';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Route, WebSocketRoute } from '@playwright/test';
 import { addUser, as, createDb, openShift, type TestUser } from '../db/harness';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
@@ -30,7 +30,15 @@ const SEED = `
     (9201, 'Zinger Burger', 'Test Burgers', 550, 0, true, '[]', null),
     (9202, 'Fries', 'Test Burgers', 250, 0, true, '[]', null);
   insert into public.deals (id, name, category, price, available, items, updated_at)
-    values (9301, 'Burger Deal', 'Deals', 750, true, '["Zinger Burger", "Fries"]', null);`;
+    values (9301, 'Burger Deal', 'Deals', 750, true, '["Zinger Burger", "Fries"]', null);
+  -- What Supabase Realtime reads from the write-ahead log.
+  create function public.e2e_changed() returns trigger language plpgsql security definer as $$
+    begin perform pg_notify('changes', tg_table_name || ' ' || tg_op || ' ' || new.id); return null; end $$;
+  create trigger e2e_changed after insert or update on public.kitchen_tickets for each row execute function public.e2e_changed();
+  create trigger e2e_changed after insert or update on public.kitchen_prints for each row execute function public.e2e_changed();`;
+
+/** A browser listening to table changes. */
+interface Listener { ws: WebSocketRoute; topic: string; joinRef: string | null; user: TestUser | null; bindings: { id: number; table: string }[] }
 
 let base: Promise<{ db: PGlite; users: TestUser[] }> | null = null;
 async function makeBase() {
@@ -54,6 +62,8 @@ const ident = (s: string) => {
   if (!/^[a-z_]+$/.test(s)) throw new Error(`mock: bad name ${s}`);
   return `"${s}"`;
 };
+/** Parameters that are Postgres arrays; every other array or object is jsonb. */
+const ARRAYS = new Set(['p_categories', 'p_skip']);
 const RESERVED = new Set(['select', 'order', 'limit', 'offset']);
 
 export class MockSupabase {
@@ -69,13 +79,46 @@ export class MockSupabase {
   private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
 
   /** shift: false = the test opens the shift itself. */
-  static async start(page: Page, opts: { shift?: boolean } = {}): Promise<MockSupabase> {
+  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean } = {}): Promise<MockSupabase> {
     base ??= makeBase();
     const { db, users } = await base;
     const mock = new MockSupabase(await db.clone() as PGlite, users);
     if (opts.shift !== false) await openShift(mock.db, users[0]!);
-    await page.route(`${MOCK_SUPABASE_URL}/**`, route => mock.handle(route));
+    if (opts.realtime !== false) await mock.db.listen('changes', msg => void mock.announce(msg));
+    await mock.attach(page);
     return mock;
+  }
+
+  /** One more browser on the same database. */
+  async attach(page: Page): Promise<void> {
+    await page.route(`${MOCK_SUPABASE_URL}/**`, route => this.handle(route));
+    await page.routeWebSocket(/\/realtime\/v1\/websocket/, ws => this.socket(ws));
+  }
+
+  private listeners: Listener[] = [];
+  /** The part of the Realtime protocol (version 2.0.0) that the app uses. */
+  private socket(ws: WebSocketRoute) {
+    ws.onMessage(raw => {
+      const [joinRef, ref, topic, event, payload] = JSON.parse(String(raw));
+      const reply = (response: Row) => ws.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response }]));
+      if (event !== 'phx_join') return reply({});
+      const bindings = (payload.config.postgres_changes as Row[]).map((b, i) => ({ ...b, id: i + 1, table: String(b.table) }));
+      this.listeners.push({ ws, topic, joinRef, bindings, user: this.userFrom(`Bearer ${payload.access_token}`) });
+      reply({ postgres_changes: bindings });
+    });
+    ws.onClose(() => { this.listeners = this.listeners.filter(l => l.ws !== ws); });
+  }
+
+  /** Sends a change to everyone who may read the row, like Supabase does. */
+  private async announce(message: string) {
+    const [table, type, id] = message.split(' ');
+    for (const l of this.listeners) {
+      const ids = l.bindings.filter(b => b.table === table).map(b => b.id);
+      const [row] = ids.length ? await as<{ j: Row }>(this.db, l.user, `select to_jsonb(t) as j from public.${ident(table!)} t where id = $1`, [id]).catch(() => []) : [];
+      if (!row) continue;
+      const data = { schema: 'public', table, type, commit_timestamp: new Date().toISOString(), columns: [], record: row.j, errors: null };
+      l.ws.send(JSON.stringify([l.joinRef, null, l.topic, 'postgres_changes', { ids, data }]));
+    }
   }
 
   /** Looks into the database directly (as its administrator). */
@@ -165,7 +208,7 @@ export class MockSupabase {
 
   private async rpc(user: TestUser | null, fn: string, args: Row): Promise<unknown> {
     const names = Object.keys(args);
-    const params = names.map(k => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]));
+    const params = names.map(k => (args[k] !== null && typeof args[k] === 'object' && !ARRAYS.has(k) ? JSON.stringify(args[k]) : args[k]));
     const callSql = `public.${ident(fn)}(${names.map((k, i) => `${ident(k)} => $${i + 1}`).join(', ')})`;
     if (fn === 'list_approvers') return as(this.db, user, `select * from ${callSql}`, params);
     const [r] = await as<{ r: unknown }>(this.db, user, `select ${callSql} as r`, params);
@@ -181,7 +224,8 @@ export class MockSupabase {
       if (RESERVED.has(col)) continue;
       const op = expr.slice(0, expr.indexOf('.'));
       const val = expr.slice(expr.indexOf('.') + 1);
-      const c = `${ident(col)}::text`;
+      // Dates and times are not compared as text.
+      const c = op === 'gte' || op === 'lte' ? ident(col) : `${ident(col)}::text`;
       if (op === 'is' && val === 'null') { where.push(`${c} is null`); continue; }
       const sign = { eq: '=', neq: '<>', gte: '>=', lte: '<=' }[op];
       if (op === 'in') params.push(val.replace(/^\(|\)$/g, '').split(',').filter(Boolean).map(x => x.replace(/^"(.*)"$/, '$1')));

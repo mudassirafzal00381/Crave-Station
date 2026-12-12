@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { TablesPage } from './pages/TablesPage';
 import { OrderPage } from './pages/OrderPage';
 import { KitchenPage } from './pages/KitchenPage';
+import { KitchenPapersPage } from './pages/KitchenPapersPage';
 import { BillingPage } from './pages/BillingPage';
 import { BillPage } from './pages/BillPage';
 import { BillDetailPage } from './pages/BillDetailPage';
@@ -56,6 +57,7 @@ export function App() {
             <Route path="/tables" element={<RequireRole screen="tables"><TablesPage /></RequireRole>} />
             <Route path="/order" element={<RequireRole screen="order"><OrderPage /></RequireRole>} />
             <Route path="/kitchen" element={<RequireRole screen="kitchen"><KitchenPage /></RequireRole>} />
+            <Route path="/kitchen/tickets" element={<RequireRole screen="kitchen"><KitchenPapersPage /></RequireRole>} />
             <Route path="/billing" element={<RequireRole screen="billing"><BillingPage /></RequireRole>} />
             <Route path="/billing/:billKey" element={<RequireRole screen="billing"><BillPage /></RequireRole>} />
             <Route path="/bills" element={<RequireRole screen="bills"><BillsPage /></RequireRole>} />

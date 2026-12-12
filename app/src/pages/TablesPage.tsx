@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { groupBills } from '../data/api';
-import { useOrders, useTables, useUnpaidBills } from '../data/queries';
+import { useKitchenBoard, useOrders, useTables, useUnpaidBills } from '../data/queries';
 import { computeBill } from '../lib/bill';
+import { readyOrders } from '../lib/kitchen';
 import { useCart } from '../state/cart';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -13,6 +14,7 @@ export function TablesPage() {
   const tables = useTables();
   const orders = useOrders();
   const unpaid = useUnpaidBills();
+  const board = useKitchenBoard().data ?? [];
   const navigate = useNavigate();
   const setTable = useCart(s => s.setTable);
   const setOrderType = useCart(s => s.setOrderType);
@@ -23,6 +25,10 @@ export function TablesPage() {
   const byTable = new Map(groups.filter(g => g.orderType === 'Dine-in').map(g => [g.tableId, g]));
   const printed = new Map((unpaid.data ?? []).filter(b => b.orderType === 'Dine-in').map(b => [b.tableId, b]));
   const others = groups.filter(g => g.orderType !== 'Dine-in');
+
+  const ready = readyOrders(board);
+  const readyTables = new Set(ready.map(t => t.tableId));
+  const numberOf = (orderId: string) => board.find(t => t.orderId === orderId)?.dayNo;
 
   const startOrder = (id: number) => { setTable(id); navigate('/order'); };
 
@@ -46,6 +52,7 @@ export function TablesPage() {
                 onClick={() => (busy ? setPicked(t.id) : startOrder(t.id))} aria-label={`Table ${t.id}, ${busy ? 'occupied' : 'free'}`}>
                 <span className="num">{t.id}</span>
                 <span className={`badge ${busy ? 'badge-amber' : 'badge-green'}`}>{busy ? 'Occupied' : t.status === 'reserved' ? 'Reserved' : 'Free'}</span>
+                {readyTables.has(t.id) && <span className="badge badge-green">Food ready</span>}
                 {g && <span className="small">{money(computeBill({ lines: g.lines }).sub)}</span>}
                 {bill && <span className="small">Bill not paid: {money(bill.total)}</span>}
               </button>
@@ -58,7 +65,7 @@ export function TablesPage() {
           <h2>Open takeaway & delivery</h2>
           {others.map(g => (
             <div key={g.billKey} className="row between wrap">
-              <span><strong>{g.orderType}</strong> · {g.billKey} {g.orders[0]?.customerPhone ? `· ${g.orders[0].customerPhone}` : ''}</span>
+              <span><strong>{g.orderType}</strong> · {numberOf(g.billKey) ? `#${numberOf(g.billKey)}` : g.billKey} {g.orders[0]?.customerPhone ? `· ${g.orders[0].customerPhone}` : ''}</span>
               <span className="row">{money(computeBill({ lines: g.lines }).sub)}
                 <Button variant="success" onClick={() => navigate(`/billing/${encodeURIComponent(g.billKey)}`)}>Bill</Button></span>
             </div>

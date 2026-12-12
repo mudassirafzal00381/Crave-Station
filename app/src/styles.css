@@ -131,6 +131,15 @@ textarea.input { min-height: 72px; }
 .ticket { border-top: 6px solid var(--amber); }
 .ticket.preparing { border-top-color: var(--blue); }
 .ticket.ready { border-top-color: var(--green); }
+.ticket.cancelled { border-top-color: var(--red); opacity: .85; }
+.ticket.soon { border-color: var(--amber); }
+.ticket.late { border-color: var(--red); background: #4a1414; }
+.ticket-time { font-size: 1.4rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ticket.soon .ticket-time { color: var(--amber); }
+.ticket.late .ticket-time { color: #fff; }
+.ticket-cancelled { color: #fca5a5; }
+.ready-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: #0f3d22; border: 2px solid var(--green); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 12px; }
+.ready-order { display: flex; align-items: center; gap: 8px; }
 .ticket-line { font-size: 1.1rem; font-weight: 800; padding: 4px 0; }
 
 /* Bill */

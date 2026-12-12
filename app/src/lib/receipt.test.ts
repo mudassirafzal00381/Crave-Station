@@ -1,5 +1,5 @@
 import { normalizeBrand } from './brand';
-import { buildKotHtml, buildReceiptHtml } from './receipt';
+import { buildKitchenTicketHtml, buildReceiptHtml, type KitchenPaper } from './receipt';
 import type { OrderLine } from '../data/types';
 
 const brand = normalizeBrand({
@@ -60,14 +60,27 @@ describe('receipt', () => {
   });
 });
 
-describe('KOT', () => {
-  it('has order type, table, item and modifier, note, and no prices', () => {
-    const t = text(buildKotHtml({ brand, printedAt: 'now', order: {
-      id: 'ORD1', orderType: 'Dine-in', tableId: 4, time: '08:15 pm', waiter: 'Ali', lines: [pepperoni], note: 'Well done', isAddOn: true,
-    } }));
-    for (const part of ['KITCHEN ORDER TICKET', 'DINE-IN · TABLE 4', 'ADD-ON ORDER', 'Order # ORD1', '1× Pepperoni Pizza (Large 12")', '+ Extra Cheese', 'SPECIAL INSTRUCTIONS Well done']) {
+describe('kitchen tickets', () => {
+  const paper: KitchenPaper = {
+    kind: 'kot', duplicate: false, dayNo: 12, orderId: 'ORD1', stationId: 2, stationName: 'Oven', orderType: 'Dine-in', tableId: 4, customerPhone: '', customerAddress: '',
+    note: 'Well done', waiter: 'Ali', isAddOn: true, lines: [{ name: 'Pepperoni Pizza (Large 12")', qty: 1, modifiers: ['Extra Cheese'], details: 'half <b>spicy</b>' }], reason: '', createdBy: 'Ali',
+  };
+  const of = (p: Partial<KitchenPaper>) => buildKitchenTicketHtml({ brand, paper: { ...paper, ...p }, orderedAt: '08:15 pm', printedAt: 'now' });
+  it('has number, table, station, item, extras and note, and no prices', () => {
+    const t = text(of({}));
+    for (const part of ['KITCHEN ORDER TICKET', '#12', 'DINE-IN · TABLE 4', 'OVEN', 'ADD-ON ORDER', 'Ordered 08:15 pm', '1× Pepperoni Pizza (Large 12")', '+ Extra Cheese', 'SPECIAL INSTRUCTIONS Well done']) {
       expect(t).toContain(part);
     }
-    expect(t).not.toMatch(/Rs \d/);
+    expect(t).not.toMatch(/Rs|CANCEL|DUPLICATE/);
+    expect(of({})).toContain('half &lt;b&gt;spicy&lt;/b&gt;');
+  });
+  it('a reprint says DUPLICATE; a delivery has phone and address', () => {
+    const t = text(of({ duplicate: true, orderType: 'Delivery', tableId: null, customerPhone: '0300-0000000', customerAddress: 'House 1, Test Street' }));
+    for (const part of ['DUPLICATE', 'REPRINT', 'DELIVERY', 'Phone 0300-0000000', 'Address: House 1, Test Street']) expect(t).toContain(part);
+  });
+  it('a CANCEL ticket cannot be taken for an order', () => {
+    const t = text(of({ kind: 'cancel', reason: 'customer changed', createdBy: 'Sana' }));
+    for (const part of ['*** CANCEL ***', 'DO NOT MAKE THESE ITEMS', 'CANCEL 1× Pepperoni', 'Cancelled by Sana', 'Reason customer changed']) expect(t).toContain(part);
+    expect(t).not.toContain('KITCHEN ORDER TICKET');
   });
 });

@@ -129,6 +129,8 @@ export interface BillDetail {
   bill: Bill; payments: Payment[]; adjustments: Adjustment[]; cancellations: Cancellation[];
   /** The kitchen had started at least one of its orders. */
   kitchenStarted: boolean;
+  /** Short number(s) of the day, as on the kitchen ticket: "12" or "12, 15". */
+  orderNo: string;
 }
 
 /** One payment part as sent to the database. */

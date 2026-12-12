@@ -180,9 +180,10 @@ test('the cashier enters a staff meal; a big loss needs a manager; the manager s
   await expect(page.getByRole('region', { name: /Wastage and other losses/ })).toContainText('Staff mealsMeal on duty1Rs. 40');
 });
 
-test('the kitchen sees only its orders and the loss entry', async ({ page }) => {
+test('a kitchen that the owner lets enter losses sees its orders and the loss entry, nothing else', async ({ page }) => {
   const mock = await MockSupabase.start(page);
   await seed(mock);
+  await mock.sql("update role_permissions set allowed = true where role = 'kitchen' and permission = 'losses'");
   await pinLogin(page, KITCHEN, KITCHEN.pin);
   await expect(page).toHaveURL(/\/kitchen$/);
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Kitchen', 'Losses']);
