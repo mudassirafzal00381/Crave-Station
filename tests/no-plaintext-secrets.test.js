@@ -60,10 +60,11 @@ test('vercel.json sends CSP and other security headers', () => {
   const all = v.headers.find(h => h.source === '/(.*)').headers;
   const get = (k) => (all.find(h => h.key === k) || {}).value || '';
   assert.match(get('Content-Security-Policy'), /default-src 'self'/);
-  assert.match(get('Content-Security-Policy'), /frame-ancestors 'none'/);
+  // Same origin only: the app prints receipts through its own frames; other sites cannot frame it.
+  assert.match(get('Content-Security-Policy'), /frame-ancestors 'self'/);
   assert.match(get('Content-Security-Policy'), /object-src 'none'/);
   assert.equal(get('X-Content-Type-Options'), 'nosniff');
-  assert.equal(get('X-Frame-Options'), 'DENY');
+  assert.equal(get('X-Frame-Options'), 'SAMEORIGIN');
   assert.match(get('Strict-Transport-Security'), /max-age=\d+/);
-  assert.equal(v.outputDirectory, 'renderer', 'only the app folder is published');
+  assert.equal(v.outputDirectory, 'app/dist', 'only the app folder is published');
 });
