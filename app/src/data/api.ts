@@ -27,6 +27,8 @@ import type {
 let db: Db = supabase;
 /** Tests swap the client. */
 export function setClient(c: Db): void { db = c; }
+/** For the other data files (stock.ts). */
+export const client = () => db;
 
 const nowIso = () => new Date().toISOString();
 
@@ -35,7 +37,7 @@ export const newKey = () => crypto.randomUUID();
 
 type Fn = keyof Database['public']['Functions'];
 /** Calls a database function; its error text is written for the cashier. */
-async function call(fn: Fn, args: Record<string, unknown> = {}): Promise<unknown> {
+export async function call(fn: Fn, args: Record<string, unknown> = {}): Promise<unknown> {
   return checkMaybe(await db.rpc(fn, args as never) as { data: unknown; error: { message: string; code?: string } | null });
 }
 
@@ -354,10 +356,14 @@ export async function voidBill(a: { key: string; billId: string; reopen: boolean
   }));
 }
 
-export async function refundBill(a: { key: string; billId: string; amount: number; method: PaymentMethod; reason: Reason; approvalId: string }): Promise<Bill> {
+export async function refundBill(a: { key: string; billId: string; amount: number; method: PaymentMethod; reason: Reason; approvalId: string;
+  /** Was the food already made? Then it is waste instead of back in stock. Asked when the whole bill is refunded. */
+  foodPrepared?: boolean;
+}): Promise<Bill> {
   return asBill(await call('refund_bill', {
     p_key: a.key, p_bill_id: a.billId, p_amount: toRupees(a.amount), p_method: a.method, p_reason_code: a.reason.code,
     p_reason_text: a.reason.text, p_approval: a.approvalId, p_device: deviceLabel(),
+    ...(a.foodPrepared === undefined ? {} : { p_food_prepared: a.foodPrepared }),
   }));
 }
 
@@ -373,14 +379,15 @@ export async function fetchBillDetail(id: string): Promise<BillDetail | null> {
   const row = checkMaybe(await db.from('bill_list').select('*').eq('id', id).maybeSingle());
   if (!row) return null;
   const bill = billFromRow(row);
-  const [pays, adjs, cancels] = await Promise.all([
+  const [pays, adjs, cancels, orders] = await Promise.all([
     db.from('payments').select('*').eq('bill_id', id).order('created_at'),
     db.from('bill_adjustments').select('*').eq('bill_id', id).order('created_at'),
     db.from('order_cancellations').select('*').in('order_id', bill.orderIds).order('created_at'),
+    db.from('orders').select('id, kitchen_started_at').in('id', bill.orderIds),
   ]);
   return {
     bill, payments: check(pays).map(paymentFromRow), adjustments: check(adjs).map(adjustmentFromRow),
-    cancellations: check(cancels).map(cancellationFromRow),
+    cancellations: check(cancels).map(cancellationFromRow), kitchenStarted: check(orders).some(o => !!o.kitchen_started_at),
   };
 }
 

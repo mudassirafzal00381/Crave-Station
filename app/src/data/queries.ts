@@ -5,6 +5,7 @@ import {
   fetchActiveOrders, fetchApprovers, fetchBillDetail, fetchBills, fetchCashierReport, fetchDay, fetchDayCloses, fetchMenu,
   fetchOrderItems, fetchTables,
 } from './api';
+import { fetchCosts, fetchGaps, fetchIngredients, fetchMoves, fetchRecipes } from './stock';
 
 export const LIVE_MS = 5_000;
 
@@ -15,16 +16,25 @@ export const keys = {
   bills: ['bills'] as const,
   reports: ['reports'] as const,
   approvers: ['approvers'] as const,
+  stock: ['stock'] as const,
 };
 
 /** After anything that changes orders or money. */
 export const refreshBilling = (qc: QueryClient) =>
-  Promise.all([keys.orders, keys.bills, keys.tables, keys.reports].map(queryKey => qc.invalidateQueries({ queryKey })));
+  Promise.all([keys.orders, keys.bills, keys.tables, keys.reports, keys.stock].map(queryKey => qc.invalidateQueries({ queryKey })));
 
 export const useMenu = () => useQuery({ queryKey: keys.menu, queryFn: fetchMenu, staleTime: 60_000 });
 export const useTables = () => useQuery({ queryKey: keys.tables, queryFn: fetchTables, refetchInterval: LIVE_MS });
 export const useOrders = () => useQuery({ queryKey: keys.orders, queryFn: fetchActiveOrders, refetchInterval: LIVE_MS });
 export const useOrderItems = (orderId: string) => useQuery({ queryKey: [...keys.orders, 'items', orderId], queryFn: () => fetchOrderItems(orderId) });
+/** Ingredients with their stock (owner / manager). */
+export const useIngredients = (enabled = true) =>
+  useQuery({ queryKey: [...keys.stock, 'levels'], queryFn: fetchIngredients, refetchInterval: 60_000, enabled });
+export const useMoves = (id: number) => useQuery({ queryKey: [...keys.stock, 'moves', id], queryFn: () => fetchMoves(id) });
+export const useGaps = () => useQuery({ queryKey: [...keys.stock, 'gaps'], queryFn: fetchGaps });
+export const useCosts = () => useQuery({ queryKey: [...keys.stock, 'costs'], queryFn: fetchCosts });
+export const useRecipes = (kind: 'item' | 'extra', id: number) =>
+  useQuery({ queryKey: [...keys.stock, 'recipes', kind, id], queryFn: () => fetchRecipes(kind, id), staleTime: 0, gcTime: 0 });
 /** Printed bills that are not paid yet. */
 export const useUnpaidBills = () => useQuery({ queryKey: [...keys.bills, 'open'], queryFn: () => fetchBills({ status: 'open' }), refetchInterval: LIVE_MS });
 export const useBills = (date: string) => useQuery({ queryKey: [...keys.bills, 'list', date], queryFn: () => fetchBills({ date: date || undefined }) });

@@ -20,6 +20,7 @@ import { ReceiptPage } from './pages/ReceiptPage';
 // Back-office screens load on demand (smaller first load on cashier tablets).
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const MenuAdminPage = lazy(() => import('./pages/MenuAdminPage'));
+const StockPage = lazy(() => import('./pages/StockPage'));
 const StaffPage = lazy(() => import('./pages/StaffPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
@@ -54,6 +55,7 @@ export function App() {
             <Route path="/reports" element={<RequireRole screen="reports"><ReportsPage /></RequireRole>} />
             <Route path="/receipt/:billId" element={<RequireRole screen="billing"><ReceiptPage /></RequireRole>} />
             <Route path="/menu" element={<RequireRole screen="menu"><MenuAdminPage /></RequireRole>} />
+            <Route path="/stock" element={<RequireRole screen="stock"><StockPage /></RequireRole>} />
             <Route path="/staff" element={<RequireRole screen="staff"><StaffPage /></RequireRole>} />
             <Route path="/settings" element={<RequireRole screen="settings"><SettingsPage /></RequireRole>} />
           </Route>

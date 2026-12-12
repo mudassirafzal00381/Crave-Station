@@ -19,6 +19,8 @@ export interface OrderLine {
   dealId?: number;
   size?: string;         // size label, e.g. 'Large 12"'
   modifiers?: Modifier[];
+  /** Deals: the item chosen for each piece of a part like "any Large pizza"; null = not on the list. */
+  choices?: { componentId: number; itemId: number | null }[];
 }
 
 export interface Variant { code: string; label: string; price: number }
@@ -123,7 +125,11 @@ export interface Cancellation {
   reasonCode: string; reasonText: string; cancelledBy: string; approvedBy: string; createdAt: string;
 }
 
-export interface BillDetail { bill: Bill; payments: Payment[]; adjustments: Adjustment[]; cancellations: Cancellation[] }
+export interface BillDetail {
+  bill: Bill; payments: Payment[]; adjustments: Adjustment[]; cancellations: Cancellation[];
+  /** The kitchen had started at least one of its orders. */
+  kitchenStarted: boolean;
+}
 
 /** One payment part as sent to the database. */
 export interface PaymentPart { method: PaymentMethod; amount: number; tendered?: number; reference?: string }

@@ -3,6 +3,8 @@
 // One deliberate edit after generation, keep it when regenerating:
 // Insert.updated_at is `string | null`: the sync_guard trigger (migration 0001)
 // of the legacy tables needs NULL to mean "new row".
+// The objects of migrations 0014 and 0015 (Phase 6A) were added by hand, because
+// they are not on the live project yet: regenerate once they are.
 export type Json =
   | string
   | number
@@ -19,6 +21,189 @@ export type Database = {
   }
   public: {
     Tables: {
+      ingredients: {
+        Row: {
+          active: boolean
+          avg_cost: number
+          category: string
+          created_at: string
+          id: number
+          min_level: number
+          name: string
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          avg_cost?: number
+          category?: string
+          created_at?: string
+          id?: never
+          min_level?: number
+          name: string
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          avg_cost?: number
+          category?: string
+          created_at?: string
+          id?: never
+          min_level?: number
+          name?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      modifier_recipes: {
+        Row: {
+          ingredient_id: number
+          option_id: number
+          qty: number
+          size_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          ingredient_id: number
+          option_id: number
+          qty: number
+          size_code?: string
+        }
+        Update: {
+          ingredient_id?: number
+          option_id?: number
+          qty?: number
+          size_code?: string
+        }
+        Relationships: []
+      }
+      recipes: {
+        Row: {
+          ingredient_id: number
+          menu_item_id: number
+          qty: number
+          size_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          ingredient_id: number
+          menu_item_id: number
+          qty: number
+          size_code?: string
+        }
+        Update: {
+          ingredient_id?: number
+          menu_item_id?: number
+          qty?: number
+          size_code?: string
+        }
+        Relationships: []
+      }
+      stock_gaps: {
+        Row: {
+          bill_id: string
+          created_at: string
+          id: number
+          item_name: string
+          order_item_id: number
+          qty: number
+          reason: string
+          size_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          bill_id: string
+          created_at?: string
+          id?: never
+          item_name: string
+          order_item_id: number
+          qty: number
+          reason: string
+          size_code?: string
+        }
+        Update: {
+          bill_id?: string
+          created_at?: string
+          id?: never
+          item_name?: string
+          order_item_id?: number
+          qty?: number
+          reason?: string
+          size_code?: string
+        }
+        Relationships: []
+      }
+      stock_ledger: {
+        Row: {
+          business_date: string
+          created_at: string
+          id: number
+          ingredient_id: number
+          qty_delta: number
+          reason: string
+          ref_id: string
+          ref_type: string
+          type: string
+          unit_cost: number
+          user_id: string | null
+          user_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          created_at?: string
+          id?: never
+          ingredient_id: number
+          qty_delta: number
+          reason?: string
+          ref_id: string
+          ref_type: string
+          type: string
+          unit_cost?: number
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          business_date?: string
+          created_at?: string
+          id?: never
+          ingredient_id?: number
+          qty_delta?: number
+          reason?: string
+          ref_id?: string
+          ref_type?: string
+          type?: string
+          unit_cost?: number
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: []
+      }
+      units: {
+        Row: {
+          big_factor: number
+          big_unit: string
+          code: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          big_factor: number
+          big_unit: string
+          code: string
+          name: string
+        }
+        Update: {
+          big_factor?: number
+          big_unit?: string
+          code?: string
+          name?: string
+        }
+        Relationships: []
+      }
       app_users: {
         Row: {
           deleted_at: string | null
@@ -95,6 +280,7 @@ export type Database = {
       }
       bill_adjustments: {
         Row: {
+          food_prepared: boolean | null
           amount: number
           approved_by: string | null
           approved_by_name: string
@@ -113,6 +299,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          food_prepared?: boolean | null
           amount: number
           approved_by?: string | null
           approved_by_name?: string
@@ -130,6 +317,7 @@ export type Database = {
           type: string
         }
         Update: {
+          food_prepared?: boolean | null
           amount?: number
           approved_by?: string | null
           approved_by_name?: string
@@ -1079,6 +1267,8 @@ export type Database = {
       }
       order_items: {
         Row: {
+          size_code: string | null
+          components: Json | null
           created_at: string
           deal_id: number | null
           description: string
@@ -1094,6 +1284,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          size_code?: string | null
+          components?: Json | null
           created_at?: string
           deal_id?: number | null
           description?: string
@@ -1108,6 +1300,8 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          size_code?: string | null
+          components?: Json | null
           created_at?: string
           deal_id?: number | null
           description?: string
@@ -1537,6 +1731,48 @@ export type Database = {
       }
     }
     Views: {
+      menu_costs: {
+        Row: {
+          complete: boolean | null
+          cost: number | null
+          estimate: boolean | null
+          food_cost_percent: number | null
+          kind: string | null
+          margin: number | null
+          no_cost: number | null
+          price: number | null
+          ref_id: number | null
+          size_code: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      stock_gap_summary: {
+        Row: {
+          item_name: string | null
+          last_sold: string | null
+          qty: number | null
+          reason: string | null
+          size_code: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      stock_levels: {
+        Row: {
+          active: boolean | null
+          avg_cost: number | null
+          category: string | null
+          id: number | null
+          min_level: number | null
+          name: string | null
+          status: string | null
+          stock: number | null
+          unit: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       bill_list: {
         Row: {
           business_date: string | null
@@ -1659,12 +1895,43 @@ export type Database = {
         }
         Returns: Json
       }
+      import_stock_file: {
+        Args: { p_apply: boolean; p_device?: string; p_kind: string; p_rows: Json }
+        Returns: Json
+      }
+      record_stock: {
+        Args: {
+          p_device?: string
+          p_ingredient_id: number
+          p_key: string
+          p_qty: number
+          p_reason?: string
+          p_total_cost?: number
+          p_type: string
+        }
+        Returns: number
+      }
+      save_ingredient: {
+        Args: { p_device?: string; p_ingredient: Json }
+        Returns: number
+      }
+      save_recipe: {
+        Args: {
+          p_device?: string
+          p_kind: string
+          p_lines: Json
+          p_size: string
+          p_target: number
+        }
+        Returns: undefined
+      }
       refund_bill: {
         Args: {
           p_amount: number
           p_approval: string
           p_bill_id: string
           p_device?: string
+          p_food_prepared?: boolean
           p_key: string
           p_method: string
           p_reason_code: string

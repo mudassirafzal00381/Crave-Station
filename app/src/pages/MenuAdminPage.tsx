@@ -1,6 +1,7 @@
 // Menu admin (owner / manager): categories, items with sizes, sizes,
 // modifier groups with a price per size, deals with their parts.
 // Nothing is deleted: "Remove" retires a row (deleted_at / active = false).
+// Recipes per item, size and extra, with their cost and margin, open from here.
 // Every price change writes audit_log through a database trigger (0005).
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -8,7 +9,8 @@ import {
   retireCategory, retireDeal, retireMenuItem, saveCategory, saveDeal, saveMenuItem, saveModifierGroup, saveModifierOption, saveSize,
   type DealComponentDraft,
 } from '../data/api';
-import { keys, useMenu } from '../data/queries';
+import { keys, useCosts, useMenu } from '../data/queries';
+import { costKey, type CostKind } from '../data/stock';
 import type { Deal, MenuData, MenuItem, MenuSize, ModifierGroup, ModifierOption, Variant } from '../data/types';
 import { parseRupeesInput, toRupees } from '../lib/money';
 import { Button } from '../ui/Button';
@@ -16,6 +18,7 @@ import { Check, Field, Input, Select, TextArea } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { PriceTbdBanner } from '../ui/PriceTbdBanner';
 import { QueryState } from '../ui/QueryState';
+import { RecipeModal, type RecipeTarget } from '../ui/RecipeModal';
 import { useMoney } from '../ui/money';
 import { toast, toastError } from '../ui/toast';
 
@@ -29,6 +32,24 @@ function useSave<T>(fn: (v: T) => Promise<unknown>, done?: () => void) {
     onSuccess: () => { toast('Saved ✓'); void qc.invalidateQueries({ queryKey: keys.menu }); done?.(); },
     onError: toastError,
   });
+}
+
+/** Recipe cost, food cost % and margin of one item, size, extra or deal. */
+function CostText({ kind, id, size }: { kind: CostKind; id: number; size: string }) {
+  const costs = useCosts();
+  const money = useMoney();
+  if (!costs.data) return <span className="muted">{costs.error ? 'cost not loaded' : '…'}</span>;
+  const c = costs.data.get(costKey(kind, id, size));
+  if (!c || !c.complete) return <span className="badge">{kind === 'deal' ? 'Recipe missing for a part' : 'No recipe'}</span>;
+  return (
+    <>
+      <span>cost {c.estimate && 'up to '}{money(c.cost)}</span>
+      {c.foodCostPercent !== null && c.margin !== null
+        ? <span> · food cost {c.foodCostPercent}% · margin <span className={c.margin < 0 ? 'error' : ''}>{money(c.margin)}</span></span>
+        : <span className="muted"> · no price yet</span>}
+      {c.noCost > 0 && <span className="badge badge-amber" style={{ marginLeft: 6 }}>{c.noCost} ingredient(s) without cost</span>}
+    </>
+  );
 }
 
 // ── Items ──────────────────────────────────────────────────────────────────
@@ -96,6 +117,7 @@ function ItemEditor({ menu, item, onClose }: { menu: MenuData; item: MenuItem | 
 function ItemsTab({ menu }: { menu: MenuData }) {
   const money = useMoney();
   const [edit, setEdit] = useState<MenuItem | null | 'new'>(null);
+  const [recipe, setRecipe] = useState<RecipeTarget | null>(null);
   const retire = useSave(retireMenuItem);
   return (
     <div className="stack">
@@ -108,11 +130,14 @@ function ItemsTab({ menu }: { menu: MenuData }) {
             <h2>{c.name}</h2>
             <table className="list"><tbody>
               {items.map(i => (
-                <tr key={i.id}>
+                <tr key={i.id} data-testid="menu-item">
                   <td><strong>{i.name}</strong>{!i.available && <span className="badge" style={{ marginLeft: 6 }}>Off</span>}
                     {i.priceTbd && <span className="badge badge-amber" style={{ marginLeft: 6 }}>PRICE_TBD</span>}</td>
-                  <td className="small">{i.variants.length ? i.variants.map(v => `${v.code || v.label} ${money(v.price)}`).join(' · ') : money(i.salePrice || i.price)}</td>
+                  <td className="small">{(i.variants.length ? i.variants : [{ code: '', label: '', price: i.salePrice || i.price }]).map(v => (
+                    <div key={v.code || v.label} data-testid="cost-line"><strong>{v.code || v.label} {money(v.price)}</strong> · <CostText kind="item" id={i.id} size={v.code} /></div>
+                  ))}</td>
                   <td className="right"><div className="row" style={{ justifyContent: 'flex-end' }}>
+                    <Button onClick={() => setRecipe({ kind: 'item', id: i.id, name: i.name, sizes: i.variants.length ? i.variants : [{ code: '', label: '' }] })}>Recipe</Button>
                     <Button onClick={() => setEdit(i)}>Edit</Button>
                     <Button variant="danger" onClick={() => { if (window.confirm(`Remove ${i.name} from the menu?`)) retire.mutate(i.id); }}>Remove</Button>
                   </div></td>
@@ -122,6 +147,7 @@ function ItemsTab({ menu }: { menu: MenuData }) {
           </div>
         );
       })}
+      {recipe && <RecipeModal target={recipe} onClose={() => setRecipe(null)} />}
       {edit && <ItemEditor menu={menu} item={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
     </div>
   );
@@ -258,6 +284,8 @@ function ModifiersTab({ menu }: { menu: MenuData }) {
   const money = useMoney();
   const [groupEdit, setGroupEdit] = useState<ModifierGroup | null | 'new'>(null);
   const [optEdit, setOptEdit] = useState<{ group: ModifierGroup; option: ModifierOption | null } | null>(null);
+  const [recipe, setRecipe] = useState<RecipeTarget | null>(null);
+  const sizes = [{ code: '', label: 'All sizes' }, ...menu.sizes.filter(s => s.active)];
   return (
     <div className="stack">
       <div><Button variant="primary" size="lg" onClick={() => setGroupEdit('new')}>+ New group</Button></div>
@@ -272,13 +300,19 @@ function ModifiersTab({ menu }: { menu: MenuData }) {
             {g.options.map(o => (
               <tr key={o.id}>
                 <td>{o.name} {!o.active && <span className="badge">Off</span>} {o.priceTbd && <span className="badge badge-amber">PRICE_TBD</span>}</td>
-                <td className="small">{Object.entries(o.prices).map(([k, p]) => `${k || '—'} ${money(p)}`).join(' · ')}</td>
-                <td className="right"><Button onClick={() => setOptEdit({ group: g, option: o })}>Edit</Button></td>
+                <td className="small">{Object.entries(o.prices).map(([k, p]) => (
+                  <div key={k}><strong>{k || '—'} {money(p)}</strong> · <CostText kind="extra" id={o.id} size={k} /></div>
+                ))}</td>
+                <td className="right"><div className="row" style={{ justifyContent: 'flex-end' }}>
+                  <Button aria-label={`Recipe ${o.name}`} onClick={() => setRecipe({ kind: 'extra', id: o.id, name: o.name, sizes })}>Recipe</Button>
+                  <Button onClick={() => setOptEdit({ group: g, option: o })}>Edit</Button>
+                </div></td>
               </tr>
             ))}
           </tbody></table>
         </div>
       ))}
+      {recipe && <RecipeModal target={recipe} onClose={() => setRecipe(null)} />}
       {groupEdit && <GroupEditor menu={menu} group={groupEdit === 'new' ? null : groupEdit} onClose={() => setGroupEdit(null)} />}
       {optEdit && <OptionEditor menu={menu} group={optEdit.group} option={optEdit.option} onClose={() => setOptEdit(null)} />}
     </div>
@@ -357,7 +391,7 @@ function DealsTab({ menu }: { menu: MenuData }) {
           <tr key={d.id}>
             <td><strong>{d.name}</strong> {d.priceTbd && <span className="badge badge-amber">PRICE_TBD</span>}
               <div className="small muted">{(d.components.filter(c => c.active).map(c => `${c.qty > 1 ? c.qty + '× ' : ''}${c.label}`).join(' + ')) || d.items.join(' + ')}</div></td>
-            <td>{money(d.price)}</td>
+            <td className="small"><strong>{money(d.price)}</strong> · <CostText kind="deal" id={d.id} size="" /></td>
             <td className="right"><div className="row" style={{ justifyContent: 'flex-end' }}>
               <Button onClick={() => setEdit(d)}>Edit</Button>
               <Button variant="danger" onClick={() => { if (window.confirm(`Remove deal ${d.name}?`)) retire.mutate(d.id); }}>Remove</Button>

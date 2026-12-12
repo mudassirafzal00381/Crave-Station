@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { useIngredients } from '../data/queries';
 import { canUse, roleLabel, type Screen } from '../lib/roles';
 import { useBrand } from '../state/brand';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -12,6 +13,7 @@ const LINKS: { to: string; label: string; screen: Screen }[] = [
   { to: '/bills', label: 'Bills', screen: 'bills' },
   { to: '/reports', label: 'Reports', screen: 'reports' },
   { to: '/menu', label: 'Menu', screen: 'menu' },
+  { to: '/stock', label: 'Stock', screen: 'stock' },
   { to: '/staff', label: 'Staff', screen: 'staff' },
   { to: '/settings', label: 'Business', screen: 'settings' },
 ];
@@ -20,6 +22,8 @@ export function AppShell() {
   const { profile, signOut } = useAuth();
   const brand = useBrand();
   const loc = useLocation();
+  const stock = useIngredients(canUse(profile?.role, 'stock'));
+  const alerts = (stock.data ?? []).filter(i => i.active && i.status !== 'ok').length;
   if (!profile) return null;
   return (
     <div className="shell">
@@ -30,7 +34,9 @@ export function AppShell() {
         </div>
         <nav className="nav" aria-label="Main">
           {LINKS.filter(l => canUse(profile.role, l.screen)).map(l => (
-            <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
+            <NavLink key={l.to} to={l.to}>
+              {l.label}{l.screen === 'stock' && alerts > 0 && <span className="badge badge-amber" style={{ marginLeft: 6 }} title="Low or below zero">{alerts}</span>}
+            </NavLink>
           ))}
         </nav>
         <div className="row">

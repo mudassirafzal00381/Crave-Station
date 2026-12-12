@@ -161,3 +161,7 @@ textarea.input { min-height: 72px; }
 .spinner { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: var(--text-2); }
 table.list { width: 100%; border-collapse: collapse; }
 table.list th, table.list td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+
+/* Recipe editor */
+.recipe-line { display: grid; grid-template-columns: minmax(120px, 1fr) 110px 34px 90px auto; gap: 8px; align-items: center; }
+@media (max-width: 600px) { .recipe-line { grid-template-columns: 1fr 90px 34px auto; } .recipe-line > .right { display: none; } }

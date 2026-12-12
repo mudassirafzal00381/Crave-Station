@@ -4,14 +4,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlreadySentError, submitOrder, validateNewOrder } from '../data/api';
 import { effectivePrice } from '../data/mappers';
 import { refreshBilling, useMenu, useTables } from '../data/queries';
-import { ORDER_TYPES, type Deal, type MenuData, type MenuItem, type Modifier, type ModifierGroup, type Variant } from '../data/types';
+import { ORDER_TYPES, type Deal, type MenuData, type MenuItem, type Modifier, type ModifierGroup, type OrderLine, type Variant } from '../data/types';
 import { computeBill, lineTotal, unitPrice } from '../lib/bill';
 import { dateTimeText } from '../lib/businessDate';
 import { printHtml } from '../lib/print';
 import { buildKotHtml } from '../lib/receipt';
 import { useBrand } from '../state/brand';
 import { useCart } from '../state/cart';
-import { autoPrintKot, modifierGroupsFor, optionPrice } from '../lib/menuRules';
+import { autoPrintKot, dealChoices, dealText, modifierGroupsFor, optionPrice, type DealChoice } from '../lib/menuRules';
 import { Button } from '../ui/Button';
 import { Check, Field, Input, Select, TextArea } from '../ui/Field';
 import { Modal } from '../ui/Modal';
@@ -76,6 +76,34 @@ function ModifierPicker({ menu, item, variant, onDone, onCancel }: {
   );
 }
 
+const NOT_LISTED = 'none';
+
+/** Which pizza, drink … goes into the deal: the kitchen needs it, and the stock is taken from its recipe. */
+function DealPicker({ deal, choices, onDone, onCancel }: {
+  deal: Deal; choices: DealChoice[]; onDone: (picked: { componentId: number; itemId: number | null }[]) => void; onCancel: () => void;
+}) {
+  const [picked, setPicked] = useState<string[]>(() => choices.map(c => (c.items.length ? '' : NOT_LISTED)));
+  return (
+    <Modal title={`${deal.name}: choose the items`} onClose={onCancel}>
+      <div className="stack">
+        {choices.map((c, i) => (
+          <Field key={i} label={c.label}>
+            <Select value={picked[i]} onChange={e => setPicked(picked.map((p, j) => (j === i ? e.target.value : p)))}>
+              <option value="">— choose —</option>
+              {c.items.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <option value={NOT_LISTED}>Not in this list</option>
+            </Select>
+          </Field>
+        ))}
+        <Button variant="primary" size="lg" block disabled={picked.includes('')}
+          onClick={() => onDone(choices.map((c, i) => ({ componentId: c.componentId, itemId: picked[i] === NOT_LISTED ? null : Number(picked[i]) })))}>
+          Add to order
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 export function OrderPage() {
   const menuQ = useMenu();
   const tablesQ = useTables();
@@ -88,6 +116,7 @@ export function OrderPage() {
   const [search, setSearch] = useState('');
   const [sizeFor, setSizeFor] = useState<MenuItem | null>(null);
   const [modsFor, setModsFor] = useState<{ item: MenuItem; variant: Variant | null } | null>(null);
+  const [dealFor, setDealFor] = useState<{ deal: Deal; choices: DealChoice[] } | null>(null);
   const [printKot, setPrintKot] = useState(autoPrintKot.get());
 
   useEffect(() => { void useCart.getState().restore(); }, []);
@@ -118,10 +147,16 @@ export function OrderPage() {
     else addItem(item, v, []);
   };
 
-  const addDeal = (d: Deal) => {
-    const parts = d.components.filter(c => c.active).map(c => `${c.qty > 1 ? c.qty + '× ' : ''}${c.label}`);
-    cart.add({ name: `Deal: ${d.name}`, qty: 1, price: d.price, dealId: d.id, desc: (parts.length ? parts : d.items).join(' + ') });
+  const addDeal = (d: Deal, choices: NonNullable<OrderLine['choices']>) => {
+    if (!menu) return;
+    cart.add({ name: `Deal: ${d.name}`, qty: 1, price: d.price, dealId: d.id, desc: dealText(menu, d, choices), choices: choices.length ? choices : undefined });
     toast(`${d.name} added`);
+  };
+
+  const pickDeal = (d: Deal) => {
+    const choices = menu ? dealChoices(menu, d) : [];
+    if (choices.some(c => c.items.length)) setDealFor({ deal: d, choices });
+    else addDeal(d, choices.map(c => ({ componentId: c.componentId, itemId: null })));
   };
 
   const send = useMutation({
@@ -190,7 +225,7 @@ export function OrderPage() {
               </button>
             ))}
             {visibleDeals.map(d => (
-              <button key={d.id} type="button" className="menu-tile deal" disabled={!d.available} onClick={() => addDeal(d)}>
+              <button key={d.id} type="button" className="menu-tile deal" disabled={!d.available} onClick={() => pickDeal(d)}>
                 <span className="name">{d.name}</span>
                 <span className="tiny muted">{(d.components.length ? d.components.map(c => c.label) : d.items).join(' + ')}</span>
                 <span className="price">{money(d.price)}{d.priceTbd && <span className="badge badge-amber" style={{ marginLeft: 6 }}>TBD</span>}</span>
@@ -244,6 +279,10 @@ export function OrderPage() {
             ))}
           </div>
         </Modal>
+      )}
+      {dealFor && (
+        <DealPicker deal={dealFor.deal} choices={dealFor.choices} onCancel={() => setDealFor(null)}
+          onDone={picked => { addDeal(dealFor.deal, picked); setDealFor(null); }} />
       )}
       {modsFor && menu && (
         <ModifierPicker menu={menu} item={modsFor.item} variant={modsFor.variant}

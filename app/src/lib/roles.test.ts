@@ -7,6 +7,7 @@ describe('screen access by role', () => {
     expect(canUse('cashier', 'staff')).toBe(false);
     expect(canUse('cashier', 'bills')).toBe(true);
     expect(canUse('cashier', 'reports')).toBe(false);
+    expect(canUse('cashier', 'stock') || canUse('kitchen', 'stock')).toBe(false);
   });
   it('kitchen sees only the kitchen list', () => {
     expect(canUse('kitchen', 'kitchen')).toBe(true);

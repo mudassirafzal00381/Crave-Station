@@ -67,7 +67,7 @@ function VoidModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   );
 }
 
-function RefundModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
+function RefundModal({ bill, kitchenStarted, onClose }: { bill: Bill; kitchenStarted: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const money = useMoney();
   const { currencySymbol } = useBrand();
@@ -75,12 +75,16 @@ function RefundModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const [key] = useState(newKey);
   const [amount, setAmount] = useState(String(left / 100));
   const [method, setMethod] = useState<PaymentMethod>(bill.methods[0] ?? 'cash');
+  const [made, setMade] = useState(kitchenStarted ? 'yes' : '');
   const paisa = parseRupeesInput(amount);
+  // Stock only moves when the whole bill is refunded (migration 0015).
+  const whole = paisa === left;
   return (
     <ApprovalModal title={`Refund bill ${bill.invoiceNo}`} action="refund" target={bill.id} amount={paisa} confirmLabel={`Refund ${money(paisa)}`}
-      blocked={paisa <= 0 ? 'Enter the refund amount.' : paisa > left ? `Only ${money(left)} is left to refund.` : null}
+      blocked={paisa <= 0 ? 'Enter the refund amount.' : paisa > left ? `Only ${money(left)} is left to refund.`
+        : whole && !made ? 'Say whether the food was already made.' : null}
       run={async (approvalId, reason) => {
-        await refundBill({ key, billId: bill.id, amount: paisa, method, reason, approvalId });
+        await refundBill({ key, billId: bill.id, amount: paisa, method, reason, approvalId, foodPrepared: whole ? made === 'yes' : undefined });
         toast('Refund recorded');
         onClose();
         await refreshBilling(qc);
@@ -93,6 +97,15 @@ function RefundModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
           </Select>
         </Field>
       </div>
+      {whole && (
+        <Field label="Was the food already made?">
+          <Select value={made} disabled={kitchenStarted} onChange={e => setMade(e.target.value)}>
+            <option value="">— choose —</option>
+            <option value="yes">Yes, it is wasted</option>
+            <option value="no">No, nothing was made</option>
+          </Select>
+        </Field>
+      )}
     </ApprovalModal>
   );
 }
@@ -183,7 +196,7 @@ export function BillDetailPage() {
             )}
           </div>
           {modal === 'void' && <VoidModal bill={d.bill} onClose={() => setModal(null)} />}
-          {modal === 'refund' && <RefundModal bill={d.bill} onClose={() => setModal(null)} />}
+          {modal === 'refund' && <RefundModal bill={d.bill} kitchenStarted={d.kitchenStarted} onClose={() => setModal(null)} />}
         </div>
       )}
     </QueryState>

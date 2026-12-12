@@ -52,6 +52,7 @@ export function lineToJson(l: OrderLine): Json {
   if (l.modifiers?.length) {
     out.modifiers = l.modifiers.map(m => ({ group: m.group ?? '', name: m.name, price: toRupees(m.price) }));
   }
+  if (l.choices?.length) out.choices = l.choices.map(c => ({ componentId: c.componentId, itemId: c.itemId }));
   return out;
 }
 
