@@ -6,7 +6,7 @@ import type { Role } from '../data/types';
 
 function renderAt(path: string, role: Role | null, status: AuthValue['status'] = role ? 'signedIn' : 'signedOut') {
   const value: AuthValue = {
-    status, endReason: null, profile: role ? { userId: 'u', username: 'u', name: 'U', role, active: true } : null,
+    status, endReason: null, profile: role ? { userId: 'u', username: 'u', name: 'U', role, active: true, permissions: role === 'manager' ? ['orders', 'menu'] : role === 'cashier' ? ['orders'] : [] } : null,
     signInOwner: async () => {}, signInPin: async () => {}, signOut: async () => {},
   };
   return render(

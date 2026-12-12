@@ -1,24 +1,39 @@
-import { canUse, createIdleTimer, homeFor, idleMinutesFor, isValidPin, manageableRoles } from './roles';
+import { can, canUse, createIdleTimer, homeFor, idleMinutesFor, isValidPin, manageableRoles, type Who } from './roles';
+import type { Permission, Role } from '../data/types';
+
+// The database's starting values (0018).
+const P: Partial<Record<Role, Permission[]>> = {
+  manager: ['orders', 'cash', 'losses', 'menu', 'recipes', 'purchases', 'stock', 'costs', 'reports', 'cash_review', 'payroll', 'staff', 'settings'],
+  cashier: ['orders', 'cash', 'losses'], kitchen: ['losses'],
+};
+const who = (role: Role): Who => ({ role, permissions: P[role] ?? [] });
 
 describe('screen access by role', () => {
   it('cashier takes orders and bills, but cannot open menu admin or staff', () => {
-    expect(['tables', 'order', 'kitchen', 'billing'].every(s => canUse('cashier', s as never))).toBe(true);
-    expect(canUse('cashier', 'menu')).toBe(false);
-    expect(canUse('cashier', 'staff')).toBe(false);
-    expect(canUse('cashier', 'bills')).toBe(true);
-    expect(canUse('cashier', 'reports')).toBe(false);
-    expect(canUse('cashier', 'stock') || canUse('kitchen', 'stock')).toBe(false);
+    expect(['tables', 'order', 'kitchen', 'billing'].every(s => canUse(who('cashier'), s as never))).toBe(true);
+    expect(canUse(who('cashier'), 'menu')).toBe(false);
+    expect(canUse(who('cashier'), 'staff')).toBe(false);
+    expect(canUse(who('cashier'), 'bills')).toBe(true);
+    expect(canUse(who('cashier'), 'reports')).toBe(false);
+    expect(canUse(who('cashier'), 'stock') || canUse(who('kitchen'), 'stock')).toBe(false);
     // Everybody who handles food can enter a loss.
-    expect(canUse('cashier', 'losses') && canUse('kitchen', 'losses')).toBe(true);
+    expect(canUse(who('cashier'), 'losses') && canUse(who('kitchen'), 'losses')).toBe(true);
   });
   it('kitchen sees only the kitchen list', () => {
-    expect(canUse('kitchen', 'kitchen')).toBe(true);
-    expect(canUse('kitchen', 'billing')).toBe(false);
-    expect(canUse('kitchen', 'order')).toBe(false);
-    expect(homeFor('kitchen')).toBe('/kitchen');
+    expect(canUse(who('kitchen'), 'kitchen')).toBe(true);
+    expect(canUse(who('kitchen'), 'billing')).toBe(false);
+    expect(canUse(who('kitchen'), 'order')).toBe(false);
+    expect(homeFor(who('kitchen'))).toBe('/kitchen');
   });
   it('owner and manager may use everything', () => {
-    expect(canUse('owner', 'settings') && canUse('manager', 'menu')).toBe(true);
+    expect(canUse(who('owner'), 'settings') && canUse(who('manager'), 'menu')).toBe(true);
+    expect(canUse(who('owner'), 'permissions')).toBe(true);
+    expect(canUse(who('manager'), 'permissions')).toBe(false);
+  });
+  it('what the owner switched off disappears', () => {
+    const m: Who = { role: 'manager', permissions: ['orders'] };
+    expect(can(m, 'menu') || canUse(m, 'reports') || canUse(m, 'shift')).toBe(false);
+    expect(homeFor({ role: 'cashier', permissions: [] })).toBe('/kitchen');
   });
   it('nobody signed in may use nothing', () => {
     expect(canUse(null, 'kitchen')).toBe(false);

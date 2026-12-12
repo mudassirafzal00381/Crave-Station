@@ -1,5 +1,6 @@
 // Staff accounts (owner / manager) through the crave-auth Edge Function:
-// create a staff member with a PIN, reset a PIN, switch an account on/off.
+// create a staff member with a PIN, change name or role, reset a PIN, switch an
+// account on/off.
 // Accounts are never deleted. Every change is written to audit_log by the function.
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +12,7 @@ import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { QueryState } from '../ui/QueryState';
+import { StaffNav } from '../ui/SubNav';
 import { toast, toastError } from '../ui/toast';
 
 interface StaffRow { user_id: string; username: string; name: string; role: string; active: boolean }
@@ -26,6 +28,7 @@ export default function StaffPage() {
   const [form, setForm] = useState({ username: '', name: '', role: (roles.includes('cashier') ? 'cashier' : roles[0]) as Role, pin: '' });
   const [resetFor, setResetFor] = useState<StaffRow | null>(null);
   const [newPin, setNewPin] = useState('');
+  const [change, setChange] = useState<StaffRow | null>(null);
   const done = (msg: string) => { toast(msg); void qc.invalidateQueries({ queryKey: ['staff'] }); };
 
   const create = useMutation({
@@ -50,12 +53,20 @@ export default function StaffPage() {
     },
     onSuccess: () => { done('PIN changed ✓'); setResetFor(null); setNewPin(''); }, onError: toastError,
   });
+  const update = useMutation({
+    mutationFn: () => {
+      if (!change!.name.trim()) throw new Error('Name is required');
+      return callAuthFunction('update_staff', { user_id: change!.user_id, name: change!.name.trim(), role: change!.role });
+    },
+    onSuccess: () => { done('Saved ✓'); setChange(null); }, onError: toastError,
+  });
 
   return (
     <div className="stack">
       <h1>Staff</h1>
+      <StaffNav />
       <div className="card stack">
-        <h2>Add staff member</h2>
+        <h2>Add a sign-in account</h2>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', alignItems: 'end' }}>
           <Field label="Username (for sign-in)"><Input value={form.username} autoCapitalize="none" onChange={e => setForm({ ...form, username: e.target.value })} /></Field>
           <Field label="Full name"><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>
@@ -79,6 +90,7 @@ export default function StaffPage() {
                   <td>{s.name}</td><td>{s.username}</td><td>{roleLabel(s.role as Role)}</td>
                   <td>{s.active ? <span className="badge badge-green">Active</span> : <span className="badge">Off</span>}</td>
                   <td className="right">{canManage && <div className="row" style={{ justifyContent: 'flex-end' }}>
+                    <Button onClick={() => setChange(s)}>Change</Button>
                     <Button onClick={() => setResetFor(s)}>Reset PIN</Button>
                     <Button variant={s.active ? 'danger' : 'success'} onClick={() => setActive.mutate(s)}>{s.active ? 'Switch off' : 'Switch on'}</Button>
                   </div>}</td>
@@ -88,6 +100,17 @@ export default function StaffPage() {
           </tbody>
         </table></div>
       </QueryState>
+      {change && (
+        <Modal title={`Change ${change.username}`} onClose={() => setChange(null)}>
+          <div className="stack">
+            <Field label="Name"><Input value={change.name} maxLength={80} onChange={e => setChange({ ...change, name: e.target.value })} /></Field>
+            <Field label="New role">
+              <Select value={change.role} onChange={e => setChange({ ...change, role: e.target.value })}>{roles.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}</Select>
+            </Field>
+            <Button variant="primary" size="lg" busy={update.isPending} onClick={() => update.mutate()}>Save changes</Button>
+          </div>
+        </Modal>
+      )}
       {resetFor && (
         <Modal title={`New PIN for ${resetFor.name || resetFor.username}`} onClose={() => setResetFor(null)}>
           <div className="stack">

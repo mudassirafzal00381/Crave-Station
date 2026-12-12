@@ -21,7 +21,7 @@ import {
 } from './mappers';
 import type {
   ApprovalAction, Approver, Bill, BillDetail, CashierReportRow, DayFigures, DealComponent, DiningTable, MenuData, MenuItem,
-  ModifierGroup, Order, OrderLine, OrderStatus, OrderType, PaymentMethod, PaymentPart, Profile, Reason, Role,
+  ModifierGroup, Order, OrderLine, OrderStatus, OrderType, PaymentMethod, PaymentPart, Permission, Profile, Reason, Role,
 } from './types';
 
 let db: Db = supabase;
@@ -45,7 +45,9 @@ export async function call(fn: Fn, args: Record<string, unknown> = {}): Promise<
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   const row = checkMaybe(await db.from('profiles').select('user_id, username, name, role, active').eq('user_id', userId).maybeSingle());
   if (!row) return null;
-  return { userId: row.user_id, username: row.username, name: row.name, role: row.role as Role, active: row.active };
+  // The owner is not in the table: always everything.
+  const allowed = row.role === 'owner' ? [] : check(await db.from('role_permissions').select('permission').eq('role', row.role).eq('allowed', true));
+  return { userId: row.user_id, username: row.username, name: row.name, role: row.role as Role, active: row.active, permissions: allowed.map(p => p.permission as Permission) };
 }
 
 export async function fetchSecuritySettings(): Promise<unknown> {

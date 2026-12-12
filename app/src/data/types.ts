@@ -136,7 +136,7 @@ export interface PaymentPart { method: PaymentMethod; amount: number; tendered?:
 
 export interface Reason { code: string; text: string }
 
-export type ApprovalAction = 'void' | 'refund' | 'discount' | 'cancel' | 'stock_loss' | 'stocktake';
+export type ApprovalAction = 'void' | 'refund' | 'discount' | 'cancel' | 'stock_loss' | 'stocktake' | 'withdrawal';
 export interface Approver { userId: string; name: string; role: Role; needsPin: boolean }
 
 export interface DayFigures {
@@ -151,4 +151,5 @@ export interface CashierReportRow {
   discounts: number; discountsTotal: number; cancelled: number; cancelledTotal: number;
 }
 
-export interface Profile { userId: string; username: string; name: string; role: Role; active: boolean }
+export type Permission = 'orders' | 'cash' | 'losses' | 'menu' | 'recipes' | 'purchases' | 'stock' | 'costs' | 'reports' | 'cash_review' | 'payroll' | 'staff' | 'settings' | 'owner_settings';
+export interface Profile { userId: string; username: string; name: string; role: Role; active: boolean; permissions: Permission[] }

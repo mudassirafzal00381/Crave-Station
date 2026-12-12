@@ -27,7 +27,8 @@ import { toast } from '../ui/toast';
 
 const useRefresh = () => {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: keys.stock });
+  // A payment from the till also moves the open shift.
+  return () => Promise.all([keys.stock, keys.shift].map(queryKey => qc.invalidateQueries({ queryKey })));
 };
 const useSave = <T,>(fn: (v: T) => Promise<unknown>, done: () => void) => {
   const refresh = useRefresh();
@@ -41,7 +42,8 @@ const PAY_BADGE: Record<PaymentStatus, [string, string]> = {
   unpaid: ['badge-red', 'Unpaid'], partial: ['badge-amber', 'Part paid'], paid: ['badge-green', 'Paid'], cancelled: ['', 'Cancelled'],
 };
 
-function PaymentFields({ value, onChange }: { value: { amount: string; method: SupplierMethod; reference: string }; onChange: (v: { amount: string; method: SupplierMethod; reference: string }) => void }) {
+interface DraftPayment { amount: string; method: SupplierMethod; reference: string; fromTill: boolean }
+function PaymentFields({ value, onChange }: { value: DraftPayment; onChange: (v: DraftPayment) => void }) {
   return (
     <div className="row wrap" style={{ alignItems: 'end' }}>
       <div className="grow"><Field label="Amount paid (Rs.)"><Input inputMode="decimal" value={value.amount} onChange={e => onChange({ ...value, amount: e.target.value })} /></Field></div>
@@ -51,10 +53,11 @@ function PaymentFields({ value, onChange }: { value: { amount: string; method: S
         </Select>
       </Field>
       <div className="grow"><Field label="Payment reference (optional)"><Input value={value.reference} maxLength={100} onChange={e => onChange({ ...value, reference: e.target.value })} /></Field></div>
+      {value.method === 'cash' && <Check label="Cash taken from the till" checked={value.fromTill} onChange={e => onChange({ ...value, fromTill: e.target.checked })} />}
     </div>
   );
 }
-const noPayment = { amount: '', method: 'cash' as SupplierMethod, reference: '' };
+const noPayment: DraftPayment = { amount: '', method: 'cash', reference: '', fromTill: false };
 
 // ── New order ──────────────────────────────────────────────────────────────
 function SupplierSelect({ suppliers, value, onChange }: { suppliers: Supplier[]; value: number; onChange: (id: number) => void }) {

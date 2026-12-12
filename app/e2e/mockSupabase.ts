@@ -4,7 +4,7 @@
 // are tested against the real billing rules without touching the live project.
 import type { PGlite } from '@electric-sql/pglite';
 import type { Page, Route } from '@playwright/test';
-import { addUser, as, createDb, type TestUser } from '../db/harness';
+import { addUser, as, createDb, openShift, type TestUser } from '../db/harness';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
 
@@ -68,10 +68,12 @@ export class MockSupabase {
   private users: TestUser[];
   private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
 
-  static async start(page: Page): Promise<MockSupabase> {
+  /** shift: false = the test opens the shift itself. */
+  static async start(page: Page, opts: { shift?: boolean } = {}): Promise<MockSupabase> {
     base ??= makeBase();
     const { db, users } = await base;
     const mock = new MockSupabase(await db.clone() as PGlite, users);
+    if (opts.shift !== false) await openShift(mock.db, users[0]!);
     await page.route(`${MOCK_SUPABASE_URL}/**`, route => mock.handle(route));
     return mock;
   }
@@ -90,7 +92,7 @@ export class MockSupabase {
       route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const user = this.userFrom(req.headers()['authorization']);
     try {
-      if (url.pathname.startsWith('/functions/v1/crave-auth')) return await this.authFunction(req.postDataJSON() ?? {}, json);
+      if (url.pathname.startsWith('/functions/v1/crave-auth')) return await this.authFunction(user, req.postDataJSON() ?? {}, json);
       if (url.pathname === '/auth/v1/user') {
         return user ? await json(200, { id: user.id, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {} })
           : await json(401, { message: 'invalid token' });
@@ -135,7 +137,7 @@ export class MockSupabase {
     } catch { return null; }
   }
 
-  private async authFunction(body: Row, json: Json) {
+  private async authFunction(user: TestUser | null, body: Row, json: Json) {
     if (body.action === 'setup_status') return json(200, { needsSetup: false });
     if (body.action === 'pin_login') {
       const [r] = await this.sql<{ status: string; user_id: string }>('select * from public.staff_pin_check($1, $2)', [body.username, body.pin]);
@@ -147,6 +149,17 @@ export class MockSupabase {
       });
     }
     if (this.sessionEnded) return json(401, { error: 'Session expired, please sign in again' });
+    if (body.action === 'create_staff') {
+      if (user?.role !== 'owner' && user?.role !== 'manager') return json(403, { error: 'Not allowed for your role' });
+      const u = await addUser(this.db, String(body.username), String(body.role), String(body.pin));
+      await this.sql('update profiles set name = $2 where user_id = $1', [u.id, body.name]);
+      this.users = [...this.users, u];
+      return json(200, { ok: true });
+    }
+    if (body.action === 'update_staff') {
+      await this.sql('update profiles set name = $2, role = $3 where user_id = $1', [body.user_id, body.name, body.role]);
+      return json(200, { ok: true });
+    }
     return json(400, { error: `mock: action ${String(body.action)} not supported` });
   }
 

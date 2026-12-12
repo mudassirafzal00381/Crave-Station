@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlreadySentError, submitOrder, validateNewOrder } from '../data/api';
 import { effectivePrice } from '../data/mappers';
-import { refreshBilling, useMenu, useTables } from '../data/queries';
+import { refreshBilling, useMenu, useShift, useTables } from '../data/queries';
 import { ORDER_TYPES, type Deal, type MenuData, type MenuItem, type Modifier, type ModifierGroup, type OrderLine, type Variant } from '../data/types';
 import { computeBill, lineTotal, unitPrice } from '../lib/bill';
 import { dateTimeText } from '../lib/businessDate';
@@ -107,6 +107,7 @@ function DealPicker({ deal, choices, onDone, onCancel }: {
 export function OrderPage() {
   const menuQ = useMenu();
   const tablesQ = useTables();
+  const shift = useShift();
   const cart = useCart();
   const brand = useBrand();
   const money = useMoney();
@@ -180,7 +181,7 @@ export function OrderPage() {
   const visibleItems = (menu?.items ?? []).filter(i => (q ? i.name.toLowerCase().includes(q) : i.category === activeTab));
   const visibleDeals = (menu?.deals ?? []).filter(d => (q ? d.name.toLowerCase().includes(q) : activeTab === DEALS_TAB));
   const sub = computeBill({ lines: cart.lines }).sub;
-  const problem = validateNewOrder(cart);
+  const problem = validateNewOrder(cart) ?? (shift.data && !shift.data.shift ? 'Open the shift first.' : null);
 
   return (
     <QueryState isLoading={menuQ.isLoading} error={menuQ.error} onRetry={() => void menuQ.refetch()}>

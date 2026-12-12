@@ -91,7 +91,7 @@ export function LoginPage() {
     callAuthFunction<{ needsSetup?: boolean }>('setup_status').then(r => setNeedsSetup(!!r.needsSetup)).catch(() => setNeedsSetup(false));
   }, [setupDone]);
 
-  if (status === 'signedIn' && profile) return <Navigate to={homeFor(profile.role)} replace />;
+  if (status === 'signedIn' && profile) return <Navigate to={homeFor(profile)} replace />;
 
   const run = async (fn: () => Promise<void>) => {
     setErr(''); setBusy(true);

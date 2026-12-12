@@ -11,6 +11,7 @@ import { isValidPin } from '../lib/roles';
 import { useBrand } from '../state/brand';
 import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
+import { TillsCard } from '../ui/TillsCard';
 import { toast, toastError } from '../ui/toast';
 
 /** The owner's PIN for approving on a cashier's screen. It cannot be used to sign in. */
@@ -55,6 +56,7 @@ export default function SettingsPage() {
   const qc = useQueryClient();
   const [f, setF] = useState<Brand>(brand);
   const [err, setErr] = useState('');
+  const isOwner = profile?.role === 'owner';
   const save = useMutation({
     mutationFn: () => saveBrandRow(brandToRow(f)),
     onSuccess: () => { toast('Business settings saved ✓'); void qc.invalidateQueries({ queryKey: ['brand'] }); },
@@ -70,7 +72,7 @@ export default function SettingsPage() {
     setErr('');
     if (!f.name.trim()) return setErr('Business name is required.');
     if (!/^[A-Z]{3}$/.test(f.currency)) return setErr('Currency code must be 3 capital letters (e.g. PKR).');
-    for (const [k, lo, hi] of [['taxPercent', 0, 100], ['serviceChargePercent', 0, 100], ['businessDayCutoffHour', 0, 23], ['tableCount', 0, 200], ['discountApprovalPercent', 0, 100], ['lossApprovalValue', 0, 1_000_000], ['expiryWarningDays', 0, 365]] as const) {
+    for (const [k, lo, hi] of [['taxPercent', 0, 100], ['serviceChargePercent', 0, 100], ['businessDayCutoffHour', 0, 23], ['tableCount', 0, 200], ['discountApprovalPercent', 0, 100], ['lossApprovalValue', 0, 1_000_000], ['cashShortageLimit', 0, 1_000_000], ['expiryWarningDays', 0, 365]] as const) {
       const v = Number(f[k]);
       if (!Number.isFinite(v) || v < lo || v > hi) return setErr(`${k} must be between ${lo} and ${hi}.`);
     }
@@ -81,22 +83,23 @@ export default function SettingsPage() {
   return (
     <div className="stack" style={{ maxWidth: 900 }}>
       <h1>Business & brand</h1>
-      <p className="muted">Shown on every screen, receipt and kitchen ticket, on all devices.</p>
+      <p className="muted">Shown on every screen, receipt and kitchen ticket, on all devices.{!isOwner && ' Tax, service charge, limits and the business day are set by the owner.'}</p>
       <div className="card grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
         {text('name', 'Business name', 80)}
         {text('tagline', 'Tagline', 120)}
         {text('address', 'Address', 200)}
         {text('phone', 'Phone', 60)}
-        {text('currency', 'Currency code', 3)}
+        {isOwner && text('currency', 'Currency code', 3)}
         {text('currencySymbol', 'Currency symbol', 5)}
-        {number('taxPercent', 'Tax %', 0, 100)}
-        {number('serviceChargePercent', 'Service charge %', 0, 100)}
-        {profile?.role === 'owner' && number('discountApprovalPercent', 'Discounts above this % need a manager', 0, 100)}
-        {profile?.role === 'owner' && number('lossApprovalValue', 'Losses and free food above this cost need a manager', 0, 1_000_000)}
+        {isOwner && number('taxPercent', 'Tax %', 0, 100)}
+        {isOwner && number('serviceChargePercent', 'Service charge %', 0, 100)}
+        {isOwner && number('discountApprovalPercent', 'Discounts above this % need a manager', 0, 100)}
+        {isOwner && number('lossApprovalValue', 'Losses and free food above this cost need a manager', 0, 1_000_000)}
+        {isOwner && number('cashShortageLimit', 'Alert me when a shift is short by more than (Rs.)', 0, 1_000_000)}
         {number('expiryWarningDays', 'Warn this many days before goods expire', 0, 365)}
-        {number('businessDayCutoffHour', 'Business day starts at (hour)', 0, 23)}
+        {isOwner && number('businessDayCutoffHour', 'Business day starts at (hour)', 0, 23)}
         {number('tableCount', 'Number of dine-in tables', 0, 200)}
-        {text('timezone', 'Timezone', 60)}
+        {isOwner && text('timezone', 'Timezone', 60)}
         <Field label="Logo URL (https://…, empty = bundled)">
           <Input value={f.logo.startsWith('https://') ? f.logo : ''} onChange={e => setF({ ...f, logo: e.target.value || '/logo.svg' })} />
         </Field>
@@ -112,7 +115,8 @@ export default function SettingsPage() {
         <div className="grow"><Field label="Name of this device (shown in the audit log)"><Input value={device} maxLength={60} onChange={e => setDevice(e.target.value)} /></Field></div>
         <Button size="lg" onClick={() => { setDeviceLabel(device); toast('Device name saved ✓'); }}>Save name</Button>
       </section>
-      {profile?.role === 'owner' && <ApprovalPinCard userId={profile.userId} />}
+      <TillsCard />
+      {isOwner && profile && <ApprovalPinCard userId={profile.userId} />}
     </div>
   );
 }

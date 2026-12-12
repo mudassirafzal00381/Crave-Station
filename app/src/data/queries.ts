@@ -10,6 +10,7 @@ import {
   fetchStockReport, fetchStocktakes, fetchSuppliers, type LossKind,
 } from './purchasing';
 import { fetchCosts, fetchGaps, fetchIngredients, fetchMoves, fetchRecipes } from './stock';
+import { fetchAlerts, fetchAttendance, fetchCashReport, fetchEmployees, fetchMovements, fetchPermissions, fetchShift, fetchStaffPayments, fetchTills } from './staffcash';
 import { formatQty } from '../lib/units';
 
 export const LIVE_MS = 5_000;
@@ -22,11 +23,13 @@ export const keys = {
   reports: ['reports'] as const,
   approvers: ['approvers'] as const,
   stock: ['stock'] as const,
+  shift: ['shift'] as const,
+  payroll: ['payroll'] as const,
 };
 
 /** After anything that changes orders or money. */
 export const refreshBilling = (qc: QueryClient) =>
-  Promise.all([keys.orders, keys.bills, keys.tables, keys.reports, keys.stock].map(queryKey => qc.invalidateQueries({ queryKey })));
+  Promise.all([keys.orders, keys.bills, keys.tables, keys.reports, keys.stock, keys.shift].map(queryKey => qc.invalidateQueries({ queryKey })));
 
 export const useMenu = () => useQuery({ queryKey: keys.menu, queryFn: fetchMenu, staleTime: 60_000 });
 export const useTables = () => useQuery({ queryKey: keys.tables, queryFn: fetchTables, refetchInterval: LIVE_MS });
@@ -58,6 +61,17 @@ export const useUnpaidBills = () => useQuery({ queryKey: [...keys.bills, 'open']
 export const useBills = (date: string) => useQuery({ queryKey: [...keys.bills, 'list', date], queryFn: () => fetchBills({ date: date || undefined }) });
 export const useBill = (id: string) => useQuery({ queryKey: [...keys.bills, 'one', id], queryFn: () => fetchBillDetail(id) });
 export const useApprovers = () => useQuery({ queryKey: keys.approvers, queryFn: fetchApprovers });
+/** The till of this device and its open shift. */
+export const useShift = (enabled = true) => useQuery({ queryKey: [...keys.shift, 'current'], queryFn: fetchShift, refetchInterval: 15_000, enabled });
+export const useTills = () => useQuery({ queryKey: [...keys.shift, 'tills'], queryFn: fetchTills });
+export const useMovements = (shiftId: number) => useQuery({ queryKey: [...keys.shift, 'moves', shiftId], queryFn: () => fetchMovements(shiftId) });
+export const useCashReport = (date: string) => useQuery({ queryKey: [...keys.shift, 'report', date], queryFn: () => fetchCashReport(date || undefined), refetchInterval: 30_000 });
+export const useAlerts = () => useQuery({ queryKey: [...keys.shift, 'alerts'], queryFn: fetchAlerts, refetchInterval: 60_000 });
+export const useEmployees = () => useQuery({ queryKey: [...keys.payroll, 'list'], queryFn: fetchEmployees });
+export const useStaffPayments = (month: string) => useQuery({ queryKey: [...keys.payroll, 'payments', month], queryFn: () => fetchStaffPayments({ month }) });
+export const useEmployeePayments = (id: number) => useQuery({ queryKey: [...keys.payroll, 'employee', id], queryFn: () => fetchStaffPayments({ employeeId: id }) });
+export const useAttendance = (month: string) => useQuery({ queryKey: [...keys.payroll, 'attendance', month], queryFn: () => fetchAttendance(month) });
+export const usePermissions = () => useQuery({ queryKey: ['permissions'], queryFn: fetchPermissions });
 export const useDay = (date: string) => useQuery({ queryKey: [...keys.reports, 'day', date], queryFn: () => fetchDay(date || undefined) });
 export const useDayCloses = () => useQuery({ queryKey: [...keys.reports, 'closes'], queryFn: fetchDayCloses });
 export const useCashierReport = (from: string, to: string) =>

@@ -16,6 +16,7 @@ import { BillPage } from './pages/BillPage';
 import { BillDetailPage } from './pages/BillDetailPage';
 import { BillsPage } from './pages/BillsPage';
 import { ReceiptPage } from './pages/ReceiptPage';
+import { ShiftPage } from './pages/ShiftPage';
 
 // Back-office screens load on demand (smaller first load on cashier tablets).
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
@@ -25,12 +26,16 @@ const PurchasesPage = lazy(() => import('./pages/PurchasesPage'));
 const StocktakePage = lazy(() => import('./pages/StocktakePage'));
 const LossesPage = lazy(() => import('./pages/LossesPage'));
 const StaffPage = lazy(() => import('./pages/StaffPage'));
+const EmployeesPage = lazy(() => import('./pages/EmployeesPage'));
+const AttendancePage = lazy(() => import('./pages/AttendancePage'));
+const PermissionsPage = lazy(() => import('./pages/PermissionsPage'));
+const CashPage = lazy(() => import('./pages/CashPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 function Home() {
   const { status, profile } = useAuth();
   if (status === 'loading') return <Spinner />;
-  return <Navigate to={profile ? homeFor(profile.role) : '/login'} replace />;
+  return <Navigate to={profile ? homeFor(profile) : '/login'} replace />;
 }
 
 export function App() {
@@ -63,6 +68,11 @@ export function App() {
             <Route path="/stock/stocktake" element={<RequireRole screen="stock"><StocktakePage /></RequireRole>} />
             <Route path="/losses/:kind?" element={<RequireRole screen="losses"><LossesPage /></RequireRole>} />
             <Route path="/staff" element={<RequireRole screen="staff"><StaffPage /></RequireRole>} />
+            <Route path="/staff/employees" element={<RequireRole screen="payroll"><EmployeesPage /></RequireRole>} />
+            <Route path="/staff/attendance" element={<RequireRole screen="payroll"><AttendancePage /></RequireRole>} />
+            <Route path="/staff/permissions" element={<RequireRole screen="permissions"><PermissionsPage /></RequireRole>} />
+            <Route path="/shift" element={<RequireRole screen="shift"><ShiftPage /></RequireRole>} />
+            <Route path="/shift/summary" element={<RequireRole screen="cash"><CashPage /></RequireRole>} />
             <Route path="/settings" element={<RequireRole screen="settings"><SettingsPage /></RequireRole>} />
           </Route>
           <Route path="*" element={<Home />} />

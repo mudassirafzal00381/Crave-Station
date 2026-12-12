@@ -42,8 +42,9 @@ export async function fetchStatement(supplierId: number): Promise<StatementLine[
 
 export const SUPPLIER_METHODS = { cash: 'Cash', bank: 'Bank transfer', easypaisa: 'Easypaisa', jazzcash: 'JazzCash', cheque: 'Cheque' } as const;
 export type SupplierMethod = keyof typeof SUPPLIER_METHODS;
-export interface PaymentInput { amount: number; method: SupplierMethod; reference: string }
-const paymentJson = (p: PaymentInput) => ({ amount: toRupees(p.amount), method: p.method, reference: p.reference });
+/** fromTill: the cash comes out of the drawer of this till, so out of the open shift. */
+export interface PaymentInput { amount: number; method: SupplierMethod; reference: string; fromTill: boolean }
+const paymentJson = (p: PaymentInput) => ({ amount: toRupees(p.amount), method: p.method, reference: p.reference, from_till: p.method === 'cash' && p.fromTill });
 
 export async function paySupplier(p: PaymentInput & { key: string; supplierId: number; receiptId?: number; note: string }): Promise<void> {
   await call('pay_supplier', { p_key: p.key, p_payment: { ...paymentJson(p), supplier_id: p.supplierId, receipt_id: p.receiptId ?? null, note: p.note }, ...device() });

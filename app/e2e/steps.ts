@@ -1,6 +1,6 @@
 // Steps shared by the screen tests.
 import { expect, type Page } from '@playwright/test';
-import { MANAGER } from './mockSupabase';
+import { MANAGER, OWNER } from './mockSupabase';
 
 export async function pinLogin(page: Page, who: { username: string }, pin: string) {
   await page.goto('/login');
@@ -21,4 +21,31 @@ export async function managerApproves(page: Page, confirm: string, pin = MANAGER
   const box = page.getByRole('dialog');
   await box.getByLabel(/Manager PIN/).fill(pin);
   await box.getByRole('button', { name: confirm }).click();
+}
+
+export async function ownerSignIn(page: Page) {
+  await page.goto('/login');
+  await page.getByRole('button', { name: /owner/i }).click();
+  await page.getByLabel(/e-?mail/i).fill(OWNER.email);
+  await page.getByLabel(/password/i).fill(OWNER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/tables$/);
+}
+
+export async function signOut(page: Page) {
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+}
+
+/** Takeaway with a deal (750) and fries (250). */
+export async function takeawayOrder(page: Page) {
+  await nav(page, 'Tables');
+  await page.getByRole('button', { name: '+ Takeaway' }).click();
+  await page.getByRole('tab', { name: 'Deals' }).click();
+  await page.getByRole('button', { name: /Burger Deal/ }).click();
+  await page.getByRole('tab', { name: 'Test Burgers' }).click();
+  await page.getByRole('button', { name: /Fries/ }).click();
+  await expect(page.getByTestId('cart-subtotal')).toHaveText('Rs. 1,000');
+  await page.getByRole('button', { name: 'Send to kitchen' }).click();
+  await expect(page).toHaveURL(/\/tables$/);
 }

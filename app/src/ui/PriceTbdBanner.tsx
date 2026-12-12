@@ -9,7 +9,7 @@ export function PriceTbdBanner({ menu }: { menu: MenuData }) {
   const { profile } = useAuth();
   const c = priceTbdCount(menu);
   if (!c.total) return null;
-  const canFix = canUse(profile?.role, 'menu');
+  const canFix = canUse(profile, 'menu');
   return (
     <div className="banner small" role="note" style={{ marginBottom: 12 }}>
       <strong>⚠ PRICE_TBD:</strong> {c.items} menu item(s), {c.deals} deal(s) and {c.options} modifier option(s) have no price yet.{' '}

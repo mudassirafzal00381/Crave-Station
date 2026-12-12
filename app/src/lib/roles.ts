@@ -1,36 +1,36 @@
 // Roles, screen access and idle logout (port of renderer/auth.js). What a
-// role may read or write is enforced by the database (RLS, migration 0003);
-// this only decides which screens to show.
-import type { Role } from '../data/types';
+// role may read or write is decided by the table role_permissions and enforced
+// by the database (RLS and functions, migrations 0018 and 0019); this only
+// decides which screens and buttons to show.
+import type { Permission, Role } from '../data/types';
 
-export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'settings';
+/** Whoever is signed in: the role and what the database says it may do. */
+export interface Who { role: Role; permissions: readonly Permission[] }
 
-const ACCESS: Record<Screen, Role[]> = {
-  tables: ['owner', 'manager', 'cashier'],
-  order: ['owner', 'manager', 'cashier'],
-  kitchen: ['owner', 'manager', 'cashier', 'kitchen'],
-  billing: ['owner', 'manager', 'cashier'],
-  bills: ['owner', 'manager', 'cashier'],
-  reports: ['owner', 'manager'],
-  menu: ['owner', 'manager'],
-  stock: ['owner', 'manager'],
-  // Everybody who handles food may enter a loss; the records are for the managers.
-  losses: ['owner', 'manager', 'cashier', 'kitchen'],
-  staff: ['owner', 'manager'],
-  settings: ['owner', 'manager'],
-};
-
-export function canUse(role: Role | null | undefined, screen: Screen): boolean {
-  return !!role && ACCESS[screen].includes(role);
+export function can(who: Who | null | undefined, permission: Permission): boolean {
+  return !!who && (who.role === 'owner' || who.permissions.includes(permission));
 }
 
-export function rolesFor(screen: Screen): Role[] {
-  return ACCESS[screen];
+export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash';
+
+const NEEDS: Record<Screen, Permission | null> = {
+  tables: 'orders', order: 'orders', billing: 'orders', bills: 'orders',
+  kitchen: null, // everybody
+  reports: 'reports', menu: 'menu', stock: 'costs',
+  // Everybody who handles food may enter a loss; the records are for the managers.
+  losses: 'losses',
+  staff: 'staff', payroll: 'payroll', permissions: 'owner_settings', settings: 'settings',
+  shift: 'cash', cash: 'cash_review',
+};
+
+export function canUse(who: Who | null | undefined, screen: Screen): boolean {
+  const p = NEEDS[screen];
+  return !!who && (p === null || can(who, p));
 }
 
 /** First screen after sign-in. */
-export function homeFor(role: Role): string {
-  return role === 'kitchen' ? '/kitchen' : '/tables';
+export function homeFor(who: Who): string {
+  return canUse(who, 'tables') ? '/tables' : '/kitchen';
 }
 
 const LABEL: Record<Role, string> = { owner: 'Owner', manager: 'Manager', cashier: 'Cashier', kitchen: 'Kitchen' };

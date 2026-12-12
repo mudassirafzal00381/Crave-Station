@@ -10,6 +10,6 @@ export function RequireRole({ screen, children }: { screen?: Screen; children: R
   const loc = useLocation();
   if (status === 'loading') return <Spinner label="Checking sign-in…" />;
   if (status !== 'signedIn' || !profile) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
-  if (screen && !canUse(profile.role, screen)) return <Navigate to={homeFor(profile.role)} replace />;
+  if (screen && !canUse(profile, screen)) return <Navigate to={homeFor(profile)} replace />;
   return <>{children}</>;
 }

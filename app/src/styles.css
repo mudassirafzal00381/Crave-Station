@@ -55,7 +55,7 @@ h1 { font-size: 1.5rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; }
 .btn-danger { background: transparent; border-color: var(--red); color: var(--red); }
 .btn-ghost { background: transparent; border-color: var(--border); }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-a.btn-ghost { color: inherit; }
+a.btn-ghost, a.btn:not([class*="btn-"]) { color: inherit; }
 .btn-lg { min-height: var(--tap-lg); font-size: 1.1rem; padding: 12px 22px; }
 .btn-xl { min-height: 72px; font-size: 1.25rem; }
 .btn-block { width: 100%; }
@@ -88,8 +88,8 @@ textarea.input { min-height: 72px; }
   position: sticky; top: 0; z-index: 20; }
 .brand-mark { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.1rem; }
 .brand-mark img { height: 38px; width: auto; }
-.nav { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
-.nav a { min-height: var(--tap); padding: 0 11px; display: inline-flex; align-items: center; border-radius: var(--radius-sm);
+.nav { display: flex; gap: 2px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.nav a { min-height: var(--tap); padding: 0 8px; display: inline-flex; align-items: center; border-radius: var(--radius-sm);
   color: var(--text-2); text-decoration: none; font-weight: 700; white-space: nowrap; }
 .nav a.active { background: var(--brand-primary); color: #fff; }
 .main { flex: 1; padding: 16px; width: 100%; max-width: 1400px; margin: 0 auto; }
@@ -161,6 +161,7 @@ textarea.input { min-height: 72px; }
 .spinner { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: var(--text-2); }
 table.list { width: 100%; border-collapse: collapse; }
 table.list th, table.list td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.list .right { text-align: right; } table.list .center { text-align: center; }
 
 /* Recipe editor */
 .recipe-line { display: grid; grid-template-columns: minmax(120px, 1fr) 110px 34px 90px auto; gap: 8px; align-items: center; }

@@ -150,7 +150,7 @@ export default function LossesPage() {
         {Object.entries(LOSS_KINDS).map(([x, l]) => <Link key={x} className={`btn${x === k ? ' active' : ''}`} aria-current={x === k ? 'page' : undefined} to={`/losses/${x}`}>{l}</Link>)}
       </nav>
       <LossForm key={k} kind={k} />
-      {canUse(profile?.role, 'stock') && <LossList kind={k} />}
+      {canUse(profile, 'stock') && <LossList kind={k} />}
     </div>
   );
 }

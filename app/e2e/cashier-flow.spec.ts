@@ -1,21 +1,8 @@
 // The screens against the real billing rules: the app in a browser, the
 // database of db/harness.ts behind it (see mockSupabase.ts).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { CASHIER, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { managerApproves, nav, pinLogin, signIn } from './steps';
-
-/** Takeaway with a deal (750) and fries (250). */
-async function takeawayOrder(page: Page) {
-  await nav(page, 'Tables');
-  await page.getByRole('button', { name: '+ Takeaway' }).click();
-  await page.getByRole('tab', { name: 'Deals' }).click();
-  await page.getByRole('button', { name: /Burger Deal/ }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  await page.getByRole('button', { name: /Fries/ }).click();
-  await expect(page.getByTestId('cart-subtotal')).toHaveText('Rs. 1,000');
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page).toHaveURL(/\/tables$/);
-}
+import { managerApproves, nav, ownerSignIn, pinLogin, signIn, takeawayOrder } from './steps';
 
 test('wrong PIN is refused', async ({ page }) => {
   await MockSupabase.start(page);
@@ -213,6 +200,20 @@ test('manager: report per cashier and day close', async ({ page }) => {
   await page.getByRole('button', { name: 'Close this day' }).click();
   await page.getByLabel('Note (optional)').fill('All good');
   await page.getByRole('button', { name: 'Close the day' }).click();
+  // The cashier's shift is still open: count the drawer first.
+  await expect(page.getByText(/Close the open shift first/).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await nav(page, 'Shift');
+  await page.getByRole('button', { name: 'Close shift' }).click();
+  await page.getByRole('button', { name: 'Type the total' }).click();
+  await page.getByLabel('Counted cash (Rs.)').fill('900');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close shift' }).click();
+  await page.getByRole('button', { name: /close now/ }).click();
+  await expect(page.getByTestId('difference')).toHaveText('Exact');
+  await nav(page, 'Reports');
+  await page.getByRole('button', { name: 'Close this day' }).click();
+  await page.getByLabel('Note (optional)').fill('All good');
+  await page.getByRole('button', { name: 'Close the day' }).click();
   await expect(page.getByRole('region', { name: 'Closed days' })).toContainText('All good');
   expect(await mock.sql('select net_sales::float, expected_cash::float, closed_by_name from day_closes')).toEqual([{ net_sales: 900, expected_cash: 900, closed_by_name: MANAGER.name }]);
   // The running day is now the next one, still empty.
@@ -221,12 +222,7 @@ test('manager: report per cashier and day close', async ({ page }) => {
 
 test('owner sets an approval PIN and the discount limit', async ({ page }) => {
   const mock = await MockSupabase.start(page);
-  await page.goto('/login');
-  await page.getByRole('button', { name: /owner/i }).click();
-  await page.getByLabel(/e-?mail/i).fill(OWNER.email);
-  await page.getByLabel(/password/i).fill(OWNER.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/tables$/);
+  await ownerSignIn(page);
 
   await nav(page, 'Business');
   await page.getByLabel('Discounts above this % need a manager').fill('5');

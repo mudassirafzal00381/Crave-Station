@@ -80,7 +80,7 @@ export default function ReportsPage() {
                 </div>
                 <div>
                   {d.payments.map(p => <div key={p.method}>{row(`${PAYMENT_LABEL[p.method]} (after refunds)`, money(p.amount))}</div>)}
-                  {row('Cash that should be in the drawer', money(d.expectedCash), 'day-cash')}
+                  {row('Cash from sales (after refunds)', money(d.expectedCash), 'day-cash')}
                 </div>
               </div>
               {d.closed ? <span className="badge badge-green">This day is closed</span> : (

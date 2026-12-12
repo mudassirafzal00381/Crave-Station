@@ -3,7 +3,7 @@
 // One deliberate edit after generation, keep it when regenerating:
 // Insert.updated_at is `string | null`: the sync_guard trigger (migration 0001)
 // of the legacy tables needs NULL to mean "new row".
-// The objects of migrations 0014 to 0017 (Phases 6A and 6B) were added by hand, because
+// The objects of migrations 0014 to 0019 (Phases 6A, 6B and 7) were added by hand, because
 // they are not on the live project yet: regenerate once they are.
 export type Json =
   | string
@@ -21,6 +21,381 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_movements: {
+        Row: {
+          amount: number
+          approved_by: string | null
+          approved_by_name: string
+          business_date: string
+          cash_session_id: number
+          category: string
+          created_at: string
+          created_by: string
+          created_by_name: string
+          device: string
+          expense_id: number | null
+          id: number
+          idempotency_key: string
+          kind: string
+          reason_text: string
+          reversal_of: number | null
+          supplier_payment_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          approved_by?: string | null
+          approved_by_name?: string
+          business_date: string
+          cash_session_id: number
+          category?: string
+          created_at?: string
+          created_by: string
+          created_by_name: string
+          device?: string
+          expense_id?: number | null
+          id?: never
+          idempotency_key: string
+          kind: string
+          reason_text: string
+          reversal_of?: number | null
+          supplier_payment_id?: number | null
+        }
+        Update: {
+          amount?: number
+          approved_by?: string | null
+          approved_by_name?: string
+          business_date?: string
+          cash_session_id?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          device?: string
+          expense_id?: number | null
+          id?: never
+          idempotency_key?: string
+          kind?: string
+          reason_text?: string
+          reversal_of?: number | null
+          supplier_payment_id?: number | null
+        }
+        Relationships: []
+      }
+      cash_session_reviews: {
+        Row: {
+          cash_session_id: number
+          id: number
+          reason_text: string
+          reviewed_at: string
+          reviewed_by: string
+          reviewed_by_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          cash_session_id: number
+          id?: never
+          reason_text?: string
+          reviewed_at?: string
+          reviewed_by: string
+          reviewed_by_name: string
+        }
+        Update: {
+          cash_session_id?: number
+          id?: never
+          reason_text?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          reviewed_by_name?: string
+        }
+        Relationships: []
+      }
+      cash_sessions: {
+        Row: {
+          business_date: string
+          card_sales: number | null
+          cash_refunds: number | null
+          cash_sales: number | null
+          closed_at: string | null
+          closed_by: string | null
+          closed_by_name: string | null
+          closing_note: string
+          counted_cash: number | null
+          denominations: Json | null
+          device: string
+          difference: number | null
+          expected_cash: number | null
+          expenses: number | null
+          flagged: boolean
+          id: number
+          idempotency_key: string
+          online_sales: number | null
+          opened_at: string
+          opened_by: string
+          opened_by_name: string
+          opening_cash: number
+          opening_note: string
+          status: string
+          supplier_paid: number | null
+          till_id: number
+          withdrawals: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          card_sales?: number | null
+          cash_refunds?: number | null
+          cash_sales?: number | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_by_name?: string | null
+          closing_note?: string
+          counted_cash?: number | null
+          denominations?: Json | null
+          device?: string
+          difference?: number | null
+          expected_cash?: number | null
+          expenses?: number | null
+          flagged?: boolean
+          id?: never
+          idempotency_key: string
+          online_sales?: number | null
+          opened_at?: string
+          opened_by: string
+          opened_by_name: string
+          opening_cash: number
+          opening_note?: string
+          status?: string
+          supplier_paid?: number | null
+          till_id: number
+          withdrawals?: number | null
+        }
+        Update: {
+          business_date?: string
+          card_sales?: number | null
+          cash_refunds?: number | null
+          cash_sales?: number | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_by_name?: string | null
+          closing_note?: string
+          counted_cash?: number | null
+          denominations?: Json | null
+          device?: string
+          difference?: number | null
+          expected_cash?: number | null
+          expenses?: number | null
+          flagged?: boolean
+          id?: never
+          idempotency_key?: string
+          online_sales?: number | null
+          opened_at?: string
+          opened_by?: string
+          opened_by_name?: string
+          opening_cash?: number
+          opening_note?: string
+          status?: string
+          supplier_paid?: number | null
+          till_id?: number
+          withdrawals?: number | null
+        }
+        Relationships: []
+      }
+      device_tills: {
+        Row: {
+          device: string
+          till_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          device: string
+          till_id: number
+          updated_at?: string
+        }
+        Update: {
+          device?: string
+          till_id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      owner_alerts: {
+        Row: {
+          amount: number
+          cash_session_id: number | null
+          created_at: string
+          id: number
+          kind: string
+          message: string
+          seen_at: string | null
+          seen_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cash_session_id?: number | null
+          created_at?: string
+          id?: never
+          kind: string
+          message: string
+          seen_at?: string | null
+          seen_by?: string | null
+        }
+        Update: {
+          amount?: number
+          cash_session_id?: number | null
+          created_at?: string
+          id?: never
+          kind?: string
+          message?: string
+          seen_at?: string | null
+          seen_by?: string | null
+        }
+        Relationships: []
+      }
+      role_permissions: {
+        Row: {
+          allowed: boolean
+          id: string
+          locked: boolean
+          permission: string
+          role: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed: boolean
+          id?: never
+          locked?: boolean
+          permission: string
+          role: string
+          updated_at?: string
+        }
+        Update: {
+          allowed?: boolean
+          id?: never
+          locked?: boolean
+          permission?: string
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      staff_attendance: {
+        Row: {
+          employee_id: number
+          id: number
+          marked_by: string | null
+          marked_by_name: string
+          status: string
+          updated_at: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: number
+          id?: never
+          marked_by?: string | null
+          marked_by_name?: string
+          status: string
+          updated_at?: string
+          work_date: string
+        }
+        Update: {
+          employee_id?: number
+          id?: never
+          marked_by?: string | null
+          marked_by_name?: string
+          status?: string
+          updated_at?: string
+          work_date?: string
+        }
+        Relationships: []
+      }
+      staff_payments: {
+        Row: {
+          advance_deducted: number
+          amount: number
+          business_date: string
+          created_at: string
+          device: string
+          employee_id: number
+          expense_id: number | null
+          from_till: boolean
+          id: number
+          idempotency_key: string
+          kind: string
+          method: string
+          paid_by: string | null
+          paid_by_name: string
+          reason_text: string
+          reversal_of: number | null
+          salary_month: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          advance_deducted?: number
+          amount: number
+          business_date: string
+          created_at?: string
+          device?: string
+          employee_id: number
+          expense_id?: number | null
+          from_till?: boolean
+          id?: never
+          idempotency_key?: string
+          kind: string
+          method?: string
+          paid_by?: string | null
+          paid_by_name?: string
+          reason_text?: string
+          reversal_of?: number | null
+          salary_month?: string | null
+        }
+        Update: {
+          advance_deducted?: number
+          amount?: number
+          business_date?: string
+          created_at?: string
+          device?: string
+          employee_id?: number
+          expense_id?: number | null
+          from_till?: boolean
+          id?: never
+          idempotency_key?: string
+          kind?: string
+          method?: string
+          paid_by?: string | null
+          paid_by_name?: string
+          reason_text?: string
+          reversal_of?: number | null
+          salary_month?: string | null
+        }
+        Relationships: []
+      }
+      tills: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: never
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: never
+          name?: string
+        }
+        Relationships: []
+      }
       goods_receipt_cancellations: {
         Row: {
           business_date: string
@@ -939,6 +1314,7 @@ export type Database = {
       }
       business_settings: {
         Row: {
+          cash_shortage_limit: number
           expiry_warning_days: number
           loss_approval_value: number
           address: string
@@ -961,6 +1337,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cash_shortage_limit?: number
           expiry_warning_days?: number
           loss_approval_value?: number
           address?: string
@@ -982,6 +1359,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          cash_shortage_limit?: number
           expiry_warning_days?: number
           loss_approval_value?: number
           address?: string
@@ -2216,6 +2594,21 @@ export type Database = {
       }
     }
     Views: {
+      employee_list: {
+        Row: {
+          active: boolean | null
+          address: string | null
+          advance_balance: number | null
+          cnic: string | null
+          designation: string | null
+          id: number | null
+          name: string | null
+          phone: string | null
+          salary: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       expiring_batches: {
         Row: {
           days_left: number | null
@@ -2444,6 +2837,21 @@ export type Database = {
       }
     }
     Functions: {
+      add_cash_movement: { Args: { p_approval?: string; p_device?: string; p_key: string; p_movement: Json }; Returns: number }
+      cash_report: { Args: { p_date?: string }; Returns: Json }
+      close_shift: { Args: { p_counted: number; p_counts?: Json; p_device?: string; p_id: number; p_note?: string }; Returns: Json }
+      current_shift: { Args: { p_device?: string }; Returns: Json }
+      mark_attendance: { Args: { p_date: string; p_device?: string; p_employee_id: number; p_status: string }; Returns: undefined }
+      open_shift: { Args: { p_device?: string; p_key: string; p_note?: string; p_opening: number }; Returns: number }
+      pay_staff: { Args: { p_device?: string; p_key: string; p_payment: Json }; Returns: number }
+      reverse_cash_movement: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
+      reverse_staff_payment: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
+      review_shift: { Args: { p_device?: string; p_id: number; p_note?: string }; Returns: undefined }
+      save_employee: { Args: { p_device?: string; p_employee: Json }; Returns: number }
+      save_till: { Args: { p_active?: boolean; p_device?: string; p_id: number | null; p_name: string }; Returns: number }
+      seen_alert: { Args: { p_device?: string; p_id: number }; Returns: undefined }
+      set_device_till: { Args: { p_device: string; p_till_id: number }; Returns: undefined }
+      set_role_permission: { Args: { p_allowed: boolean; p_device?: string; p_permission: string; p_role: string }; Returns: undefined }
       cancel_order_items: {
         Args: {
           p_approval: string

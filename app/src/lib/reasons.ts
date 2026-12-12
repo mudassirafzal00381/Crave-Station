@@ -52,6 +52,7 @@ export const REASONS: Record<ReasonKind, string[]> = {
   complimentary: ['customer_complaint', 'regular_customer', 'promotion', 'owner_guest', 'other'],
   stocktake: ['monthly_count', 'spot_check', 'entry_missing', 'recipe_wrong', 'theft_suspected', 'other'],
   stock_loss: [], // the reason is asked before the approval
+  withdrawal: [], // written as free text
 };
 
 export const reasonLabel = (code: string) => LABEL[code] ?? code.replace(/_/g, ' ');
