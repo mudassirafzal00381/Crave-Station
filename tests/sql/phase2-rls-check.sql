@@ -109,7 +109,7 @@ begin
   v_out := v_out || ('manager price update rows: ' || v_n);
   if v_n <> 1 then v_fail := v_fail || 'manager could not change a price (control)'::text; end if;
   select count(*) into v_n from public.audit_log
-    where action = 'price_change' and actor_id = v_manager and entity_id = v_item::text;
+    where action = 'price_change' and user_id = v_manager and record_id = v_item::text;
   v_out := v_out || ('audit rows for it: ' || v_n);
   if v_n < 1 then v_fail := v_fail || 'price change not audited'::text; end if;
 
