@@ -13,45 +13,66 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
 - [x] **Phase 4 — New app foundation** (owner brief 2026-12-12: Vite + React + TypeScript PWA in /app, login and role guards, core screens ported, Vitest + Playwright + CI, Vercel deploys the new app) — brief: docs/phases/phase-4-brief.md; took the Phase 4 slot, see A5
 - [x] **Phase 5 — Tamper-proof billing core** (owner brief 2026-12-12: docs/phases/phase-5-brief.md) — code and tests finished 2026-12-12; **not live yet**: migration 0013 and the push to `main` wait for the owner's yes. Covers the planned "Database foundation" phase, see A6
+- [x] **Phase 6A — Recipes and automatic inventory** (owner brief 2026-12-12: docs/phases/phase-6a-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0014 and 0015 wait for 0013
 - [ ] Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
-- [ ] Phase 8 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- [ ] Phase 8 — Purchases (suppliers, purchase invoices, ordered vs received, stocktake); recipes, deduction, wastage and staff meals were built in Phase 6A
 - [ ] Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
 - [ ] Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
 - [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
 
-## Phase 6A — Recipes and automatic inventory (IN PROGRESS, 2026-12-12)
+## Phase 6A — Recipes and automatic inventory
 
-Brief: docs/phases/phase-6a-brief.md. Migrations 0014 and 0015 are written and
-tested in memory only; they are NOT on the live project (0013 was not there
-when last checked). Nothing is pushed.
+**Code finished 2026-12-12** on branch `crave-station` (brief:
+docs/phases/phase-6a-brief.md). **Not live yet:** migrations 0014 and 0015 are
+tested in memory only, because 0013 must be live first. Nothing is pushed.
 
-Done: database rules with tests (app/db/inventory.db.test.ts), and the first
-version of the screens: Stock, recipe editor, costs in Menu, deal choices,
-refund question, CSV import.
+| Brief item | Done as |
+|---|---|
+| 1. Units, ingredients | `units`, `ingredients` (0014), packaging included; Stock screen |
+| 2. Recipes | `recipes` per item and size, `modifier_recipes` per extra (general or per size); deals use the recipes of their items |
+| 3. Stock ledger | `stock_ledger`, append-only, UNIQUE (ref_type, ref_id, ingredient_id, type); stock is the sum, view `stock_levels` |
+| 4. Deduction | `private.deduct_stock_for_bill` inside the payment transaction, once per bill; full refund writes reversal rows, plus wastage if the food was made |
+| 5. Cost and margin | Menu screen: cost, food cost % and margin per item, size, extra and deal (view `menu_costs`) |
+| 6. Alerts and access | Low and below-zero alerts on the Stock screen and in the navigation; RLS lets only owner and manager read recipes, costs and stock |
+| 7. CSV | Stock → Import: check first, then save all or nothing. Empty templates in docs/templates and as a download, also one filled with the menu |
 
-Left:
-- Playwright tests for the new screens. They only compile so far; nobody has
-  opened them in a browser yet.
-- Empty template files in the repo (the Stock screen can download them).
-- tests/sql/phase6a-inventory-check.sql, a rolled-back live check.
-- `npm test` in the repo root.
-- Once 0013 is live: apply 0014, then 0015, run both advisors and the live
-  check, regenerate app/src/lib/database.types.ts (hand-edited until then).
-- CLAUDE.md (migration numbers, testing notes) and the Phase Report.
+Go-live order (each step needs the owner's yes):
 
-Decisions (6A):
-- A part refund moves only money. Stock is reversed once, exactly as the bill
-  took it, when the bill is fully refunded.
-- Food counts as made when the kitchen started any order of the bill, or when
-  the person refunding says so; then it becomes wastage.
-- An item without a recipe can still be sold. It is listed under "Sold without
-  recipe" and is not deducted later.
-- For deal parts like "any Large pizza" the cashier picks the item.
-- Average cost has 6 decimals per g / ml / piece (unit cost only).
-- Purchases are simple stock entries; suppliers and invoices stay in Phase 8.
+1. Phase 5 go-live: migration 0013 together with the Phase 5 app.
+2. Migration 0014, then 0015; both advisors; tests/sql/phase6a-inventory-check.sql
+   must answer "PHASE6A RESULT: PASS"; regenerate app/src/lib/database.types.ts
+   (the 6A objects in it were added by hand).
+3. Only then push this app to `main`: it needs 0014 and 0015 (a full refund and
+   the Stock screen fail without them).
+
+Phase 6A decisions:
+
+- **D33:** A part refund moves only money. Stock is reversed once, exactly as
+  the bill took it (not by today's recipe), when the bill is fully refunded.
+- **D34:** Food counts as made when the kitchen started any order of the bill, or
+  when the person refunding says so; then it becomes wastage. Cancelling an item
+  after the kitchen started is wastage too.
+- **D35:** An item without a recipe can still be sold. It is listed under "Sold
+  without recipe" and is not deducted later; count the stock once instead.
+- **D36:** For deal parts like "any Large pizza" the cashier picks the item. Parts
+  with no menu item (Cake, 5 Nuggets, 10 Hot Shots) are "Not in this list" and
+  take no stock until the owner creates items for them.
+- **D37:** Average cost has 6 decimals per g / ml / piece (unit cost only, rule 3
+  stays for money). A purchase with a price updates the weighted average.
+- **D38:** Stock entries are made by owner or manager only, need a reason (except
+  purchases) and are never changed; a mistake gets a new entry.
+- **D39:** Purchases are simple stock entries here. Suppliers, invoices and the
+  full stocktake stay in Phase 8. The legacy table `inventory` is not used.
+
+Tests (2026-12-12): app `npm test` 122 passed; root `npm test` 63 passed, 6
+skipped (live tests without keys); Playwright 13 passed; lint, typecheck and build
+clean. The live check passed on the in-memory database.
+
+NOT VERIFIED: everything on the live project (advisors, live check); a CSV saved
+by the owner's own Excel; real phones.
 
 ## Phase 5 — Tamper-proof billing core
 
