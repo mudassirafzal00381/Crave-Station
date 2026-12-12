@@ -14,14 +14,66 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 4 — New app foundation** (owner brief 2026-12-12: Vite + React + TypeScript PWA in /app, login and role guards, core screens ported, Vitest + Playwright + CI, Vercel deploys the new app) — brief: docs/phases/phase-4-brief.md; took the Phase 4 slot, see A5
 - [x] **Phase 5 — Tamper-proof billing core** (owner brief 2026-12-12: docs/phases/phase-5-brief.md) — code and tests finished 2026-12-12; **not live yet**: migration 0013 and the push to `main` wait for the owner's yes. Covers the planned "Database foundation" phase, see A6
 - [x] **Phase 6A — Recipes and automatic inventory** (owner brief 2026-12-12: docs/phases/phase-6a-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0014 and 0015 wait for 0013
+- [x] **Phase 6B — Purchase management and stock control** (owner brief 2026-12-12: docs/phases/phase-6b-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0016 and 0017 wait for 0013–0015
 - [ ] Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
-- [ ] Phase 8 — Purchases (suppliers, purchase invoices, ordered vs received, stocktake); recipes, deduction, wastage and staff meals were built in Phase 6A
+- [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
 - [ ] Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
 - [ ] Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
 - [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 6B — Purchase management and stock control
+
+**Code finished 2026-12-12** on branch `crave-station` (brief:
+docs/phases/phase-6b-brief.md). **Not live yet:** migrations 0016 and 0017 are
+tested in memory only; 0013 is still not live (checked the same day). Nothing is
+pushed.
+
+| Brief item | Done as |
+|---|---|
+| 1. Purchases | `suppliers`, `purchase_orders`, `goods_receipts`, `supplier_payments` (0016). Stock → Purchases: ordered, received and difference per ingredient, invoice number, payment status, account with running balance. A receipt writes `purchase` ledger rows and the average cost |
+| 2. Losses | Screen Losses with a page and record list each for wastage, expired, damaged, staff meals, complimentary; reason always; manager PIN above `loss_approval_value` (default Rs. 500 of cost) |
+| 3. Stocktake | Stock → Stocktake: count, difference with money value, close with reason and approval; one ledger row per difference; closed ones cannot change |
+| 4. Expiry | Optional date per delivered line; Stock → Expiring soon (`expiry_warning_days`, default 7) |
+| 5. Reports | Reports: purchases by supplier, dues, losses by reason, stocktake differences |
+| 6. Permissions | RLS: only owner and manager read purchases, costs and counts; every table has an audit trigger |
+
+Go-live order: first the Phase 6A list below up to 0015, then 0016 and 0017, both
+advisors, tests/sql/phase6b-purchasing-check.sql must answer "PHASE6B RESULT:
+PASS", regenerate app/src/lib/database.types.ts, and only then push the app.
+
+Phase 6B decisions:
+
+- **D40:** The free stock entry of 6A (`record_stock`) is removed: it would get
+  round the approvals. Stock now moves only through sales, deliveries, losses and
+  stocktakes. Goods bought at the market are a delivery without an order;
+  correcting one ingredient is a stocktake of one ingredient. Replaces D38/D39.
+- **D41:** Cashier and kitchen may enter a loss, because they see it first. They
+  get names and units only, never a cost, a stock level or the record list.
+- **D42:** The limit is per entry, at average cost, and only the owner changes it.
+  An ingredient without a known cost always needs approval. Managers type their
+  PIN too, as in Phase 5. An approval is bound to exactly that entry.
+- **D43:** Staff meals and complimentary food can be entered as menu items; the
+  stock goes by the recipe. Complimentary food makes no bill and no kitchen ticket.
+- **D44:** A receipt or payment is never edited. Cancelling a receipt takes back
+  stock, average cost and debt; money already paid stays as an advance.
+- **D45:** A payment without a receipt clears the opening balance first, then the
+  oldest receipts. The opening balance is set once, with the new supplier.
+- **D46:** The stocktake compares each count with the system stock of the moment
+  it was entered, so the shop can stay open. Uncounted ingredients stay as they are.
+- **D47:** Expiring batches are an estimate: the oldest delivery counts as used first.
+- **D48:** Cash paid to suppliers is not taken off "Cash that should be in the
+  drawer"; that belongs to the cash sessions of Phase 9.
+- **A7:** Phase 8 (Purchases) is now empty; the owner decides what it becomes.
+
+Tests (2026-12-12): app `npm test` 140 passed; root `npm test` 63 passed, 6
+skipped (live tests without keys); Playwright 18 passed; lint, typecheck and build
+clean. The three live checks (phase5, 6a, 6b) passed on the in-memory database.
+
+NOT VERIFIED: everything on the live project (advisors, live check); real phones
+and tablets.
 
 ## Phase 6A — Recipes and automatic inventory
 
