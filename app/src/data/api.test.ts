@@ -1,16 +1,17 @@
-import { billKeyFor, groupBills, nextKitchenStatus, setClient, settleBill, submitOrder, validateNewOrder, type NewOrder } from './api';
-import { normalizeBrand } from '../lib/brand';
+import {
+  AlreadySentError, billKeyFor, createBill, fetchOrderItems, groupBills, nextKitchenStatus, refundBill, requestApproval, setClient,
+  submitOrder, validateNewOrder, type NewOrder,
+} from './api';
 import { fakeDb, type Call } from '../test/fakeDb';
 import type { Order } from './types';
 
 const pizza = { name: 'Fajita Pizza (Large 12")', qty: 2, price: 150000, itemId: 102, size: 'Large 12"', modifiers: [{ group: 'Crust', name: 'Stuffed', price: 20000 }] };
-const base: NewOrder = { orderType: 'Dine-in', tableId: 3, lines: [pizza], note: 'less spicy', customerPhone: '', customerAddress: '', waiter: 'Ali' };
-const now = new Date('2026-12-12T09:00:00Z');
+const base: NewOrder = { orderType: 'Dine-in', tableId: 3, lines: [pizza], note: 'less spicy', customerPhone: '', customerAddress: '' };
 const orderRow = (over: Record<string, unknown> = {}) => ({
-  id: 'ORD1', table_id: 3, items: [], status: 'pending', note: '', time: '', waiter: 'Ali', is_add_on: false, total: 0,
-  order_type: 'Dine-in', customer_phone: '', customer_address: '', created_at: '', updated_at: 't0', deleted_at: null, ...over,
+  id: 'ORD1', table_id: 3, items: [{ name: 'x', qty: 2, price: 1500 }], status: 'pending', total: 3000, order_type: 'Dine-in', bill_id: null, updated_at: 't0', ...over,
 });
-const find = (calls: Call[], table: string, op: Call['op']) => calls.filter(c => c.table === table && c.op === op);
+const answer = (data: unknown) => ({ data, error: null });
+const payload = (c?: Call) => c?.payload as Record<string, unknown>;
 
 describe('validateNewOrder', () => {
   it('needs items, a table for dine-in and a phone for delivery', () => {
@@ -26,122 +27,74 @@ describe('validateNewOrder', () => {
 });
 
 describe('submitOrder', () => {
-  it('new dine-in: order with updated_at null (sync_guard), new bill, table occupied, rupees in JSON', async () => {
-    const { db, calls } = fakeDb(c => (c.table === 'orders' && c.op === 'insert' ? { data: orderRow({ id: (c.payload as { id: string }).id }), error: null }
-      : c.table === 'unpaid_bills' && c.op === 'insert' ? { data: [{ bill_key: '3' }], error: null }
-      : c.table === 'tables' ? { data: [{ id: 3 }], error: null } : undefined));
+  it('sends the lines in rupees with the key and the device, and writes no table itself', async () => {
+    const { db, calls } = fakeDb(() => answer(orderRow()));
     setClient(db);
-    const o = await submitOrder(base, now);
-    expect(o.id).toBe('ORD' + now.getTime());
-    const ins = find(calls, 'orders', 'insert')[0]!.payload as Record<string, unknown>;
-    expect(ins.updated_at).toBeNull();
-    expect(ins.status).toBe('pending');
-    expect(ins.is_add_on).toBe(false);
-    expect(ins.total).toBe(3000); // 2 × 1500 rupees (unit price already includes the crust)
-    expect((ins.items as { price: number; modifiers: { price: number }[] }[])[0]).toMatchObject({ price: 1500, modifiers: [{ price: 200 }] });
-    const bill = find(calls, 'unpaid_bills', 'insert')[0]!.payload as Record<string, unknown>;
-    expect(bill).toMatchObject({ bill_key: '3', updated_at: null, add_on_tickets: 0 });
-    expect(find(calls, 'tables', 'update')[0]!.payload).toEqual({ status: 'occupied' });
+    const o = await submitOrder(base, 'key-1');
+    expect(o.total).toBe(300000);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ table: 'create_order', op: 'rpc' });
+    const p = payload(calls[0]);
+    expect(p.p_key).toBe('key-1');
+    expect(p.p_device).toMatch(/^Device /);
+    expect(p.p_order).toMatchObject({ order_type: 'Dine-in', table_id: 3, note: 'less spicy', lines: [{ itemId: 102, price: 1500, qty: 2, modifiers: [{ group: 'Crust', name: 'Stuffed', price: 200 }] }] });
   });
-
-  it('add-on to an open table bill appends items with an optimistic lock', async () => {
-    const open = { bill_key: '3', order_id: 'ORD0', items: [{ name: 'Fries', qty: 1, price: 300 }], time: '', add_on_tickets: 0, updated_at: 't1', deleted_at: null };
-    const { db, calls } = fakeDb(c => (c.table === 'unpaid_bills' && c.op === 'select' ? { data: open, error: null }
-      : c.table === 'orders' ? { data: orderRow({ is_add_on: true }), error: null }
-      : c.table === 'unpaid_bills' && c.op === 'update' ? { data: [{ bill_key: '3' }], error: null } : undefined));
-    setClient(db);
-    await submitOrder(base, now);
-    expect((find(calls, 'orders', 'insert')[0]!.payload as { is_add_on: boolean }).is_add_on).toBe(true);
-    const upd = find(calls, 'unpaid_bills', 'update')[0]!.payload as { items: unknown[]; add_on_tickets: number; updated_at: string };
-    expect(upd.items).toHaveLength(2);
-    expect(upd.add_on_tickets).toBe(1);
-    expect(upd.updated_at).toBe('t1');
+  it('tells the cashier when an earlier send had arrived with other items', async () => {
+    setClient(fakeDb(() => answer(orderRow({ total: 999 }))).db);
+    await expect(submitOrder(base, 'key-1')).rejects.toBeInstanceOf(AlreadySentError);
   });
-
-  it('a tombstoned bill row for the table is revived, not re-inserted', async () => {
-    const dead = { bill_key: '3', order_id: 'OLD', items: [{ name: 'Old', qty: 1, price: 1 }], add_on_tickets: 2, updated_at: 't2', deleted_at: '2026-12-11' };
-    const { db, calls } = fakeDb(c => (c.table === 'unpaid_bills' && c.op === 'select' ? { data: dead, error: null }
-      : c.table === 'orders' ? { data: orderRow(), error: null }
-      : c.table === 'unpaid_bills' && c.op === 'update' ? { data: [{ bill_key: '3' }], error: null } : undefined));
-    setClient(db);
-    await submitOrder(base, now);
-    expect(find(calls, 'unpaid_bills', 'insert')).toHaveLength(0);
-    const upd = find(calls, 'unpaid_bills', 'update')[0]!.payload as Record<string, unknown>;
-    expect(upd).toMatchObject({ deleted_at: null, add_on_tickets: 0, updated_at: 't2' });
-    expect(upd.items).toHaveLength(1);
-    expect((find(calls, 'orders', 'insert')[0]!.payload as { is_add_on: boolean }).is_add_on).toBe(false);
-  });
-
-  it('takeaway: bill keyed by order id, no table change', async () => {
-    const { db, calls } = fakeDb(c => (c.table === 'orders' ? { data: orderRow({ order_type: 'Takeaway', table_id: null }), error: null }
-      : c.table === 'unpaid_bills' && c.op === 'insert' ? { data: [{}], error: null } : undefined));
-    setClient(db);
-    await submitOrder({ ...base, orderType: 'Takeaway', tableId: null }, now);
-    expect((find(calls, 'unpaid_bills', 'insert')[0]!.payload as { bill_key: string }).bill_key).toBe('ORD' + now.getTime());
-    expect(find(calls, 'tables', 'update')).toHaveLength(0);
-  });
-
   it('refuses an invalid order before touching the database', async () => {
     const { db, calls } = fakeDb(() => undefined);
     setClient(db);
-    await expect(submitOrder({ ...base, lines: [] })).rejects.toThrow(/items/);
+    await expect(submitOrder({ ...base, lines: [] }, 'k')).rejects.toThrow(/items/);
     expect(calls).toHaveLength(0);
   });
 });
 
-describe('billing', () => {
+describe('orders to bill', () => {
   const ord = (id: string, over: Partial<Order> = {}): Order => ({
     id, tableId: 3, lines: [{ name: 'A', qty: 1, price: 100000 }], status: 'ready', note: '', time: '', waiter: 'Ali', isAddOn: false,
-    total: 100000, orderType: 'Dine-in', customerPhone: '', customerAddress: '', createdAt: '', updatedAt: '', ...over,
+    total: 100000, orderType: 'Dine-in', customerPhone: '', customerAddress: '', billId: null, createdAt: '', updatedAt: '', ...over,
   });
-
-  it('merges dine-in orders of one table; takeaway stays apart; orphan bills still show', () => {
-    const groups = groupBills(
-      [ord('O1'), ord('O2', { isAddOn: true }), ord('T1', { orderType: 'Takeaway', tableId: null })],
-      [{ billKey: '7', orderId: 'X', lines: [{ name: 'B', qty: 1, price: 1 }], time: '', addOnTickets: 0, updatedAt: '' }],
-    );
-    expect(groups.map(g => [g.billKey, g.orders.length, g.lines.length])).toEqual([['3', 2, 2], ['T1', 1, 1], ['7', 0, 1]]);
+  it('merges dine-in orders of one table; takeaway stays apart; billed orders are left out', () => {
+    const groups = groupBills([ord('O1'), ord('O2', { isAddOn: true }), ord('T1', { orderType: 'Takeaway', tableId: null }), ord('O3', { tableId: 4, billId: 'b1' })]);
+    expect(groups.map(g => [g.billKey, g.orders.length, g.lines.length])).toEqual([['3', 2, 2], ['T1', 1, 1]]);
   });
-
   it('kitchen flow: new → preparing → ready', () => {
     expect(nextKitchenStatus('pending')).toBe('preparing');
     expect(nextKitchenStatus('preparing')).toBe('ready');
     expect(nextKitchenStatus('ready')).toBeNull();
   });
-
-  it('settle: sale with discount and delivery in rupees, orders/bill tombstoned, table freed', async () => {
-    const { db, calls } = fakeDb(c => (c.table === 'sales_ledger' && c.op === 'insert'
-      ? { data: [{ ...(c.payload as object), created_at: '2026-12-12T09:00:00Z', deleted_at: null }], error: null } : undefined));
-    setClient(db);
-    const group = groupBills([ord('O1'), ord('O2')], [])[0]!;
-    const brand = normalizeBrand({ name: 'Crave Station', tax_percent: 16 });
-    const sale = await settleBill({ saleId: 'SL1', group, brand, payment: 'Cash', cashier: 'Ali', discount: 10000, deliveryCharge: 0, perHead: 0, cashReceived: 300000 }, now);
-    const ins = find(calls, 'sales_ledger', 'insert')[0]!.payload as Record<string, unknown>;
-    // sub 2000, discount 100 → 1900, tax 16% = 304, total 2204 (rupees)
-    expect(ins).toMatchObject({ id: 'SL1', invoice_no: 'SL1', table_id: 3, discount: 100, tax: 304, total: 2204, payment: 'Cash', updated_at: null, date: '2026-12-12' });
-    expect(sale.total).toBe(220400);
-    const closed = find(calls, 'orders', 'update')[0]!;
-    expect(closed.payload).toMatchObject({ status: 'completed' });
-    expect((closed.payload as { deleted_at: string }).deleted_at).toBeTruthy();
-    expect(closed.filters).toContainEqual(['in', 'id', ['O1', 'O2']]);
-    expect(find(calls, 'unpaid_bills', 'update')[0]!.filters).toContainEqual(['eq', 'bill_key', '3']);
-    expect(find(calls, 'tables', 'update')[0]!.payload).toMatchObject({ status: 'available', persons: 0 });
+  it('items left to cancel = ordered minus cancelled', async () => {
+    setClient(fakeDb(c => (c.table === 'order_items'
+      ? answer([{ id: 1, name: 'A', qty: 3, unit_price: 100, modifiers: [{ name: 'Cheese' }] }, { id: 2, name: 'B', qty: 1, unit_price: 50, modifiers: [] }])
+      : answer([{ order_item_id: 1, qty: 1 }, { order_item_id: 2, qty: 1 }]))).db);
+    expect(await fetchOrderItems('O1')).toEqual([{ id: 1, name: 'A', qty: 2, price: 10000, modifiers: 'Cheese' }]);
   });
+});
 
-  it('settling twice with the same sale id does not fail (23505 = already recorded)', async () => {
-    const { db } = fakeDb(c => (c.table === 'sales_ledger' && c.op === 'insert' ? { data: null, error: { message: 'dup', code: '23505' } }
-      : c.table === 'sales_ledger' && c.op === 'select' ? { data: { id: 'SL1', total: 1000, items: [] }, error: null } : undefined));
+describe('bills', () => {
+  it('sends choices and the expected total in rupees; no payments = bill to pay later', async () => {
+    const { db, calls } = fakeDb(() => answer({ id: 'b1', invoice_no: '20261212-0001', total: 1900.5, status: 'open', items: [] }));
     setClient(db);
-    const group = groupBills([ord('T1', { orderType: 'Takeaway', tableId: null })], [])[0]!;
-    const sale = await settleBill({ saleId: 'SL1', group, brand: normalizeBrand({}), payment: 'Online Payment', cashier: 'A', discount: 0, deliveryCharge: 0, perHead: 0, cashReceived: 0 }, now);
-    expect(sale.id).toBe('SL1');
+    const bill = await createBill({ key: 'k', orderIds: ['O1'], discount: 10000, discountReason: { code: 'promotion', text: '' }, deliveryCharge: 50, perHead: 0, expectedTotal: 190050, payments: null });
+    expect(bill).toMatchObject({ invoiceNo: '20261212-0001', total: 190050, status: 'open' });
+    expect(payload(calls[0])).toMatchObject({
+      p_key: 'k', p_payments: null, p_approval: null,
+      p_bill: { order_ids: ['O1'], discount: 100, discount_reason_code: 'promotion', delivery_charge: 0.5, expected_total: 1900.5 },
+    });
   });
-
-  it('refuses cash less than the total', async () => {
-    const { db } = fakeDb(() => undefined);
-    setClient(db);
-    const group = groupBills([ord('O1')], [])[0]!;
-    await expect(settleBill({ saleId: 'S', group, brand: normalizeBrand({}), payment: 'Cash', cashier: 'A', discount: 0, deliveryCharge: 0, perHead: 0, cashReceived: 50000 }))
-      .rejects.toThrow(/less than the total/);
+  it('shows the text of a database refusal', async () => {
+    setClient(fakeDb(() => ({ data: null, error: { message: 'Manager approval is needed', code: '42501' } })).db);
+    await expect(refundBill({ key: 'k', billId: 'b', amount: 100, method: 'cash', reason: { code: 'other', text: 'x' }, approvalId: 'a' })).rejects.toThrow('Manager approval is needed');
+  });
+  it('a wrong or locked PIN gives no approval', async () => {
+    const ask = () => requestApproval({ approverId: 'm', pin: '1', action: 'refund', target: 'b', maxAmount: 100 });
+    for (const [status, text] of [['wrong_pin', /Wrong PIN/], ['locked', /Too many/], ['not_allowed', /cannot approve/]] as const) {
+      setClient(fakeDb(() => answer({ status })).db);
+      await expect(ask()).rejects.toThrow(text);
+    }
+    setClient(fakeDb(() => answer({ status: 'ok', approval_id: 'ap1' })).db);
+    expect(await ask()).toBe('ap1');
   });
 });

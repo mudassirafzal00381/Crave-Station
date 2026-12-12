@@ -12,7 +12,7 @@ import { QueryState } from '../ui/QueryState';
 import { toast, toastError } from '../ui/toast';
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
-  pending: 'New', confirmed: 'New', preparing: 'Preparing', ready: 'Ready', completed: 'Done', rejected: 'Rejected',
+  pending: 'New', confirmed: 'New', preparing: 'Preparing', ready: 'Ready', completed: 'Done', rejected: 'Rejected', cancelled: 'Cancelled',
 };
 const ACTION_TEXT: Partial<Record<OrderStatus, string>> = { preparing: 'Start preparing', ready: 'Mark ready ✓' };
 

@@ -3,13 +3,15 @@
 // this only decides which screens to show.
 import type { Role } from '../data/types';
 
-export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'menu' | 'staff' | 'settings';
+export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'staff' | 'settings';
 
 const ACCESS: Record<Screen, Role[]> = {
   tables: ['owner', 'manager', 'cashier'],
   order: ['owner', 'manager', 'cashier'],
   kitchen: ['owner', 'manager', 'cashier', 'kitchen'],
   billing: ['owner', 'manager', 'cashier'],
+  bills: ['owner', 'manager', 'cashier'],
+  reports: ['owner', 'manager'],
   menu: ['owner', 'manager'],
   staff: ['owner', 'manager'],
   settings: ['owner', 'manager'],

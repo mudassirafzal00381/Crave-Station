@@ -6,7 +6,7 @@ export type OrderType = 'Dine-in' | 'Takeaway' | 'Delivery';
 export const ORDER_TYPES: OrderType[] = ['Dine-in', 'Takeaway', 'Delivery'];
 
 /** Legacy order statuses (kept so the legacy screens still understand rows). */
-export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'rejected';
+export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'rejected' | 'cancelled';
 
 export interface Modifier { group?: string; name: string; price: number }
 
@@ -84,20 +84,65 @@ export interface Order {
   orderType: OrderType;
   customerPhone: string;
   customerAddress: string;
+  /** Set once the order is on a bill (printed or paid). */
+  billId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface OpenBill { billKey: string; orderId: string; lines: OrderLine[]; time: string; addOnTickets: number; updatedAt: string }
+export type PaymentMethod = 'cash' | 'card' | 'online' | 'easypaisa' | 'jazzcash';
+export const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'card', 'online', 'easypaisa', 'jazzcash'];
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  cash: 'Cash', card: 'Card', online: 'Online', easypaisa: 'Easypaisa', jazzcash: 'JazzCash',
+};
 
-export type PaymentMethod = 'Cash' | 'Online Payment';
-export const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'Online Payment'];
+/** Worked out by the database from payments and adjustments, never stored. */
+export type BillStatus = 'open' | 'paid' | 'partially_refunded' | 'refunded' | 'void';
 
-export interface Sale {
-  id: string; invoiceNo: string; date: string; tableId: number | null; orderType: OrderType;
-  lines: OrderLine[]; total: number; payment: string; waiter: string; discount: number;
-  perHead: number; deliveryCharge: number; tax: number; serviceCharge: number;
-  customerPhone: string; customerAddress: string; createdAt: string;
+/** A bill never changes after it is made; corrections are adjustments. */
+export interface Bill {
+  id: string; invoiceNo: string; businessDate: string; orderType: OrderType; tableId: number | null; orderIds: string[];
+  lines: OrderLine[]; subtotal: number; discount: number; serviceChargePercent: number; serviceCharge: number;
+  taxPercent: number; tax: number; perHead: number; deliveryCharge: number; total: number;
+  customerPhone: string; customerAddress: string; cashier: string; createdAt: string;
+  status: BillStatus; paidTotal: number; refundedTotal: number; methods: PaymentMethod[];
+}
+
+export interface Payment {
+  id: string; method: PaymentMethod; amount: number; tendered: number | null; reference: string;
+  receivedBy: string; createdAt: string;
+}
+
+export interface Adjustment {
+  id: string; type: 'void' | 'refund' | 'discount'; amount: number; percent: number; reasonCode: string; reasonText: string;
+  requestedBy: string; approvedBy: string; createdAt: string;
+}
+
+export interface Cancellation {
+  id: number; orderId: string; itemName: string; qty: number; amount: number; kitchenStarted: boolean; wholeOrder: boolean;
+  reasonCode: string; reasonText: string; cancelledBy: string; approvedBy: string; createdAt: string;
+}
+
+export interface BillDetail { bill: Bill; payments: Payment[]; adjustments: Adjustment[]; cancellations: Cancellation[] }
+
+/** One payment part as sent to the database. */
+export interface PaymentPart { method: PaymentMethod; amount: number; tendered?: number; reference?: string }
+
+export interface Reason { code: string; text: string }
+
+export type ApprovalAction = 'void' | 'refund' | 'discount' | 'cancel';
+export interface Approver { userId: string; name: string; role: Role; needsPin: boolean }
+
+export interface DayFigures {
+  businessDate: string; billsCount: number; openBills: number; subtotal: number; discounts: number; serviceCharge: number;
+  tax: number; otherCharges: number; netSales: number; refundsCount: number; refundsTotal: number; voidsCount: number;
+  voidsTotal: number; cancelledCount: number; cancelledTotal: number; payments: { method: PaymentMethod; amount: number }[];
+  expectedCash: number; closed: boolean; closedBy: string; note: string;
+}
+
+export interface CashierReportRow {
+  date: string; userId: string | null; userName: string; voids: number; voidsTotal: number; refunds: number; refundsTotal: number;
+  discounts: number; discountsTotal: number; cancelled: number; cancelledTotal: number;
 }
 
 export interface Profile { userId: string; username: string; name: string; role: Role; active: boolean }

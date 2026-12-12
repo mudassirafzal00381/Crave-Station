@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../auth/AuthContext';
-import { submitOrder, validateNewOrder } from '../data/api';
+import { AlreadySentError, submitOrder, validateNewOrder } from '../data/api';
 import { effectivePrice } from '../data/mappers';
-import { keys, useMenu, useTables } from '../data/queries';
+import { refreshBilling, useMenu, useTables } from '../data/queries';
 import { ORDER_TYPES, type Deal, type MenuData, type MenuItem, type Modifier, type ModifierGroup, type Variant } from '../data/types';
 import { computeBill, lineTotal, unitPrice } from '../lib/bill';
 import { dateTimeText } from '../lib/businessDate';
@@ -81,7 +80,6 @@ export function OrderPage() {
   const menuQ = useMenu();
   const tablesQ = useTables();
   const cart = useCart();
-  const { profile } = useAuth();
   const brand = useBrand();
   const money = useMoney();
   const qc = useQueryClient();
@@ -130,25 +128,24 @@ export function OrderPage() {
     mutationFn: () => submitOrder({
       orderType: cart.orderType, tableId: cart.tableId, lines: cart.lines, note: cart.note,
       customerPhone: cart.customerPhone, customerAddress: cart.customerAddress,
-      waiter: profile?.name || profile?.username || '', timeZone: brand.timezone,
-    }),
+    }, cart.key),
     onSuccess: async order => {
       toast(order.isAddOn ? 'Add-on sent to kitchen ✓' : 'Order sent to kitchen ✓');
       if (printKot) {
         void printHtml(buildKotHtml({ brand, order: { ...order }, printedAt: dateTimeText(new Date(), brand.timezone) }), 'kitchen').catch(toastError);
       }
       cart.reset();
-      await Promise.all([qc.invalidateQueries({ queryKey: keys.orders }), qc.invalidateQueries({ queryKey: keys.bills }), qc.invalidateQueries({ queryKey: keys.tables })]);
       navigate('/tables');
+      await refreshBilling(qc);
     },
-    onError: toastError,
+    onError: e => { if (e instanceof AlreadySentError) cart.newKey(); toastError(e); },
   });
 
   const q = search.trim().toLowerCase();
   const visibleItems = (menu?.items ?? []).filter(i => (q ? i.name.toLowerCase().includes(q) : i.category === activeTab));
   const visibleDeals = (menu?.deals ?? []).filter(d => (q ? d.name.toLowerCase().includes(q) : activeTab === DEALS_TAB));
   const sub = computeBill({ lines: cart.lines }).sub;
-  const problem = validateNewOrder({ ...cart, waiter: '' });
+  const problem = validateNewOrder(cart);
 
   return (
     <QueryState isLoading={menuQ.isLoading} error={menuQ.error} onRetry={() => void menuQ.refetch()}>

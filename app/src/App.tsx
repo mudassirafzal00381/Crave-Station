@@ -13,9 +13,12 @@ import { OrderPage } from './pages/OrderPage';
 import { KitchenPage } from './pages/KitchenPage';
 import { BillingPage } from './pages/BillingPage';
 import { BillPage } from './pages/BillPage';
+import { BillDetailPage } from './pages/BillDetailPage';
+import { BillsPage } from './pages/BillsPage';
 import { ReceiptPage } from './pages/ReceiptPage';
 
 // Back-office screens load on demand (smaller first load on cashier tablets).
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const MenuAdminPage = lazy(() => import('./pages/MenuAdminPage'));
 const StaffPage = lazy(() => import('./pages/StaffPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -46,7 +49,10 @@ export function App() {
             <Route path="/kitchen" element={<RequireRole screen="kitchen"><KitchenPage /></RequireRole>} />
             <Route path="/billing" element={<RequireRole screen="billing"><BillingPage /></RequireRole>} />
             <Route path="/billing/:billKey" element={<RequireRole screen="billing"><BillPage /></RequireRole>} />
-            <Route path="/receipt/:saleId" element={<RequireRole screen="billing"><ReceiptPage /></RequireRole>} />
+            <Route path="/bills" element={<RequireRole screen="bills"><BillsPage /></RequireRole>} />
+            <Route path="/bills/:billId" element={<RequireRole screen="bills"><BillDetailPage /></RequireRole>} />
+            <Route path="/reports" element={<RequireRole screen="reports"><ReportsPage /></RequireRole>} />
+            <Route path="/receipt/:billId" element={<RequireRole screen="billing"><ReceiptPage /></RequireRole>} />
             <Route path="/menu" element={<RequireRole screen="menu"><MenuAdminPage /></RequireRole>} />
             <Route path="/staff" element={<RequireRole screen="staff"><StaffPage /></RequireRole>} />
             <Route path="/settings" element={<RequireRole screen="settings"><SettingsPage /></RequireRole>} />

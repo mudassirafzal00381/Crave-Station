@@ -1,63 +1,45 @@
-// In-memory stand-in for the Supabase project, used only by the Playwright
-// tests. It answers the PostgREST (/rest/v1), Auth (/auth/v1) and Edge
-// Function (/functions/v1/crave-auth) calls the app makes, so the end-to-end
-// flow runs without touching the real database or creating real accounts.
+// Stand-in for the Supabase project, used only by the Playwright tests. The
+// database behind it is a real Postgres in memory with this repo's migrations
+// (db/harness.ts), and every call runs as the signed-in user, so the screens
+// are tested against the real billing rules without touching the live project.
+import type { PGlite } from '@electric-sql/pglite';
 import type { Page, Route } from '@playwright/test';
+import { addUser, as, createDb, type TestUser } from '../db/harness';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
 
+// Made-up accounts of the in-memory database.
+export const CASHIER = { username: 'ali', pin: '4826', name: 'ALI' };
+export const MANAGER = { username: 'sara', pin: '7391', name: 'SARA' };
+/** Signs in with e-mail and password; has no PIN at first. */
+export const OWNER = { username: 'boss', email: 'boss@test.invalid', password: 'e2e-only-password', name: 'BOSS' };
+
 type Row = Record<string, unknown>;
+type Json = (status: number, body: unknown) => Promise<void>;
 
-const PRIMARY_KEY: Record<string, string> = {
-  unpaid_bills: 'bill_key', menu_sizes: 'code', settings: 'key', profiles: 'user_id',
-};
-const pk = (table: string) => PRIMARY_KEY[table] ?? 'id';
+const SEED = `
+  update public.business_settings set name = 'Crave Station', currency_symbol = 'Rs.', tax_percent = 0, service_charge_percent = 0 where id = 1;
+  update public.menu_categories set deleted_at = now();
+  update public.menu_items set deleted_at = now();
+  update public.deals set deleted_at = now();
+  update public.modifier_groups set active = false;
+  insert into public.menu_categories (name, updated_at) values ('Test Pizza', null), ('Test Burgers', null);
+  insert into public.menu_items (id, name, cat, price, discount, available, variants, updated_at) values
+    (9101, 'Chicken Tikka Pizza', 'Test Pizza', 0, 0, true, '[{"code":"S","label":"Small","price":700},{"code":"M","label":"Medium","price":1200}]', null),
+    (9201, 'Zinger Burger', 'Test Burgers', 550, 0, true, '[]', null),
+    (9202, 'Fries', 'Test Burgers', 250, 0, true, '[]', null);
+  insert into public.deals (id, name, category, price, available, items, updated_at)
+    values (9301, 'Burger Deal', 'Deals', 750, true, '["Zinger Burger", "Fries"]', null);`;
 
-export interface MockUser { userId: string; username: string; pin: string; name: string; role: string }
-
-export const CASHIER: MockUser = { userId: '00000000-0000-4000-8000-000000000001', username: 'ali', pin: '4826', name: 'Ali Cashier', role: 'cashier' };
-
-function seed(now: string): Record<string, Row[]> {
-  const stamp = { updated_at: now };
-  return {
-    business_settings: [{
-      id: 1, name: 'Crave Station', tagline: 'Pizza & Fast Food', logo_url: 'assets/brand/logo.svg',
-      address: 'Sohail Petrol Pump, Opposite Liberty Plaza', phone: '0300-0000000', currency: 'PKR', currency_symbol: 'Rs.',
-      tax_percent: 0, service_charge_percent: 0, business_day_cutoff_hour: 5, timezone: 'Asia/Karachi',
-      receipt_footer: 'Thank you!', table_count: 4, theme: {}, ...stamp,
-    }],
-    settings: [],
-    profiles: [{ user_id: CASHIER.userId, username: CASHIER.username, name: CASHIER.name, role: CASHIER.role, active: true, created_at: now, pin_hash: null, ...stamp }],
-    tables: [1, 2, 3, 4].map(id => ({ id, seats: 4, status: 'available', persons: 0, reserved_for: '', reserved_time: '', deleted_at: null, ...stamp })),
-    menu_categories: [
-      { id: 1, name: 'Pizza', deleted_at: null, ...stamp },
-      { id: 2, name: 'Burgers', deleted_at: null, ...stamp },
-    ],
-    menu_items: [
-      { id: 101, name: 'Chicken Tikka Pizza', cat: 'Pizza', price: 0, discount: 0, available: true, price_tbd: false, desc_text: '', img: '', deleted_at: null,
-        variants: [{ code: 'S', label: 'Small', price: 700 }, { code: 'M', label: 'Medium', price: 1200 }], ...stamp },
-      { id: 201, name: 'Zinger Burger', cat: 'Burgers', price: 550, discount: 0, available: true, price_tbd: false, desc_text: '', img: '', deleted_at: null, variants: [], ...stamp },
-      { id: 202, name: 'Fries', cat: 'Burgers', price: 250, discount: 0, available: true, price_tbd: false, desc_text: '', img: '', deleted_at: null, variants: [], ...stamp },
-    ],
-    deals: [{ id: 301, name: 'Burger Deal', category: 'Deals', price: 750, price_tbd: false, available: true, items: ['Zinger Burger', 'Fries'], deleted_at: null, ...stamp }],
-    menu_sizes: [
-      { code: 'S', label: 'Small', inches: 7, sort: 1, active: true, ...stamp },
-      { code: 'M', label: 'Medium', inches: 10, sort: 2, active: true, ...stamp },
-    ],
-    modifier_groups: [],
-    modifier_options: [],
-    modifier_option_prices: [],
-    deal_components: [],
-    orders: [],
-    unpaid_bills: [],
-    sales_ledger: [],
-  };
+let base: Promise<{ db: PGlite; users: TestUser[] }> | null = null;
+async function makeBase() {
+  const db = await createDb();
+  await db.exec(SEED);
+  return { db, users: [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
+    await addUser(db, OWNER.username, 'owner', null)] };
 }
 
-function b64url(s: string) {
-  return Buffer.from(s).toString('base64url');
-}
-
+const b64url = (s: string) => Buffer.from(s).toString('base64url');
 function fakeJwt(sub: string) {
   const now = Math.floor(Date.now() / 1000);
   return [
@@ -67,178 +49,143 @@ function fakeJwt(sub: string) {
   ].join('.');
 }
 
-function parseList(v: string): string[] {
-  const inner = v.replace(/^\(/, '').replace(/\)$/, '');
-  return inner.split(',').map(x => x.trim().replace(/^"(.*)"$/, '$1'));
-}
-
-const loose = (a: unknown, b: string) => (a === null || a === undefined ? b === 'null' : String(a) === b);
-
-function matches(row: Row, filters: [string, string][]): boolean {
-  return filters.every(([col, expr]) => {
-    const dot = expr.indexOf('.');
-    const op = expr.slice(0, dot);
-    const val = expr.slice(dot + 1);
-    const cell = row[col];
-    switch (op) {
-      case 'eq': return loose(cell, val);
-      case 'neq': return !loose(cell, val);
-      case 'is': return val === 'null' ? cell === null || cell === undefined : String(cell) === val;
-      case 'in': return parseList(val).some(v => loose(cell, v));
-      case 'gte': return String(cell) >= val;
-      case 'lte': return String(cell) <= val;
-      default: throw new Error(`mock: unsupported filter ${op}`);
-    }
-  });
-}
-
-const RESERVED = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']);
+const ident = (s: string) => {
+  if (!/^[a-z_]+$/.test(s)) throw new Error(`mock: bad name ${s}`);
+  return `"${s}"`;
+};
+const RESERVED = new Set(['select', 'order', 'limit', 'offset']);
 
 export class MockSupabase {
-  db: Record<string, Row[]>;
-  /** Every write the app made, for assertions: [method, table, body]. */
-  writes: [string, string, unknown][] = [];
   /** Scope of every sign-out request ('local' = this device only). */
   logoutScopes: (string | null)[] = [];
   /** True: the server has ended the session (signed-in auth actions answer 401). */
   sessionEnded = false;
-  private clock = Date.parse('2026-12-12T09:00:00Z');
+  /** The next call of this function is carried out, but its answer gets lost on the way. */
+  loseAnswerOf: string | null = null;
 
-  constructor() {
-    this.db = seed(new Date(this.clock).toISOString());
+  private db: PGlite;
+  private users: TestUser[];
+  private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
+
+  static async start(page: Page): Promise<MockSupabase> {
+    base ??= makeBase();
+    const { db, users } = await base;
+    const mock = new MockSupabase(await db.clone() as PGlite, users);
+    await page.route(`${MOCK_SUPABASE_URL}/**`, route => mock.handle(route));
+    return mock;
   }
 
-  private stamp() {
-    this.clock += 1000;
-    return new Date(this.clock).toISOString();
-  }
-
-  async attach(page: Page) {
-    await page.route(`${MOCK_SUPABASE_URL}/**`, route => this.handle(route));
+  /** Looks into the database directly (as its administrator). */
+  async sql<T = Row>(query: string, params: unknown[] = []): Promise<T[]> {
+    return (await this.db.query<T>(query, params)).rows;
   }
 
   private async handle(route: Route) {
     const req = route.request();
     const url = new URL(req.url());
-    const method = req.method();
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const json = (status: number, body: unknown) =>
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const json: Json = (status, body) =>
       route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-
+    const user = this.userFrom(req.headers()['authorization']);
     try {
-      if (url.pathname.startsWith('/functions/v1/crave-auth')) return this.authFunction(req.postDataJSON() ?? {}, json);
+      if (url.pathname.startsWith('/functions/v1/crave-auth')) return await this.authFunction(req.postDataJSON() ?? {}, json);
       if (url.pathname === '/auth/v1/user') {
-        const sub = this.subFromAuth(req.headers()['authorization']);
-        return sub ? json(200, this.user(sub)) : json(401, { message: 'invalid token' });
+        return user ? await json(200, { id: user.id, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {} })
+          : await json(401, { message: 'invalid token' });
+      }
+      if (url.pathname === '/auth/v1/token') {
+        const b = (req.postDataJSON() ?? {}) as Row;
+        const boss = this.users.find(u => u.username === OWNER.username)!;
+        if (b.email !== OWNER.email || b.password !== OWNER.password) return await json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
+        return await json(200, {
+          access_token: fakeJwt(boss.id), refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600,
+          user: { id: boss.id, aud: 'authenticated', role: 'authenticated', email: OWNER.email, app_metadata: {}, user_metadata: {} },
+        });
       }
       if (url.pathname === '/auth/v1/logout') {
         this.logoutScopes.push(url.searchParams.get('scope'));
-        return route.fulfill({ status: 204, headers: cors });
+        return await route.fulfill({ status: 204, headers: cors });
       }
-      if (url.pathname.startsWith('/rest/v1/')) return this.rest(method, url, req.headers(), req.postData(), json);
-      return json(404, { message: `mock: no handler for ${method} ${url.pathname}` });
+      if (url.pathname.startsWith('/rest/v1/rpc/')) {
+        const fn = url.pathname.slice('/rest/v1/rpc/'.length);
+        const out = await this.rpc(user, fn, req.postDataJSON() ?? {});
+        if (this.loseAnswerOf === fn) { this.loseAnswerOf = null; return await route.abort('connectionreset'); }
+        return await json(200, out);
+      }
+      if (url.pathname.startsWith('/rest/v1/') && req.method() === 'GET') return await this.read(user, url, req.headers()['accept'] ?? '', json);
+      if (url.pathname === '/rest/v1/business_settings' && req.method() === 'PATCH') {
+        const body = (req.postDataJSON() ?? {}) as Row;
+        const set = Object.keys(body).map(k => `${ident(k)} = r.${ident(k)}`).join(', ');
+        return await json(200, await as(this.db, user, `update public.business_settings b set ${set}
+          from jsonb_populate_record(null::public.business_settings, $1) r where b.id = 1 returning b.id`, [JSON.stringify(body)]));
+      }
+      return await json(404, { message: `mock: no handler for ${req.method()} ${url.pathname}` });
     } catch (e) {
-      return json(500, { message: e instanceof Error ? e.message : String(e) });
+      const err = e as Error & { code?: string };
+      return json(err.code === '42501' ? 403 : 400, { code: err.code ?? 'MOCK', message: err.message });
     }
   }
 
-  private subFromAuth(header?: string): string | null {
-    const token = header?.replace(/^Bearer /, '') ?? '';
-    const part = token.split('.')[1];
-    if (!part) return null;
+  private userFrom(header?: string): TestUser | null {
     try {
-      const sub = JSON.parse(Buffer.from(part, 'base64url').toString()).sub;
-      return typeof sub === 'string' ? sub : null;
+      const sub = JSON.parse(Buffer.from(header!.split('.')[1]!, 'base64url').toString()).sub;
+      return this.users.find(u => u.id === sub) ?? null;
     } catch { return null; }
   }
 
-  private user(sub: string) {
-    return { id: sub, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {}, created_at: new Date(this.clock).toISOString() };
-  }
-
-  private authFunction(body: Row, json: (s: number, b: unknown) => Promise<void>) {
+  private async authFunction(body: Row, json: Json) {
     if (body.action === 'setup_status') return json(200, { needsSetup: false });
     if (body.action === 'pin_login') {
-      if (body.username !== CASHIER.username || body.pin !== CASHIER.pin) return json(401, { error: 'Wrong username or PIN' });
-      const token = fakeJwt(CASHIER.userId);
+      const [r] = await this.sql<{ status: string; user_id: string }>('select * from public.staff_pin_check($1, $2)', [body.username, body.pin]);
+      const u = this.users.find(x => x.id === r?.user_id);
+      if (r?.status !== 'ok' || !u) return json(401, { error: 'Wrong username or PIN' });
       return json(200, {
-        session: { access_token: token, refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600 },
-        profile: { username: CASHIER.username, name: CASHIER.name, role: CASHIER.role },
+        session: { access_token: fakeJwt(u.id), refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600 },
+        profile: { username: u.username, name: u.username, role: u.role },
       });
     }
     if (this.sessionEnded) return json(401, { error: 'Session expired, please sign in again' });
     return json(400, { error: `mock: action ${String(body.action)} not supported` });
   }
 
-  private rest(method: string, url: URL, headers: Record<string, string>, raw: string | null, json: (s: number, b: unknown) => Promise<void>) {
-    const table = url.pathname.slice('/rest/v1/'.length);
-    const rows = this.db[table];
-    if (!rows) return json(404, { code: '42P01', message: `mock: unknown table ${table}` });
-    const filters: [string, string][] = [];
-    for (const [k, v] of url.searchParams) if (!RESERVED.has(k)) filters.push([k, v]);
-    const single = (headers['accept'] ?? '').includes('vnd.pgrst.object');
-    const respond = (list: Row[]) => {
-      if (!single) return json(200, list);
-      if (list.length !== 1) return json(406, { code: 'PGRST116', message: `JSON object requested, ${list.length} rows returned` });
-      return json(200, list[0]);
-    };
+  private async rpc(user: TestUser | null, fn: string, args: Row): Promise<unknown> {
+    const names = Object.keys(args);
+    const params = names.map(k => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]));
+    const callSql = `public.${ident(fn)}(${names.map((k, i) => `${ident(k)} => $${i + 1}`).join(', ')})`;
+    if (fn === 'list_approvers') return as(this.db, user, `select * from ${callSql}`, params);
+    const [r] = await as<{ r: unknown }>(this.db, user, `select ${callSql} as r`, params);
+    return r?.r || null;
+  }
 
-    if (method === 'GET' || method === 'HEAD') {
-      let out = rows.filter(r => matches(r, filters));
-      const order = url.searchParams.get('order');
-      if (order) {
-        const [col, dir] = order.split(',')[0]!.split('.');
-        out = [...out].sort((a, b) => {
-          const x = a[col!] as string | number; const y = b[col!] as string | number;
-          const c = x < y ? -1 : x > y ? 1 : 0;
-          return dir === 'desc' ? -c : c;
-        });
-      }
-      const limit = url.searchParams.get('limit');
-      if (limit) out = out.slice(0, Number(limit));
-      return respond(out.map(r => ({ ...r })));
+  /** The few PostgREST read features the app uses. */
+  private async read(user: TestUser | null, url: URL, accept: string, json: Json) {
+    const table = ident(url.pathname.slice('/rest/v1/'.length));
+    const params: unknown[] = [];
+    const where: string[] = [];
+    for (const [col, expr] of url.searchParams) {
+      if (RESERVED.has(col)) continue;
+      const op = expr.slice(0, expr.indexOf('.'));
+      const val = expr.slice(expr.indexOf('.') + 1);
+      const c = `${ident(col)}::text`;
+      if (op === 'is' && val === 'null') { where.push(`${c} is null`); continue; }
+      const sign = { eq: '=', neq: '<>', gte: '>=', lte: '<=' }[op];
+      if (op === 'in') params.push(val.replace(/^\(|\)$/g, '').split(',').filter(Boolean).map(x => x.replace(/^"(.*)"$/, '$1')));
+      else if (sign) params.push(val);
+      else throw new Error(`mock: unsupported filter ${op}`);
+      where.push(op === 'in' ? `${c} = any($${params.length}::text[])` : `${c} ${sign} $${params.length}`);
     }
-
-    const body = raw ? JSON.parse(raw) : null;
-    this.writes.push([method, table, body]);
-    const key = pk(table);
-
-    if (method === 'POST') {
-      const upsert = (headers['prefer'] ?? '').includes('resolution=merge-duplicates');
-      const conflictCols = (url.searchParams.get('on_conflict') ?? key).split(',');
-      const items: Row[] = Array.isArray(body) ? body : [body];
-      const out: Row[] = [];
-      for (const item of items) {
-        const existing = rows.find(r => conflictCols.every(c => r[c] === item[c]));
-        if (existing && !upsert) return json(409, { code: '23505', message: `duplicate key value violates unique constraint "${table}_pkey"` });
-        const now = this.stamp();
-        if (existing) {
-          Object.assign(existing, item, { updated_at: now });
-          out.push({ ...existing });
-        } else {
-          const row: Row = { deleted_at: null, created_at: now, ...item, updated_at: now };
-          if (row[key] === undefined) row[key] = Math.max(0, ...rows.map(r => Number(r[key]) || 0)) + 1;
-          rows.push(row);
-          out.push({ ...row });
-        }
-      }
-      return respond(out);
-    }
-
-    if (method === 'PATCH') {
-      // sync_guard: an UPDATE that carries updated_at only applies when it still matches.
-      const lock = body && 'updated_at' in body ? body.updated_at : undefined;
-      const out: Row[] = [];
-      for (const r of rows.filter(r => matches(r, filters))) {
-        if (lock !== undefined && lock !== r.updated_at) continue;
-        Object.assign(r, body, { updated_at: this.stamp() });
-        out.push({ ...r });
-      }
-      return respond(out);
-    }
-
-    if (method === 'DELETE') return json(403, { code: '42501', message: 'mock: deletes are not allowed' });
-    return json(405, { message: `mock: ${method} not supported` });
+    const cols = (url.searchParams.get('select') ?? '*').split(',').map(c => (c.trim() === '*' ? '*' : ident(c.trim()))).join(', ');
+    const order = (url.searchParams.get('order') ?? '').split(',').filter(Boolean).map(o => {
+      const [c, dir] = o.split('.');
+      return `${ident(c!)} ${dir === 'desc' ? 'desc' : 'asc'}`;
+    }).join(', ');
+    const limit = Number(url.searchParams.get('limit')) || 1000;
+    const rows = await as<{ j: Row }>(this.db, user, `select to_jsonb(t) as j from (select ${cols} from public.${table}
+      ${where.length ? 'where ' + where.join(' and ') : ''} ${order ? 'order by ' + order : ''} limit ${limit}) t`, params);
+    const list = rows.map(r => r.j);
+    if (!accept.includes('vnd.pgrst.object')) return json(200, list);
+    if (list.length !== 1) return json(406, { code: 'PGRST116', message: `JSON object requested, ${list.length} rows returned`, details: `The result contains ${list.length} rows` });
+    return json(200, list[0]);
   }
 }

@@ -34,7 +34,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       CRAVE_SUPABASE_URL: MOCK_SUPABASE_URL,
-      CRAVE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_mock_only',
+      CRAVE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e',
     },
   },
 });

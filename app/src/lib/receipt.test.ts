@@ -13,7 +13,7 @@ const pepperoni: OrderLine = {
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const bill = {
   invoiceNo: 'SL1765500000000123', dateText: '12/12/2026, 8:15:00 pm', orderType: 'Dine-in' as const, table: 4,
-  orderIds: 'ORD1765499000000', cashier: 'Ali', lines: [pepperoni], cashReceived: 300000, payment: 'Cash',
+  orderIds: 'ORD1765499000000', cashier: 'Ali', lines: [pepperoni], cashReceived: 300000, payments: [{ label: 'Cash', amount: 237800 }],
 };
 
 describe('receipt', () => {
@@ -21,7 +21,7 @@ describe('receipt', () => {
     const t = text(buildReceiptHtml({ brand, bill }));
     for (const part of ['Crave Station', 'Pizza & Fast Food', 'Sohail Petrol Pump', 'Tel: 0300-0000000', 'Invoice # SL1765500000000123',
       'DINE-IN · TABLE 4', 'Cashier Ali', '1 × Pepperoni Pizza (Large 12")', '+ Extra Cheese Rs 250', 'Subtotal Rs 2,050',
-      'Tax (16%) Rs 328', 'TOTAL Rs 2,378', 'Payment Cash', 'Cash received Rs 3,000', 'Change Rs 622', 'Thank you for choosing']) {
+      'Tax (16%) Rs 328', 'TOTAL Rs 2,378', 'Paid by Cash Rs 2,378', 'Cash received Rs 3,000', 'Change Rs 622', 'Thank you for choosing']) {
       expect(t).toContain(part);
     }
     expect(t).not.toContain('DUPLICATE');
@@ -44,10 +44,19 @@ describe('receipt', () => {
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;script&gt;');
   });
+  it('split payment: every part, and change from the cash part only', () => {
+    const t = text(buildReceiptHtml({ brand, bill: { ...bill, cashReceived: 150000, cashDue: 100000, payments: [{ label: 'Cash', amount: 100000 }, { label: 'JazzCash', amount: 137800 }] } }));
+    for (const part of ['Paid by Cash Rs 1,000', 'Paid by JazzCash Rs 1,378', 'Change Rs 500']) expect(t).toContain(part);
+  });
+  it('marks a void or refunded bill', () => {
+    const t = text(buildReceiptHtml({ brand, mark: 'VOID', bill: { ...bill, refunded: 5000 } }));
+    expect(t).toContain('VOID');
+    expect(t).toContain('Refunded -Rs 50');
+  });
   it('unpaid invoice has no payment line', () => {
     const t = text(buildReceiptHtml({ brand, bill, kind: 'invoice' }));
     expect(t).toContain('CUSTOMER INVOICE (UNPAID)');
-    expect(t).not.toContain('Payment Cash');
+    expect(t).not.toContain('Paid by');
   });
 });
 

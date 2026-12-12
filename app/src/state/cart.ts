@@ -12,9 +12,12 @@ export interface CartState {
   note: string;
   customerPhone: string;
   customerAddress: string;
+  /** Idempotency key: pressing Send again after a lost connection makes no second order. */
+  key: string;
 }
 
 interface CartActions {
+  newKey(): void;
   setOrderType(t: OrderType): void;
   setTable(id: number | null): void;
   add(line: OrderLine): void;
@@ -27,13 +30,13 @@ interface CartActions {
 }
 
 export const emptyCart = (): CartState => ({
-  orderType: 'Dine-in', tableId: null, lines: [], note: '', customerPhone: '', customerAddress: '',
+  orderType: 'Dine-in', tableId: null, lines: [], note: '', customerPhone: '', customerAddress: '', key: crypto.randomUUID(),
 });
 
 const DRAFT_KEY = 'cart';
 const persist = (s: CartState) => {
-  const { orderType, tableId, lines, note, customerPhone, customerAddress } = s;
-  void saveDraft(DRAFT_KEY, { orderType, tableId, lines, note, customerPhone, customerAddress });
+  const { orderType, tableId, lines, note, customerPhone, customerAddress, key } = s;
+  void saveDraft(DRAFT_KEY, { orderType, tableId, lines, note, customerPhone, customerAddress, key });
 };
 
 /** Pure: adds a line, merging with an identical one (same item, size, modifiers). */
@@ -48,6 +51,7 @@ export const useCart = create<CartState & CartActions>((set, get) => {
   const update = (patch: Partial<CartState>) => { set(patch); persist(get()); };
   return {
     ...emptyCart(),
+    newKey: () => update({ key: crypto.randomUUID() }),
     setOrderType: t => update({ orderType: t, tableId: t === 'Dine-in' ? get().tableId : null }),
     setTable: id => update({ tableId: id, orderType: id != null ? 'Dine-in' : get().orderType }),
     add: line => update({ lines: addLine(get().lines, line) }),

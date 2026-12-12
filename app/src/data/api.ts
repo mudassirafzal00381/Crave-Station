@@ -1,26 +1,27 @@
-// Every database read and write of the app goes through this file, so the
-// later "Database foundation" phase can move to new tables in one place.
+// Every database read and write of the app goes through this file.
 //
-// Legacy tables (orders, tables, unpaid_bills, sales_ledger, menu_*, deals)
-// carry the sync_guard trigger (migration 0001):
+// Orders, bills, payments, refunds, voids and day closes are written only by
+// database functions (migration 0012). The app sends what the cashier chose
+// plus an idempotency key; prices, tax and totals are decided by the database.
+//
+// Legacy tables that are still edited directly (menu_*, deals, tables) carry the sync_guard trigger (migration 0001):
 //  * INSERT must send updated_at = null for a new row.
 //  * UPDATE that sends updated_at is applied only if it equals the row's
 //    current value (optimistic lock); a stale write returns no row.
 //  * Rows are never deleted: deleted_at marks a tombstone.
-import type { Json, TablesUpdate } from '../lib/database.types';
+import type { Database, Json, Tables, TablesUpdate } from '../lib/database.types';
 import { computeBill } from '../lib/bill';
-import type { Brand } from '../lib/brand';
-import { getBusinessDate, shortTime } from '../lib/businessDate';
+import { deviceLabel } from '../lib/device';
 import { saveSnapshot } from '../lib/localdb';
-import { toRupees } from '../lib/money';
+import { toPaisa, toRupees } from '../lib/money';
 import { check, checkMaybe, supabase, type Db } from '../lib/supabase';
 import {
-  dealComponentFromRow, dealFromRow, lineToJson, linesFromJson, menuItemFromRow, openBillFromRow, orderFromRow,
-  saleFromRow, tableFromRow, variantsToJson,
+  adjustmentFromRow, billFromRow, cancellationFromRow, cashierReportFromRow, dayFromJson, dealComponentFromRow, dealFromRow,
+  lineToJson, menuItemFromRow, orderFromRow, paymentFromRow, tableFromRow, variantsToJson,
 } from './mappers';
 import type {
-  Category, DealComponent, DiningTable, MenuData, MenuItem, ModifierGroup, OpenBill, Order, OrderLine, OrderStatus,
-  OrderType, Profile, Role, Sale,
+  ApprovalAction, Approver, Bill, BillDetail, CashierReportRow, DayFigures, DealComponent, DiningTable, MenuData, MenuItem,
+  ModifierGroup, Order, OrderLine, OrderStatus, OrderType, PaymentMethod, PaymentPart, Profile, Reason, Role,
 } from './types';
 
 let db: Db = supabase;
@@ -29,9 +30,14 @@ export function setClient(c: Db): void { db = c; }
 
 const nowIso = () => new Date().toISOString();
 
-/** 'ORD1765500000000' / 'SL1765500000000123' — same formats as the legacy app. */
-export const newOrderId = (now = Date.now()) => 'ORD' + now;
-export const newSaleId = (now = Date.now(), rnd = Math.random()) => 'SL' + now + String(Math.floor(rnd * 1000)).padStart(3, '0');
+/** A new idempotency key: the same key sent twice makes one order, bill or payment. */
+export const newKey = () => crypto.randomUUID();
+
+type Fn = keyof Database['public']['Functions'];
+/** Calls a database function; its error text is written for the cashier. */
+async function call(fn: Fn, args: Record<string, unknown> = {}): Promise<unknown> {
+  return checkMaybe(await db.rpc(fn, args as never) as { data: unknown; error: { message: string; code?: string } | null });
+}
 
 // ── Profile / settings ─────────────────────────────────────────────────────
 export async function fetchProfile(userId: string): Promise<Profile | null> {
@@ -187,7 +193,7 @@ export async function retireDeal(id: number): Promise<void> {
   check(await db.from('deals').update({ deleted_at: nowIso() }).eq('id', id).select('id'));
 }
 
-// ── Tables, orders, open bills ─────────────────────────────────────────────
+// ── Tables and orders ──────────────────────────────────────────────────────
 export async function fetchTables(): Promise<DiningTable[]> {
   return check(await db.from('tables').select('*').is('deleted_at', null).order('id')).map(tableFromRow);
 }
@@ -198,13 +204,8 @@ export async function fetchActiveOrders(): Promise<Order[]> {
   return rows.map(orderFromRow);
 }
 
-export async function fetchOpenBills(): Promise<OpenBill[]> {
-  return check(await db.from('unpaid_bills').select('*').is('deleted_at', null)).map(openBillFromRow);
-}
-
 export interface NewOrder {
-  orderType: OrderType; tableId: number | null; lines: OrderLine[]; note: string;
-  customerPhone: string; customerAddress: string; waiter: string; timeZone?: string;
+  orderType: OrderType; tableId: number | null; lines: OrderLine[]; note: string; customerPhone: string; customerAddress: string;
 }
 
 export function validateNewOrder(o: NewOrder): string | null {
@@ -215,149 +216,189 @@ export function validateNewOrder(o: NewOrder): string | null {
   return null;
 }
 
-/** Bill key: the table number for dine-in, the order id otherwise (legacy rule). */
+/** The key was already used for a different cart: the first send had arrived after all. */
+export class AlreadySentError extends Error {
+  order: Order;
+  constructor(order: Order) {
+    super(`Your first send had already reached the kitchen (order ${order.id}). Remove those items and send only the extra ones.`);
+    this.order = order;
+  }
+}
+
+/** Sends an order to the kitchen. Repeating it with the same key returns the same order. */
+export async function submitOrder(o: NewOrder, key: string): Promise<Order> {
+  const problem = validateNewOrder(o);
+  if (problem) throw new Error(problem);
+  const row = await call('create_order', {
+    p_key: key, p_device: deviceLabel(),
+    p_order: {
+      order_type: o.orderType, table_id: o.orderType === 'Dine-in' ? o.tableId : null, note: o.note,
+      customer_phone: o.customerPhone, customer_address: o.customerAddress, lines: o.lines.map(lineToJson),
+    },
+  });
+  const order = orderFromRow(row as Tables<'orders'>);
+  if (order.total !== computeBill({ lines: o.lines }).sub || order.lines.length !== o.lines.length) throw new AlreadySentError(order);
+  return order;
+}
+
+const KITCHEN_FLOW: Partial<Record<OrderStatus, OrderStatus>> = { pending: 'preparing', confirmed: 'preparing', preparing: 'ready' };
+export const nextKitchenStatus = (s: OrderStatus): OrderStatus | null => KITCHEN_FLOW[s] ?? null;
+
+export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {
+  await call('set_order_status', { p_order_id: id, p_status: status, p_device: deviceLabel() });
+}
+
+export interface OrderItemLeft { id: number; name: string; qty: number; price: number; modifiers: string }
+
+/** Items of an order that are not cancelled, with the id needed to cancel them. */
+export async function fetchOrderItems(orderId: string): Promise<OrderItemLeft[]> {
+  const [items, cancels] = await Promise.all([
+    db.from('order_items').select('*').eq('order_id', orderId).order('line_no'),
+    db.from('order_cancellations').select('*').eq('order_id', orderId),
+  ]);
+  const gone = new Map<number, number>();
+  for (const c of check(cancels)) gone.set(c.order_item_id, (gone.get(c.order_item_id) ?? 0) + Number(c.qty));
+  return check(items).map(i => ({
+    id: i.id, name: i.name, qty: Number(i.qty) - (gone.get(i.id) ?? 0), price: toPaisa(i.unit_price),
+    modifiers: (Array.isArray(i.modifiers) ? i.modifiers : []).map(m => String((m as { name?: unknown })?.name ?? '')).filter(Boolean).join(', '),
+  })).filter(i => i.qty > 0);
+}
+
+/** items null = the whole order. */
+export async function cancelOrderItems(a: {
+  key: string; orderId: string; items: { id: number; qty: number }[] | null; reason: Reason; approvalId: string;
+}): Promise<void> {
+  await call('cancel_order_items', {
+    p_key: a.key, p_order_id: a.orderId, p_items: a.items?.map(i => ({ order_item_id: i.id, qty: i.qty })) ?? null,
+    p_reason_code: a.reason.code, p_reason_text: a.reason.text, p_approval: a.approvalId, p_device: deviceLabel(),
+  });
+}
+
+/** Key of a bill still to be made: the table number for dine-in, the order id otherwise. */
 export const billKeyFor = (type: OrderType, tableId: number | null, orderId: string) =>
   type === 'Dine-in' ? String(tableId) : orderId;
 
-/**
- * Sends an order to the kitchen: inserts the order, opens or extends the
- * unpaid bill (dine-in add-ons go onto the table's open bill) and marks the
- * table occupied. Returns the saved order.
- */
-export async function submitOrder(o: NewOrder, now = new Date()): Promise<Order> {
-  const problem = validateNewOrder(o);
-  if (problem) throw new Error(problem);
-  const id = newOrderId(now.getTime());
-  const billKey = billKeyFor(o.orderType, o.tableId, id);
-  const time = shortTime(now, o.timeZone);
-  const sub = computeBill({ lines: o.lines }).sub;
-  const itemsJson = o.lines.map(lineToJson);
-
-  const existing = checkMaybe(await db.from('unpaid_bills').select('*').eq('bill_key', billKey).maybeSingle());
-  const isAddOn = o.orderType === 'Dine-in' && !!existing && existing.deleted_at === null;
-
-  const inserted = check(await db.from('orders').insert({
-    id, table_id: o.orderType === 'Dine-in' ? o.tableId : null, items: itemsJson, status: 'pending', note: o.note,
-    time, waiter: o.waiter, is_add_on: isAddOn, total: toRupees(sub), order_type: o.orderType,
-    customer_phone: o.orderType === 'Delivery' ? o.customerPhone.trim() : '',
-    customer_address: o.orderType === 'Delivery' ? o.customerAddress.trim() : '',
-    updated_at: null,
-  }).select('*').single());
-
-  await upsertOpenBill(billKey, id, itemsJson, time, isAddOn);
-
-  if (o.orderType === 'Dine-in' && o.tableId != null) {
-    check(await db.from('tables').update({ status: 'occupied' }).eq('id', o.tableId).select('id'));
-  }
-  return orderFromRow(inserted);
-}
-
-/** Adds lines to the bill with an optimistic lock; retries if another device wrote first. */
-async function upsertOpenBill(billKey: string, orderId: string, items: Json[], time: string, isAddOn: boolean): Promise<void> {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const cur = checkMaybe(await db.from('unpaid_bills').select('*').eq('bill_key', billKey).maybeSingle());
-    if (!cur) {
-      const res = await db.from('unpaid_bills').insert({ bill_key: billKey, order_id: orderId, items, time, add_on_tickets: 0, updated_at: null }).select('bill_key');
-      if (!res.error && res.data?.length) return;
-      if (res.error && res.error.code !== '23505') throw new Error(res.error.message);
-      continue; // someone else created it meanwhile
-    }
-    const live = cur.deleted_at === null;
-    const patch = live && isAddOn
-      ? { items: [...(Array.isArray(cur.items) ? cur.items : []), ...items], add_on_tickets: (cur.add_on_tickets ?? 0) + 1, updated_at: cur.updated_at }
-      : { items, order_id: orderId, time, add_on_tickets: 0, deleted_at: null, updated_at: cur.updated_at };
-    const rows = check(await db.from('unpaid_bills').update(patch).eq('bill_key', billKey).select('bill_key'));
-    if (rows.length) return;
-  }
-  throw new Error('The bill was changed on another device. Please try again.');
-}
-
-const KITCHEN_FLOW: Record<OrderStatus, OrderStatus | null> = {
-  pending: 'preparing', confirmed: 'preparing', preparing: 'ready', ready: null, completed: null, rejected: null,
-};
-export const nextKitchenStatus = (s: OrderStatus) => KITCHEN_FLOW[s];
-
-export async function setOrderStatus(id: string, status: OrderStatus): Promise<void> {
-  const rows = check(await db.from('orders').update({ status }).eq('id', id).is('deleted_at', null).select('id'));
-  if (!rows.length) throw new Error('Order not found (already billed?)');
-}
-
-// ── Billing ────────────────────────────────────────────────────────────────
 export interface BillGroup { billKey: string; orderType: OrderType; tableId: number | null; orders: Order[]; lines: OrderLine[] }
 
-/**
- * Open bills ready to settle. Dine-in orders of one table merge into one bill
- * (legacy rule); the unpaid_bills row is used when its orders are gone.
- */
-export function groupBills(orders: Order[], bills: OpenBill[]): BillGroup[] {
+/** Orders not billed yet; dine-in orders of one table merge into one bill. */
+export function groupBills(orders: Order[]): BillGroup[] {
   const groups = new Map<string, BillGroup>();
   for (const o of orders) {
-    if (o.status === 'completed' || o.status === 'rejected') continue;
+    if (o.billId || ['completed', 'rejected', 'cancelled'].includes(o.status)) continue;
     const key = billKeyFor(o.orderType, o.tableId, o.id);
     const g = groups.get(key) ?? { billKey: key, orderType: o.orderType, tableId: o.tableId, orders: [], lines: [] };
     g.orders.push(o);
     g.lines.push(...o.lines);
     groups.set(key, g);
   }
-  for (const b of bills) {
-    if (groups.has(b.billKey) || !b.lines.length) continue;
-    const isTable = /^\d+$/.test(b.billKey);
-    groups.set(b.billKey, {
-      billKey: b.billKey, orderType: isTable ? 'Dine-in' : 'Takeaway', tableId: isTable ? Number(b.billKey) : null,
-      orders: [], lines: b.lines,
-    });
-  }
   return [...groups.values()];
 }
 
-export interface Settlement {
-  saleId: string; group: BillGroup; brand: Brand; payment: string; cashier: string;
-  discount: number; deliveryCharge: number; perHead: number; cashReceived: number;
+// ── Manager approval ───────────────────────────────────────────────────────
+export async function fetchApprovers(): Promise<Approver[]> {
+  const rows = (await call('list_approvers')) as { user_id: string; name: string; role: string; needs_pin: boolean }[] | null;
+  return (rows ?? []).map(r => ({ userId: r.user_id, name: r.name, role: r.role as Role, needsPin: r.needs_pin }));
 }
 
-/**
- * Settles a bill: records the sale (sales_ledger), closes its orders and the
- * open bill (tombstones), and frees the table. The sale id is created once
- * per bill screen, so pressing Settle twice cannot record two sales.
- */
-export async function settleBill(s: Settlement, now = new Date()): Promise<Sale> {
-  const g = s.group;
-  const t = computeBill({
-    lines: g.lines, discount: s.discount, deliveryCharge: s.deliveryCharge, perHead: s.perHead,
-    cashReceived: s.cashReceived, taxPercent: s.brand.taxPercent, serviceChargePercent: s.brand.serviceChargePercent,
-  });
-  if (!t.lines.length) throw new Error('This bill has no items');
-  if (s.payment === 'Cash' && s.cashReceived > 0 && s.cashReceived < t.total) throw new Error('Cash received is less than the total');
-  const first = g.orders[0];
-  const res = await db.from('sales_ledger').insert({
-    id: s.saleId, invoice_no: s.saleId, date: getBusinessDate(now, s.brand.businessDayCutoffHour, s.brand.timezone),
-    table_id: g.orderType === 'Dine-in' ? g.tableId : null, order_type: g.orderType, items: t.lines.map(lineToJson),
-    total: toRupees(t.total), payment: s.payment, waiter: first?.waiter || s.cashier,
-    discount: toRupees(t.discount), per_head: toRupees(t.perHead), delivery_charge: toRupees(t.delivery),
-    tax: toRupees(t.tax), service_charge: toRupees(t.service),
-    customer_phone: first?.customerPhone ?? '', customer_address: first?.customerAddress ?? '',
-    closed: 0, closeout_id: '', updated_at: null,
-  }).select('*');
-  if (res.error && res.error.code !== '23505') throw new Error(res.error.message); // 23505: already recorded (retry)
+const PIN_PROBLEM: Record<string, string> = {
+  wrong_pin: 'Wrong PIN', locked: 'Too many wrong PINs. Wait 5 minutes and try again.', not_allowed: 'This person cannot approve',
+};
 
-  const stamp = now.toISOString();
-  const ids = g.orders.map(o => o.id);
-  if (ids.length) check(await db.from('orders').update({ status: 'completed', deleted_at: stamp }).in('id', ids).select('id'));
-  check(await db.from('unpaid_bills').update({ deleted_at: stamp }).eq('bill_key', g.billKey).is('deleted_at', null).select('bill_key'));
-  if (g.orderType === 'Dine-in' && g.tableId != null) {
-    check(await db.from('tables').update({ status: 'available', persons: 0, reserved_for: '', reserved_time: '' }).eq('id', g.tableId).select('id'));
-  }
-  const row = res.data?.[0] ?? check(await db.from('sales_ledger').select('*').eq('id', s.saleId).single());
-  return saleFromRow(row);
+/** The manager's PIN → a one-time approval for exactly this action, record and amount. */
+export async function requestApproval(a: { approverId: string; pin: string; action: ApprovalAction; target: string; maxAmount: number }): Promise<string> {
+  const r = (await call('request_approval', {
+    p_approver: a.approverId, p_pin: a.pin, p_action: a.action, p_target: a.target, p_max_amount: toRupees(a.maxAmount), p_device: deviceLabel(),
+  })) as { status: string; approval_id?: string };
+  if (r.status !== 'ok' || !r.approval_id) throw new Error(PIN_PROBLEM[r.status] ?? 'Approval failed');
+  return r.approval_id;
 }
 
-export async function fetchSale(id: string): Promise<Sale | null> {
-  const row = checkMaybe(await db.from('sales_ledger').select('*').eq('id', id).maybeSingle());
-  return row ? saleFromRow(row) : null;
+export async function setApprovalPin(newPin: string, currentPin: string): Promise<void> {
+  const r = (await call('set_approval_pin', { p_new: newPin, p_current: currentPin })) as { status: string };
+  if (r.status !== 'ok') throw new Error(PIN_PROBLEM[r.status] ?? 'Could not save the PIN');
 }
 
-export async function fetchRecentSales(limit = 30): Promise<Sale[]> {
-  return check(await db.from('sales_ledger').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(limit)).map(saleFromRow);
+// ── Bills ──────────────────────────────────────────────────────────────────
+const paymentsJson = (parts: PaymentPart[]) =>
+  parts.map(p => ({ method: p.method, amount: toRupees(p.amount), tendered: p.tendered ? toRupees(p.tendered) : null, reference: p.reference ?? '' }));
+const asBill = (j: unknown) => billFromRow(j as Tables<'bill_list'>);
+
+export interface NewBill {
+  key: string; orderIds: string[]; discount: number; discountReason: Reason; deliveryCharge: number; perHead: number;
+  /** The total on the screen; the database refuses the bill when it finds another one. */
+  expectedTotal: number;
+  /** null = print the bill now and take the money later. */
+  payments: PaymentPart[] | null;
+  approvalId?: string;
 }
 
-export { linesFromJson, type Category };
+export async function createBill(b: NewBill): Promise<Bill> {
+  return asBill(await call('create_bill', {
+    p_key: b.key, p_payments: b.payments ? paymentsJson(b.payments) : null, p_approval: b.approvalId ?? null, p_device: deviceLabel(),
+    p_bill: {
+      order_ids: b.orderIds, discount: toRupees(b.discount), discount_reason_code: b.discountReason.code,
+      discount_reason_text: b.discountReason.text, delivery_charge: toRupees(b.deliveryCharge), per_head: toRupees(b.perHead),
+      expected_total: toRupees(b.expectedTotal),
+    },
+  }));
+}
+
+export async function payBill(key: string, billId: string, parts: PaymentPart[]): Promise<Bill> {
+  return asBill(await call('pay_bill', { p_key: key, p_bill_id: billId, p_payments: paymentsJson(parts), p_device: deviceLabel() }));
+}
+
+export async function voidBill(a: { key: string; billId: string; reopen: boolean; reason: Reason; approvalId: string }): Promise<Bill> {
+  return asBill(await call('void_bill', {
+    p_key: a.key, p_bill_id: a.billId, p_reopen: a.reopen, p_reason_code: a.reason.code, p_reason_text: a.reason.text,
+    p_approval: a.approvalId, p_device: deviceLabel(),
+  }));
+}
+
+export async function refundBill(a: { key: string; billId: string; amount: number; method: PaymentMethod; reason: Reason; approvalId: string }): Promise<Bill> {
+  return asBill(await call('refund_bill', {
+    p_key: a.key, p_bill_id: a.billId, p_amount: toRupees(a.amount), p_method: a.method, p_reason_code: a.reason.code,
+    p_reason_text: a.reason.text, p_approval: a.approvalId, p_device: deviceLabel(),
+  }));
+}
+
+/** Newest first. date: one business day; status 'open' = printed but not paid. */
+export async function fetchBills(f: { date?: string; status?: string } = {}): Promise<Bill[]> {
+  let q = db.from('bill_list').select('*');
+  if (f.date) q = q.eq('business_date', f.date);
+  if (f.status) q = q.eq('status', f.status);
+  return check(await q.order('created_at', { ascending: false }).limit(f.date ? 1000 : 100)).map(billFromRow);
+}
+
+export async function fetchBillDetail(id: string): Promise<BillDetail | null> {
+  const row = checkMaybe(await db.from('bill_list').select('*').eq('id', id).maybeSingle());
+  if (!row) return null;
+  const bill = billFromRow(row);
+  const [pays, adjs, cancels] = await Promise.all([
+    db.from('payments').select('*').eq('bill_id', id).order('created_at'),
+    db.from('bill_adjustments').select('*').eq('bill_id', id).order('created_at'),
+    db.from('order_cancellations').select('*').in('order_id', bill.orderIds).order('created_at'),
+  ]);
+  return {
+    bill, payments: check(pays).map(paymentFromRow), adjustments: check(adjs).map(adjustmentFromRow),
+    cancellations: check(cancels).map(cancellationFromRow),
+  };
+}
+
+// ── Reports and day close (owner / manager) ────────────────────────────────
+/** No date = the business day that is running now. */
+export async function fetchDay(date?: string): Promise<DayFigures> {
+  return dayFromJson(await call('day_summary', { p_date: date ?? null }));
+}
+
+export async function closeDay(date: string, note: string): Promise<DayFigures> {
+  return dayFromJson(await call('close_day', { p_date: date, p_note: note, p_device: deviceLabel() }));
+}
+
+export async function fetchDayCloses(): Promise<DayFigures[]> {
+  return check(await db.from('day_closes').select('*').order('business_date', { ascending: false }).limit(60)).map(dayFromJson);
+}
+
+export async function fetchCashierReport(from: string, to: string): Promise<CashierReportRow[]> {
+  return check(await db.from('report_cashier_adjustments').select('*').gte('business_date', from).lte('business_date', to)
+    .order('business_date', { ascending: false })).map(cashierReportFromRow);
+}

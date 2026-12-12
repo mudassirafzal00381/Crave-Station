@@ -9,6 +9,8 @@ const LINKS: { to: string; label: string; screen: Screen }[] = [
   { to: '/order', label: 'Take Order', screen: 'order' },
   { to: '/kitchen', label: 'Kitchen', screen: 'kitchen' },
   { to: '/billing', label: 'Billing', screen: 'billing' },
+  { to: '/bills', label: 'Bills', screen: 'bills' },
+  { to: '/reports', label: 'Reports', screen: 'reports' },
   { to: '/menu', label: 'Menu', screen: 'menu' },
   { to: '/staff', label: 'Staff', screen: 'staff' },
   { to: '/settings', label: 'Business', screen: 'settings' },

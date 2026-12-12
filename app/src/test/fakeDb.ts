@@ -4,7 +4,7 @@ import type { Db } from '../lib/supabase';
 
 export interface Call {
   table: string;
-  op: 'select' | 'insert' | 'update' | 'upsert';
+  op: 'select' | 'insert' | 'update' | 'upsert' | 'rpc';
   payload?: unknown;
   filters: [string, string, unknown][];
   single?: 'single' | 'maybe';
@@ -43,5 +43,10 @@ export function fakeDb(handler: Handler): { db: Db; calls: Call[] } {
     };
     return b;
   };
-  return { db: { from: builder } as unknown as Db, calls };
+  const rpc = (fn: string, args: unknown) => {
+    const call: Call = { table: fn, op: 'rpc', payload: args, filters: [] };
+    calls.push(call);
+    return Promise.resolve(handler(call) ?? { data: null, error: null });
+  };
+  return { db: { from: builder, rpc } as unknown as Db, calls };
 }

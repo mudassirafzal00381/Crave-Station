@@ -54,6 +54,8 @@ h1 { font-size: 1.5rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; }
 .btn-success { background: var(--green); color: #052e12; }
 .btn-danger { background: transparent; border-color: var(--red); color: var(--red); }
 .btn-ghost { background: transparent; border-color: var(--border); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+a.btn-ghost { color: inherit; }
 .btn-lg { min-height: var(--tap-lg); font-size: 1.1rem; padding: 12px 22px; }
 .btn-xl { min-height: 72px; font-size: 1.25rem; }
 .btn-block { width: 100%; }

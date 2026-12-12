@@ -1,73 +1,71 @@
+// Makes the bill of a table, takeaway or delivery. Once made it can never be
+// changed: printed bills wait as "unpaid", corrections are void or refund.
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../auth/AuthContext';
-import { groupBills, newSaleId, settleBill } from '../data/api';
-import { keys, useOpenBills, useOrders } from '../data/queries';
-import { PAYMENT_METHODS, type PaymentMethod } from '../data/types';
+import { createBill, groupBills, newKey } from '../data/api';
+import { orderLabel } from '../data/mappers';
+import { refreshBilling, useOrders } from '../data/queries';
+import type { Order, Reason } from '../data/types';
 import { computeBill, lineTotal } from '../lib/bill';
-import { dateTimeText } from '../lib/businessDate';
 import { parseRupeesInput } from '../lib/money';
-import { printHtml } from '../lib/print';
-import { buildReceiptHtml } from '../lib/receipt';
+import { emptyPayment, planPayment } from '../lib/payments';
+import { reasonReady } from '../lib/reasons';
 import { useBrand } from '../state/brand';
+import { ApprovalModal } from '../ui/ApprovalModal';
 import { Button } from '../ui/Button';
+import { CancelOrderModal } from '../ui/CancelOrderModal';
 import { Field, Input } from '../ui/Field';
+import { PaymentFields } from '../ui/PaymentFields';
 import { QueryState } from '../ui/QueryState';
+import { ReasonFields } from '../ui/ReasonFields';
 import { useMoney } from '../ui/money';
 import { toast, toastError } from '../ui/toast';
-
-const QUICK_CASH = [500, 1000, 2000, 5000];
 
 export function BillPage() {
   const { billKey = '' } = useParams();
   const orders = useOrders();
-  const bills = useOpenBills();
   const brand = useBrand();
-  const { profile } = useAuth();
   const money = useMoney();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [saleId] = useState(() => newSaleId());
+  const [key] = useState(newKey); // one per bill screen: pressing twice makes one bill
   const [discount, setDiscount] = useState('');
+  const [reason, setReason] = useState<Reason>({ code: '', text: '' });
   const [delivery, setDelivery] = useState('');
   const [perHeadRate, setPerHeadRate] = useState('');
   const [persons, setPersons] = useState('1');
-  const [cash, setCash] = useState('');
-  const [payment, setPayment] = useState<PaymentMethod>('Cash');
+  const [pay, setPay] = useState(emptyPayment);
+  const [approving, setApproving] = useState<'pay' | 'print' | null>(null);
+  const [cancelling, setCancelling] = useState<Order | null>(null);
 
-  const group = groupBills(orders.data ?? [], bills.data ?? []).find(g => g.billKey === billKey);
-  const perHead = parseRupeesInput(perHeadRate) * Math.max(0, Math.floor(Number(persons) || 0));
-  const input = {
-    discount: parseRupeesInput(discount), deliveryCharge: parseRupeesInput(delivery), perHead,
-    cashReceived: payment === 'Cash' ? parseRupeesInput(cash) : 0,
-  };
-  const t = computeBill({ lines: group?.lines ?? [], ...input, taxPercent: brand.taxPercent, serviceChargePercent: brand.serviceChargePercent });
-  const cashier = profile?.name || profile?.username || '';
-  const discountTooBig = input.discount > t.sub;
-  const cashShort = payment === 'Cash' && input.cashReceived > 0 && input.cashReceived < t.total;
-
-  const settle = useMutation({
-    mutationFn: () => settleBill({ saleId, group: group!, brand, payment, cashier, ...input }),
-    onSuccess: async sale => {
-      toast('Payment recorded ✓');
-      await Promise.all([keys.orders, keys.bills, keys.tables, keys.sales].map(k => qc.invalidateQueries({ queryKey: k })));
-      navigate(`/receipt/${encodeURIComponent(sale.id)}`, { replace: true, state: { fresh: true, cashReceived: input.cashReceived } });
-    },
-    onError: toastError,
+  const group = groupBills(orders.data ?? []).find(g => g.billKey === billKey);
+  const discountPaisa = parseRupeesInput(discount);
+  const t = computeBill({
+    lines: group?.lines ?? [], discount: discountPaisa, deliveryCharge: parseRupeesInput(delivery),
+    perHead: parseRupeesInput(perHeadRate) * Math.max(0, Math.floor(Number(persons) || 0)),
+    taxPercent: brand.taxPercent, serviceChargePercent: brand.serviceChargePercent,
   });
+  const plan = planPayment(pay, t.total);
+  const discountTooBig = discountPaisa > t.sub;
+  const needsManager = t.discount * 100 > brand.discountApprovalPercent * t.sub;
+  const billProblem = discountTooBig ? 'Discount is more than the subtotal.'
+    : t.discount > 0 && !reasonReady(reason) ? 'Choose the reason for the discount.' : null;
 
-  const printInvoice = () => {
-    if (!group) return;
-    const html = buildReceiptHtml({
-      brand, kind: 'invoice',
-      bill: {
-        invoiceNo: saleId, dateText: dateTimeText(new Date(), brand.timezone), orderType: group.orderType, table: group.tableId,
-        orderIds: group.orders.map(o => o.id).join(' + '), cashier, lines: group.lines, ...input,
-        customerPhone: group.orders[0]?.customerPhone, customerAddress: group.orders[0]?.customerAddress,
-      },
-    });
-    void printHtml(html, 'receipt').catch(toastError);
+  const make = useMutation({
+    mutationFn: ({ mode, approvalId }: { mode: 'pay' | 'print'; approvalId?: string }) => createBill({
+      key, orderIds: group!.orders.map(o => o.id), discount: t.discount, discountReason: reason, deliveryCharge: t.delivery,
+      perHead: t.perHead, expectedTotal: t.total, payments: mode === 'pay' ? plan.parts : null, approvalId,
+    }),
+    onSuccess: async bill => {
+      toast(bill.status === 'open' ? `Bill ${bill.invoiceNo} made — not paid yet` : 'Payment recorded ✓');
+      navigate(bill.status === 'open' ? `/bills/${bill.id}` : `/receipt/${bill.id}`, { replace: true, state: { fresh: true } });
+      await refreshBilling(qc);
+    },
+  });
+  const start = (mode: 'pay' | 'print') => {
+    if (needsManager) setApproving(mode);
+    else make.mutate({ mode }, { onError: toastError });
   };
 
   const row = (label: string, value: string, testId?: string) => (
@@ -75,17 +73,17 @@ export function BillPage() {
   );
 
   return (
-    <QueryState isLoading={orders.isLoading || bills.isLoading} error={orders.error || bills.error}>
+    <QueryState isLoading={orders.isLoading} error={orders.error} onRetry={() => void orders.refetch()}>
       {!group ? (
         <div className="card stack">
-          <h1>Bill not found</h1>
-          <p className="muted">This bill is already settled or was never opened.</p>
-          <Button onClick={() => navigate('/billing')}>Back to billing</Button>
+          <h1>Nothing to bill here</h1>
+          <p className="muted">This order is already billed, cancelled, or was never opened. Its bill is in the bill history.</p>
+          <div className="row"><Button onClick={() => navigate('/billing')}>Back to billing</Button><Button onClick={() => navigate('/bills')}>Bill history</Button></div>
         </div>
       ) : (
         <div className="bill-layout">
           <section className="card stack" aria-label="Bill">
-            <h1>{group.orderType === 'Dine-in' ? `Table ${group.tableId}` : group.orderType} — bill</h1>
+            <h1>{orderLabel(group)} — bill</h1>
             {group.orders.length > 1 && <span className="badge badge-blue">{group.orders.length} orders merged</span>}
             {group.orders[0]?.customerPhone && <div className="small">📞 {group.orders[0].customerPhone} {group.orders[0].customerAddress}</div>}
             <div>
@@ -104,14 +102,25 @@ export function BillPage() {
             {t.perHead > 0 && row('Per head', money(t.perHead))}
             {t.delivery > 0 && row('Delivery charges', money(t.delivery), 'bill-delivery')}
             <div className="total-row"><span>TOTAL</span><span data-testid="bill-total">{money(t.total)}</span></div>
-            {payment === 'Cash' && t.cash > 0 && row(t.change >= 0 ? 'Change' : 'Balance due', money(Math.abs(t.change)), 'bill-change')}
+            <div className="row wrap">
+              {group.orders.map(o => (
+                <Button key={o.id} variant="danger" onClick={() => setCancelling(o)}>
+                  Cancel items{group.orders.length > 1 ? ` (${o.time || o.id})` : ''}
+                </Button>
+              ))}
+            </div>
           </section>
 
           <section className="card stack" aria-label="Payment">
             <Field label={`Discount (${brand.currencySymbol})`}>
               <Input inputMode="decimal" value={discount} onChange={e => setDiscount(e.target.value)} placeholder="0" aria-invalid={discountTooBig} />
             </Field>
-            {discountTooBig && <div className="small error">Discount is more than the subtotal; it will be limited to the subtotal.</div>}
+            {t.discount > 0 && (
+              <>
+                <ReasonFields kind="discount" value={reason} onChange={setReason} />
+                {needsManager && <div className="banner small">Above {brand.discountApprovalPercent}%: a manager has to approve this discount.</div>}
+              </>
+            )}
             <Field label={`Delivery charge (${brand.currencySymbol})`}>
               <Input inputMode="decimal" value={delivery} onChange={e => setDelivery(e.target.value)} placeholder="0" />
             </Field>
@@ -121,31 +130,22 @@ export function BillPage() {
                 <Field label="Persons"><Input inputMode="numeric" value={persons} onChange={e => setPersons(e.target.value)} /></Field>
               </div>
             )}
-            <div className="stack" style={{ gap: 6 }}>
-              <span className="small muted">Payment method</span>
-              <div className="row">
-                {PAYMENT_METHODS.map(m => <Button key={m} size="lg" className="grow" selected={payment === m} onClick={() => setPayment(m)}>{m}</Button>)}
-              </div>
-            </div>
-            {payment === 'Cash' && (
-              <>
-                <Field label={`Cash received (${brand.currencySymbol})`}>
-                  <Input inputMode="decimal" value={cash} onChange={e => setCash(e.target.value)} placeholder="0" />
-                </Field>
-                <div className="row wrap">
-                  <Button onClick={() => setCash(String(t.total / 100))}>Exact</Button>
-                  {QUICK_CASH.map(a => <Button key={a} onClick={() => setCash(String(a))}>{a.toLocaleString()}</Button>)}
-                </div>
-                {cashShort && <div className="small error">Cash received is less than the total.</div>}
-              </>
-            )}
-            <Button size="lg" block onClick={printInvoice}>Print customer invoice (unpaid)</Button>
-            <Button variant="success" size="xl" block busy={settle.isPending} disabled={cashShort || t.lines.length === 0} onClick={() => settle.mutate()}>
+            {t.total > 0 && <PaymentFields form={pay} plan={plan} onChange={setPay} />}
+            {billProblem && <div className="small error">{billProblem}</div>}
+            <Button variant="success" size="xl" block busy={make.isPending} disabled={!!plan.problem || !!billProblem} onClick={() => start('pay')}>
               Settle & show receipt
             </Button>
+            <Button size="lg" block disabled={make.isPending || !!billProblem || t.total === 0} onClick={() => start('print')}>Make bill, take payment later</Button>
           </section>
         </div>
       )}
+      {approving && (
+        <ApprovalModal title="Approve discount" action="discount" target={key} amount={t.discount} withReason={false} confirmLabel="Approve and make bill"
+          run={async approvalId => { await make.mutateAsync({ mode: approving, approvalId }); }} onClose={() => setApproving(null)}>
+          <p>Discount of <strong>{money(t.discount)}</strong> ({Math.round(t.discount * 100 / t.sub)}%) on {money(t.sub)}.</p>
+        </ApprovalModal>
+      )}
+      {cancelling && <CancelOrderModal order={cancelling} onClose={() => setCancelling(null)} />}
     </QueryState>
   );
 }

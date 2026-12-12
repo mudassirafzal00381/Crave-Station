@@ -4,7 +4,8 @@ import type { Brand } from './brand';
 import { clampPercent, computeBill, lineTotal } from './bill';
 import { esc } from './escape';
 import { formatMoney } from './money';
-import type { OrderLine, OrderType } from '../data/types';
+import { dateTimeText } from './businessDate';
+import { PAYMENT_LABEL, type BillDetail, type OrderLine, type OrderType } from '../data/types';
 
 const STYLE = `
   @page { size: 80mm auto; margin: 0; }
@@ -38,14 +39,18 @@ export interface ReceiptBill {
   invoiceNo: string; dateText: string; orderType: OrderType; table?: number | null; orderIds?: string;
   cashier: string; customerPhone?: string; customerAddress?: string; lines: OrderLine[];
   discount?: number; perHead?: number; deliveryCharge?: number; cashReceived?: number;
-  payment?: string; taxPercent?: number; serviceChargePercent?: number;
+  /** Payment parts (label + amount); a split payment has several. */
+  payments?: { label: string; amount: number }[];
+  /** Cash part of the payment, for the change; default the whole total. */
+  cashDue?: number;
+  refunded?: number; taxPercent?: number; serviceChargePercent?: number;
   /** Amounts saved with a sale: a reprint shows these, not today's rates. */
   recorded?: { tax: number; service: number; total: number };
 }
 
 /** kind 'receipt' (paid) | 'invoice' (unpaid estimate); duplicate = reprint. */
 export function buildReceiptHtml(opts: {
-  brand: Brand; bill: ReceiptBill; kind?: 'receipt' | 'invoice'; duplicate?: boolean; reprintedAt?: string; logoUrl?: string;
+  brand: Brand; bill: ReceiptBill; kind?: 'receipt' | 'invoice'; duplicate?: boolean; mark?: string; reprintedAt?: string; logoUrl?: string;
 }): string {
   const { brand, bill } = opts;
   const sym = brand.currencySymbol || 'Rs';
@@ -58,8 +63,8 @@ export function buildReceiptHtml(opts: {
   const rec = bill.recorded;
   if (rec) {
     t.tax = rec.tax; t.service = rec.service; t.total = rec.total;
-    t.change = t.cash ? t.cash - t.total : 0;
   }
+  t.change = t.cash ? t.cash - (bill.cashDue ?? t.total) : 0;
   const taxLabel = rec ? 'Tax' : `Tax (${esc(taxPct)}%)`;
   const scLabel = rec ? 'Service charge' : `Service charge (${esc(scPct)}%)`;
   const invoice = opts.kind === 'invoice';
@@ -80,6 +85,7 @@ export function buildReceiptHtml(opts: {
 <title>${esc((invoice ? 'Invoice ' : 'Receipt ') + (bill.invoiceNo || ''))}</title>
 <style>${STYLE}</style></head><body>
   ${opts.duplicate ? '<div class="dup">DUPLICATE</div>' : ''}
+  ${opts.mark ? `<div class="dup">${esc(opts.mark)}</div>` : ''}
   <div class="c">
     ${opts.logoUrl ? `<img class="logo" src="${esc(opts.logoUrl)}" alt="">` : ''}
     <div class="brand">${esc(brand.name)}</div>
@@ -106,14 +112,35 @@ export function buildReceiptHtml(opts: {
   ${t.perHead ? `<div class="row"><span>Per head</span><span>${m(t.perHead)}</span></div>` : ''}
   ${t.delivery ? `<div class="row"><span>Delivery charges</span><span>${m(t.delivery)}</span></div>` : ''}
   <div class="row total"><span>TOTAL</span><span>${m(t.total)}</span></div>
-  ${!invoice ? `<div class="row small"><span>Payment</span><span class="b">${esc(bill.payment || 'Cash')}</span></div>` : ''}
+  ${invoice ? '' : (bill.payments ?? []).map(p => `<div class="row small"><span>Paid by ${esc(p.label)}</span><span class="b">${m(p.amount)}</span></div>`).join('')}
   ${!invoice && t.cash ? `<div class="row small"><span>Cash received</span><span>${m(t.cash)}</span></div>
      <div class="row small b"><span>${t.change >= 0 ? 'Change' : 'Balance due'}</span><span>${m(Math.abs(t.change))}</span></div>` : ''}
+  ${bill.refunded ? `<div class="row small b"><span>Refunded</span><span>-${m(bill.refunded)}</span></div>` : ''}
   <div class="hr2"></div>
   ${brand.receiptFooter ? `<div class="c small b">${esc(brand.receiptFooter)}</div>` : ''}
   ${opts.duplicate ? `<div class="c tiny" style="margin-top:3px">Reprinted ${esc(opts.reprintedAt ?? '')}</div>` : ''}
   <div class="c tiny" style="margin-top:3px">Computer generated ${invoice ? 'invoice' : 'receipt'}</div>
 </body></html>`;
+}
+
+/** Receipt (paid) or customer bill (unpaid) of a recorded bill, with the amounts saved with it. */
+export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: boolean; printedAt?: string }): string {
+  const { brand, detail: { bill, payments } } = opts;
+  const received = payments.filter(p => p.amount > 0);
+  const cash = received.find(p => p.method === 'cash');
+  return buildReceiptHtml({
+    brand, kind: bill.status === 'open' ? 'invoice' : 'receipt', duplicate: opts.duplicate, reprintedAt: opts.printedAt,
+    mark: bill.status === 'void' ? 'VOID' : bill.status === 'refunded' ? 'REFUNDED' : undefined,
+    logoUrl: brand.logo.startsWith('https://') ? brand.logo : undefined,
+    bill: {
+      invoiceNo: bill.invoiceNo, dateText: dateTimeText(bill.createdAt ? new Date(bill.createdAt) : new Date(), brand.timezone),
+      orderType: bill.orderType, table: bill.tableId, cashier: bill.cashier, customerPhone: bill.customerPhone,
+      customerAddress: bill.customerAddress, lines: bill.lines, discount: bill.discount, perHead: bill.perHead,
+      deliveryCharge: bill.deliveryCharge, payments: received.map(p => ({ label: PAYMENT_LABEL[p.method], amount: p.amount })),
+      cashReceived: cash?.tendered ?? undefined, cashDue: cash?.amount, refunded: bill.refundedTotal,
+      recorded: { tax: bill.tax, service: bill.serviceCharge, total: bill.total },
+    },
+  });
 }
 
 export interface KotOrder {

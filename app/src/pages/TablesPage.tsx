@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { groupBills } from '../data/api';
-import { useOpenBills, useOrders, useTables } from '../data/queries';
+import { useOrders, useTables, useUnpaidBills } from '../data/queries';
 import { computeBill } from '../lib/bill';
 import { useCart } from '../state/cart';
 import { Button } from '../ui/Button';
@@ -12,15 +12,16 @@ import { useMoney } from '../ui/money';
 export function TablesPage() {
   const tables = useTables();
   const orders = useOrders();
-  const bills = useOpenBills();
+  const unpaid = useUnpaidBills();
   const navigate = useNavigate();
   const setTable = useCart(s => s.setTable);
   const setOrderType = useCart(s => s.setOrderType);
   const money = useMoney();
   const [picked, setPicked] = useState<number | null>(null);
 
-  const groups = groupBills(orders.data ?? [], bills.data ?? []);
+  const groups = groupBills(orders.data ?? []);
   const byTable = new Map(groups.filter(g => g.orderType === 'Dine-in').map(g => [g.tableId, g]));
+  const printed = new Map((unpaid.data ?? []).filter(b => b.orderType === 'Dine-in').map(b => [b.tableId, b]));
   const others = groups.filter(g => g.orderType !== 'Dine-in');
 
   const startOrder = (id: number) => { setTable(id); navigate('/order'); };
@@ -38,13 +39,15 @@ export function TablesPage() {
         <div className="table-grid">
           {(tables.data ?? []).map(t => {
             const g = byTable.get(t.id);
-            const busy = !!g || t.status === 'occupied';
+            const bill = printed.get(t.id);
+            const busy = !!g || !!bill || t.status === 'occupied';
             return (
               <button key={t.id} type="button" className={`table-tile ${busy ? 'occupied' : t.status === 'reserved' ? 'reserved' : ''}`}
                 onClick={() => (busy ? setPicked(t.id) : startOrder(t.id))} aria-label={`Table ${t.id}, ${busy ? 'occupied' : 'free'}`}>
                 <span className="num">{t.id}</span>
                 <span className={`badge ${busy ? 'badge-amber' : 'badge-green'}`}>{busy ? 'Occupied' : t.status === 'reserved' ? 'Reserved' : 'Free'}</span>
                 {g && <span className="small">{money(computeBill({ lines: g.lines }).sub)}</span>}
+                {bill && <span className="small">Bill not paid: {money(bill.total)}</span>}
               </button>
             );
           })}
@@ -66,7 +69,8 @@ export function TablesPage() {
         <Modal title={`Table ${picked}`} onClose={() => setPicked(null)}>
           <div className="stack">
             <Button variant="primary" size="lg" block onClick={() => startOrder(picked)}>+ Add items (add-on order)</Button>
-            <Button variant="success" size="lg" block onClick={() => navigate(`/billing/${picked}`)}>Bill this table</Button>
+            {byTable.has(picked) && <Button variant="success" size="lg" block onClick={() => navigate(`/billing/${picked}`)}>Bill this table</Button>}
+            {printed.has(picked) && <Button variant="success" size="lg" block onClick={() => navigate(`/bills/${printed.get(picked)!.id}`)}>Take payment (bill {printed.get(picked)!.invoiceNo})</Button>}
           </div>
         </Modal>
       )}
