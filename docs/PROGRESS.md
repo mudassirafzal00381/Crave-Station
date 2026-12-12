@@ -16,7 +16,8 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 6A — Recipes and automatic inventory** (owner brief 2026-12-12: docs/phases/phase-6a-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0014 and 0015 wait for 0013
 - [x] **Phase 6B — Purchase management and stock control** (owner brief 2026-12-12: docs/phases/phase-6b-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0016 and 0017 wait for 0013–0015
 - [x] **Phase 7 (owner brief) — Staff and cash management** (docs/phases/phase-7-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0018 and 0019 wait for 0013–0017
-- [ ] Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
+- [x] **Phase 8 (owner brief) — Kitchen flow** (docs/phases/phase-8-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0020 and 0021 wait for 0013–0019; real printers NOT VERIFIED
+- [ ] Phase 6 — Order taking, kitchen and printing — its whole list was built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes (A9)
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
 - [ ] Phase 9 — Staff and cash — its whole list was built in the owner's Phase 7; owner to decide what this slot becomes (A8)
@@ -24,6 +25,61 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 8 (owner brief) — Kitchen flow
+
+**Code finished 2026-12-13** on branch `crave-station` (brief:
+docs/phases/phase-8-brief.md). **Not live yet:** migrations 0020 and 0021 are
+tested in memory only; 0013 is still not live (checked 2026-12-13). Nothing is
+pushed.
+
+| Brief item | Done as |
+|---|---|
+| 1. Kitchen Display | `/kitchen`: cards with number, type, table, items, extras, note and a running timer; orange at half the limit, red at the limit (Business → "Kitchen ticket turns red after", default 15 min); sounds for a new order and a cancellation; the tablet stays awake |
+| 2. Statuses | new → preparing → ready → served. Green "Ready" bar with sound and message on every selling screen, "Food ready" on the table |
+| 3. Stations | Business → Kitchen stations: categories per station, one ticket per station; deals are split by their parts. No station = one ticket |
+| 4. Printing | `kitchen_prints` is a queue: the PC marked "prints the kitchen tickets" takes each ticket once. DUPLICATE on reprints, CANCEL tickets for cancelled items, both in the audit log. Preview under Kitchen → Paper tickets. Silent through /desktop or an Edge shortcut (desktop/README.md) |
+| 5. Order types | Takeaway: phone optional; delivery: phone and address required, checked by the database too |
+| 6. Kitchen role | Only the two kitchen screens; the database gives it no orders, prices, deals or bills |
+
+Go-live order: first the lists below up to 0019, then 0020 and 0021 while no
+order is open (older open orders get no kitchen ticket), both advisors,
+tests/sql/phase8-kitchen-check.sql must answer "PHASE8 RESULT: PASS", regenerate
+app/src/lib/database.types.ts, and only then push the app.
+
+Phase 8 decisions:
+
+- **D58:** The kitchen works on its own tickets, not on the orders. Before, a paid
+  takeaway vanished from the kitchen while the food was still being made; now it
+  stays until it is served.
+- **D59:** Orders get a short number per business day (#1, #2, …) that is on the
+  kitchen screen, the paper tickets and the receipt.
+- **D60:** The kitchen account may no longer enter losses, because the brief says
+  it sees only the kitchen (changes D41). The owner can allow it again under
+  Staff → Permissions.
+- **D61:** The box "Print kitchen ticket on send" is gone. Printing belongs to the
+  PC with the printer, so orders from a phone or tablet print as well.
+- **D62:** A PC that took a ticket and never answered may have printed it: after a
+  minute the ticket comes out again as DUPLICATE. A ticket is tried for two hours.
+  The program never switches to another printer by itself.
+- **D63:** A changed order is a cancelled item (CANCEL ticket) plus an add-on order
+  (new ticket); there is no silent editing of a sent order.
+- **D64:** The live channel only says that something changed; the screens then read
+  the database. If it is down, they ask every 5 seconds.
+- **A9:** Phase 6 (Order taking, kitchen and printing) is now empty; the owner
+  decides what it becomes.
+
+Tests (2026-12-13): app `npm test` 197 passed; root `npm test` 67 passed, 6 skipped
+(live tests without keys); Playwright 31 passed; lint, typecheck and build clean. Two
+browser sessions on one test database: order → kitchen 0.8 to 1.9 seconds in
+all runs, ready → cashier 0.3 to 0.6 seconds. The live channel in that test is an imitation of
+Supabase Realtime. desktop/main.js was run in Electron 33 with the printing
+itself replaced by a PDF.
+
+NOT VERIFIED: any real printer (silent printing, paper width, cut); Supabase
+Realtime on the live project; sound and screen-awake on a real tablet; the
+desktop installer. Electron 45 is blocked on the development PC by Windows
+because it is not signed (see desktop/README.md for the way without it).
 
 ## Phase 7 (owner brief) — Staff and cash management
 
