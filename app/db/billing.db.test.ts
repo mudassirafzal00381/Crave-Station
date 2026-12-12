@@ -3,9 +3,10 @@
 // nobody can edit or delete a bill, a repeated request makes one bill, a refund
 // without approval is refused, and audit_log keeps who, when, before and after.
 import type { PGlite } from '@electric-sql/pglite';
-import { addUser, as, createDb, migrationFiles, migrationSql, type TestUser } from './harness';
+import { addUser, as, closeShift, createDb, migrationFiles, migrationSql, openShift, type TestUser } from './harness';
 
 let db: PGlite;
+let shift: number;
 let owner: TestUser, manager: TestUser, cashier: TestUser, cashier2: TestUser, kitchen: TestUser;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
@@ -55,6 +56,7 @@ beforeAll(async () => {
     with g as (insert into public.modifier_groups (name, min_select, max_select, categories, sort) values ('TCrust', 0, 1, '{Pizza}', 99) returning id),
          o as (insert into public.modifier_options (group_id, name, sort) select id, 'TStuffed', 1 from g returning id)
     insert into public.modifier_option_prices (option_id, size_code, price) select id, 'L', 200 from o;`);
+  shift = await openShift(db, cashier);
 }, 120_000);
 afterAll(() => db?.close());
 
@@ -397,6 +399,8 @@ describe('report and day close', () => {
     await expect(rpc(manager, 'close_day', { p_date: day })).rejects.toThrow(/unpaid bill/);
     for (const b of await all(`select id, total::float t from bill_list where status = 'open'`)) await rpc(cashier, 'pay_bill', { p_key: uuid(), p_bill_id: b.id, p_payments: cash(b.t) });
     const s = await rpc(manager, 'day_summary', {});
+    await expect(rpc(manager, 'close_day', { p_date: day })).rejects.toThrow('Close the open shift first: Main counter (CASHIER1)');
+    await closeShift(db, cashier, shift);
     const c = await rpc(manager, 'close_day', { p_date: day, p_note: 'ok' });
     const [x] = await all(`select (select sum(total)::float from bill_list where status <> 'void') net, (select sum(amount)::float from payments where method='cash') cash`);
     expect(Number(c.net_sales)).toBe(x!.net);
@@ -404,6 +408,7 @@ describe('report and day close', () => {
     expect(c).toMatchObject({ bills_count: s.bills_count, closed_by: manager.id, note: 'ok' });
     await expect(rpc(manager, 'close_day', { p_date: day })).rejects.toThrow(/already closed/);
     await expect(db.exec('update day_closes set net_sales = 0')).rejects.toThrow(/permanent/);
+    await openShift(db, cashier);
     const next = await paidBill();
     expect(next.business_date > day).toBe(true);
     expect(next.day_seq).toBe(1);

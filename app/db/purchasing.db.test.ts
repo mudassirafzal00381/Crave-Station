@@ -4,7 +4,7 @@
 // losses leave the stock under their own type, and a stocktake corrects each
 // difference exactly once. All names, prices and recipes are made up.
 import type { PGlite } from '@electric-sql/pglite';
-import { addUser, as, createDb, type TestUser } from './harness';
+import { addUser, as, createDb, openShift, type TestUser } from './harness';
 
 let db: PGlite;
 let owner: TestUser, manager: TestUser, cashier: TestUser, kitchen: TestUser;
@@ -50,6 +50,7 @@ beforeAll(async () => {
   manager = await addUser(db, 'manager1', 'manager', '4321');
   cashier = await addUser(db, 'cashier1', 'cashier', '1111');
   kitchen = await addUser(db, 'kitchen1', 'kitchen', '3333');
+  await openShift(db, cashier);
   for (const [n, u] of [['Flour', 'g'], ['Cheese', 'g'], ['Cups', 'pcs'], ['Potato', 'g'], ['Milk', 'ml'], ['Rare spice', 'g']] as const) await ingredient(n, u);
   await rpc(owner, 'save_recipe', { p_kind: 'item', p_target: FRIES, p_size: '', p_lines: [{ ingredient_id: ing.Potato, qty: 200 }, { ingredient_id: ing.Cups, qty: 1 }] });
   ali = await supplier('Ali Traders', { phone: '0300' });

@@ -22,6 +22,12 @@ declare
   v_out     text[] := '{}';
   v_fail    text[] := '{}';
 begin
+  -- Since 0019 a sale needs an open shift: the check gets its own till, so a
+  -- real open shift is not touched.
+  if to_regprocedure('public.open_shift(uuid,numeric,text,text)') is not null then
+    with t as (insert into public.tills (name) values (v_tag || ' till') returning id)
+    insert into public.device_tills (device, till_id) select 'check', id from t;
+  end if;
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at,
                           raw_app_meta_data, raw_user_meta_data)
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated', v_tag || '.' || u || '@test.invalid', '', now(), now(), now(), '{}', '{}'
@@ -50,6 +56,9 @@ begin
 
   -- A cashier sells one Large with extra cheese; the same request is sent twice.
   perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  if to_regprocedure('public.open_shift(uuid,numeric,text,text)') is not null then
+    perform public.open_shift(gen_random_uuid(), 0, '', 'check');
+  end if;
   v_order := public.create_order(gen_random_uuid(), jsonb_build_object('order_type', 'Takeaway', 'lines', jsonb_build_array(jsonb_build_object(
                'itemId', v_item, 'qty', 1, 'size', 'Large', 'modifiers', jsonb_build_array(jsonb_build_object('group', v_tag || ' extras', 'name', v_tag || ' cheese'))))), 'check');
   v_bill := public.create_bill(v_key, jsonb_build_object('order_ids', jsonb_build_array(v_order ->> 'id')), '[{"method":"cash","amount":1100}]', null, 'check');

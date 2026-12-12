@@ -60,3 +60,14 @@ export async function as<T = Record<string, unknown>>(db: PGlite, user: TestUser
     return (await tx.query<T>(sql, params)).rows;
   });
 }
+
+/** Opens a shift, without which the database takes no order and no payment. */
+export async function openShift(db: PGlite, user: TestUser, opening = 0, device = ''): Promise<number> {
+  const [r] = await as<{ id: number }>(db, user, 'select public.open_shift(gen_random_uuid(), $1::numeric, $2, $3) as id', [opening, '', device]);
+  return Number(r!.id);
+}
+/** Counts and closes it; without an amount, exactly what should be there. */
+export async function closeShift(db: PGlite, user: TestUser, id: number, counted?: number): Promise<Record<string, unknown>> {
+  const sum = counted ?? (await db.query<{ e: number }>('select expected_cash::float as e from private.shift_figures($1)', [id])).rows[0]!.e;
+  return (await as<{ r: Record<string, unknown> }>(db, user, 'select public.close_shift($1, $2::numeric) as r', [id, sum]))[0]!.r;
+}

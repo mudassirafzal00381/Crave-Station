@@ -3,7 +3,7 @@
 // a sale takes exactly the recipe, once; a refund puts it back; a cashier reads
 // no recipe, cost or stock. All recipes and costs here are made up.
 import type { PGlite } from '@electric-sql/pglite';
-import { addUser, as, createDb, type TestUser } from './harness';
+import { addUser, as, createDb, openShift, type TestUser } from './harness';
 
 let db: PGlite;
 let owner: TestUser, manager: TestUser, cashier: TestUser, kitchen: TestUser;
@@ -65,6 +65,7 @@ beforeAll(async () => {
   manager = await addUser(db, 'manager1', 'manager', '4321');
   cashier = await addUser(db, 'cashier1', 'cashier', '1111');
   kitchen = await addUser(db, 'kitchen1', 'kitchen', '3333');
+  await openShift(db, cashier);
   for (const [n, u, c] of [['Dough', 'g', 0.15], ['Mozzarella', 'g', 2], ['Pepperoni', 'g', 3], ['Pizza sauce', 'ml', 0.5], ['Box 12 inch', 'pcs', 40],
     ['Box 9 inch', 'pcs', 30], ['Potato', 'g', 0.1], ['Bottle 350ml', 'pcs', 50], ['Chicken tikka', 'g', 1.5]] as const) await addIngredient(n, u, c, { min_level: 100 });
   await recipe('item', PEPPERONI, 'L', PEPPERONI_L);
