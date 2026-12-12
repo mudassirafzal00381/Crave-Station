@@ -54,8 +54,9 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
   starting at "Initial import from Dogar Sajji RMS". Remote `origin`:
   `mudassirafzal00381/Crave-Station` (private), the correct repo for this
   project (owner's choice, D5 in `docs/PROGRESS.md`). Work on branch
-  `crave-station`; ask the owner before every push. GitHub `main` still holds
-  only the initial import (the old app).
+  `crave-station`; ask the owner before every push. GitHub `main` is live: Vercel
+  deploys it to https://crave-station.vercel.app, so never push to `main`
+  without the owner's yes.
 - **Old folder `D:\Projects\Craving Station`** was moved to the Recycle Bin on
   2026-12-12 (owner approved). Do not use it or copy its history (old keys).
 - **GitHub `devmudassirafzal/Dogar-Sajji`** is the live old client's repo: never

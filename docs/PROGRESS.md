@@ -77,9 +77,19 @@ Tests run 2026-12-12:
 GitHub Actions: CI green for 1a665b1, as reported by the owner on 2026-12-12
 (private repo, not seen from this workspace).
 
-NOT VERIFIED: Vercel preview deploy,
-real staff PIN / owner sign-in (no accounts yet), idle logout with a real
-session, receipt/KOT on the thermal printer, tablets and phones.
+Live since 2026-12-12: https://crave-station.vercel.app (Vercel project
+`crave-station`, Hobby plan, deploys GitHub `main`). Checked: build from
+4778cac, setup screen, SPA routes, security headers, repo files not served.
+GitHub `main` was fast-forwarded to the new app (owner approved), so every push
+to `main` goes live; pushes to `crave-station` should only make previews.
+The owner created the real owner account; owner sign-in reaches Tables
+(1 active owner in the database). The four Eden Crust Vercel projects were
+deleted at the owner's request; `dogar-sajji-rms` was not touched.
+
+NOT VERIFIED: staff PIN sign-in with a real cashier, a real order, bill with
+discount and receipt on the live app, idle logout with a real session,
+receipt/KOT on the thermal printer, tablets and phones. The Vercel Hobby plan is
+for non-commercial use: choose a plan before daily use in the shop.
 
 ## Phase 3 — Rebrand to Crave Station and white-label
 
