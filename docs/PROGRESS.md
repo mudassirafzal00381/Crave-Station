@@ -12,15 +12,15 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 2 — Security and login** (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md; live checks passed 2026-12-12
 - [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
 - [x] **Phase 4 — New app foundation** (owner brief 2026-12-12: Vite + React + TypeScript PWA in /app, login and role guards, core screens ported, Vitest + Playwright + CI, Vercel deploys the new app) — brief: docs/phases/phase-4-brief.md; took the Phase 4 slot, see A5
-- [ ] *Database foundation* (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — **moves later** (A5); its number is for the owner to confirm. The planned "App shell, branding and menu" phase is covered by Phases 3 and 4.
-- [ ] Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
-- [ ] Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
-- [ ] Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
-- [ ] Phase 8 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
-- [ ] Phase 9 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
-- [ ] Phase 10 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
-- [ ] Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
-- [ ] Phase 12 — Testing, training, go-live and ownership handover
+- [ ] Phase 5 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — moved here from Phase 4 (A5). The planned "App shell, branding and menu" phase is covered by Phases 3 and 4.
+- [ ] Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
+- [ ] Phase 7 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- [ ] Phase 8 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- [ ] Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- [ ] Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- [ ] Phase 13 — Testing, training, go-live and ownership handover
 
 ## Phase 4 — New app foundation
 
@@ -115,7 +115,7 @@ Phase 3 decisions:
   upgrade instead of installing a second app.
 - **D19:** The modifier price-per-size table and the deal parts are new
   cloud tables; the offline SQLite copy does not hold them yet (the app reads
-  them from the cloud). Offline mode belongs to Phase 10.
+  them from the cloud). Offline mode belongs to Phase 11 (was 10 before A5).
 
 ## Phase 2 — Security and login
 
@@ -296,7 +296,6 @@ Old history (not in this repo, but public on GitHub `Crave-Station` `main` and
   Phase 3 (database foundation) is now Phase 4. Owner to confirm the order of
   4–12.
 - **A5 (2026-12-12):** The owner's Phase 4 brief (new app foundation) took
-  the Phase 4 slot; "Database foundation" moves later. Owner to confirm its
-  number and the order of the remaining phases. CLAUDE.md still lists the old
-  numbering (and "next migration 0007"; it is now 0008) until the owner
-  approves the change.
+  the Phase 4 slot; "Database foundation" is now Phase 5 and the later phases
+  move down by one (last is Phase 13). Confirmed by the owner the same day;
+  CLAUDE.md updated.

@@ -60,8 +60,8 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
 - **Supabase:** the connector is signed in to the client's account
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
-  15 tables; migrations 0001–0006 are applied (0005 white-label tables, 0006 Crave
-  Station seed) — next migration number is 0007. Inserts into the legacy
+  15 tables; migrations 0001–0007 are applied (0005 white-label tables, 0006 Crave
+  Station seed, 0007 discount audit) — next migration number is 0008. Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
@@ -94,17 +94,18 @@ End every phase with exactly these 8 sections:
 - Phase 1 — Fix verified bugs in the existing app (no new features)
 - Phase 2 — Security and login (brief: docs/phases/phase-2-brief.md; project erldcdaxnhxasrudbiyi; protect server.js, do not delete it)
 - Phase 3 — Rebrand to Crave Station and white-label (owner brief 2026-12-12; done)
-- Phase 4 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
-- Phase 5 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
-- Phase 6 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
-- Phase 7 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
-- Phase 8 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
-- Phase 9 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
-- Phase 10 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
-- Phase 11 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
-- Phase 12 — Testing, training, go-live and ownership handover
+- Phase 4 — New app foundation (owner brief 2026-12-12: docs/phases/phase-4-brief.md; new app in /app; Vercel preview still to be checked)
+- Phase 5 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
+- Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
+- Phase 7 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- Phase 8 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
+- Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
+- Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- Phase 13 — Testing, training, go-live and ownership handover
 
-Phases 1–3 follow the owner's briefs; the order of 4–12 is an assumption (A3/A4 in docs/PROGRESS.md) until the owner confirms. Brand: brand.config.json + `npm run config`; live values in business_settings.
+Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the owner on 2026-12-12 (A5 in docs/PROGRESS.md). Every new feature is built only in the new app (/app). Brand: brand.config.json + `npm run config`; live values in business_settings.
 
 ## Testing
 
