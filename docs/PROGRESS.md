@@ -24,7 +24,7 @@ Phase Report format: see CLAUDE.md.
 
 ## Phase 4 — New app foundation
 
-**Finished 2026-12-12** on branch `crave-station` (not pushed). Project
+**Finished 2026-12-12** on branch `crave-station` (pushed at 1a665b1). Project
 `erldcdaxnhxasrudbiyi`. Migration 0007 applied via the connector; advisors
 after it: security 0, performance INFO only (the same 3 unused indexes).
 Next migration number: 0008.
@@ -74,7 +74,10 @@ Tests run 2026-12-12:
 | `npm test` (root, legacy) | 69 tests: 63 pass, 0 fail, 6 skipped (live) |
 | `tests/sql/phase4-cashier-flow-check.sql` via execute_sql (rolled back) | PASS — cashier reads menu; 2 orders + 2 open bills + table occupied; kitchen item change refused; double settle refused (23505); 1 discount audit row; nothing left behind |
 
-NOT VERIFIED: GitHub Actions run (not pushed yet), Vercel preview deploy,
+GitHub Actions: CI green for 1a665b1, as reported by the owner on 2026-12-12
+(private repo, not seen from this workspace).
+
+NOT VERIFIED: Vercel preview deploy,
 real staff PIN / owner sign-in (no accounts yet), idle logout with a real
 session, receipt/KOT on the thermal printer, tablets and phones.
 
