@@ -88,9 +88,10 @@ deleted at the owner's request; `dogar-sajji-rms` was not touched.
 
 Menu (migration 0008, 2026-12-12): 63 items and 22 deals from the owner's price
 list PDF (previous brand's name left out), plus prices for Zinger Burger, Regular
-Fries, Extra Cheese and Extra Chicken. Still PRICE_TBD: 33 items (24 pizzas, 6
-wraps/rolls, 3 starter items), 2 starter deals, 8 modifier options. Starter items
-from 0006 were kept; the owner decides which to remove.
+Fries, Extra Cheese and Extra Chicken. Migration 0009 retired the 10
+unpriced sample items and 2 sample deals from 0006 (owner approved, tombstones
+only). Live now: 66 items, 22 deals. Still PRICE_TBD: 23 items (18 pizzas, 5
+wraps) and 8 modifier options.
 
 NOT VERIFIED: staff PIN sign-in with a real cashier, a real order, bill with
 discount and receipt on the live app, idle logout with a real session,

@@ -64,8 +64,8 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
 - **Supabase:** the connector is signed in to the client's account
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
-  15 tables; migrations 0001–0008 are applied (0005 white-label tables, 0006 Crave
-  Station seed, 0007 discount audit, 0008 owner menu) — next migration number is 0009. Inserts into the legacy
+  15 tables; migrations 0001–0009 are applied (0005 white-label tables, 0006 Crave
+  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired) — next migration number is 0010. Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
