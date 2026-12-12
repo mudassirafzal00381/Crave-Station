@@ -3,7 +3,7 @@
 // One deliberate edit after generation, keep it when regenerating:
 // Insert.updated_at is `string | null`: the sync_guard trigger (migration 0001)
 // of the legacy tables needs NULL to mean "new row".
-// The objects of migrations 0014 to 0019 (Phases 6A, 6B and 7) were added by hand, because
+// The objects of migrations 0014 to 0021 (Phases 6A to 8) were added by hand, because
 // they are not on the live project yet: regenerate once they are.
 export type Json =
   | string
@@ -21,6 +21,200 @@ export type Database = {
   }
   public: {
     Tables: {
+      kitchen_prints: {
+        Row: {
+          attempts: number
+          cancel_key: string | null
+          claimed_at: string | null
+          created_at: string
+          created_by_name: string
+          duplicate: boolean
+          error: string
+          id: number
+          kind: string
+          lines: Json
+          printed_at: string | null
+          printer_device: string
+          reason: string
+          ticket_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          cancel_key?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          created_by_name?: string
+          duplicate?: boolean
+          error?: string
+          id?: never
+          kind: string
+          lines: Json
+          printed_at?: string | null
+          printer_device?: string
+          reason?: string
+          ticket_id: number
+        }
+        Update: {
+          attempts?: number
+          cancel_key?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          created_by_name?: string
+          duplicate?: boolean
+          error?: string
+          id?: never
+          kind?: string
+          lines?: Json
+          printed_at?: string | null
+          printer_device?: string
+          reason?: string
+          ticket_id?: number
+        }
+        Relationships: []
+      }
+      kitchen_station_categories: {
+        Row: {
+          category_id: number
+          station_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: number
+          station_id: number
+        }
+        Update: {
+          category_id?: number
+          station_id?: number
+        }
+        Relationships: []
+      }
+      kitchen_stations: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: never
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: never
+          name?: string
+        }
+        Relationships: []
+      }
+      kitchen_ticket_items: {
+        Row: {
+          cancelled_qty: number
+          details: string
+          id: number
+          modifiers: string[]
+          name: string
+          order_item_id: number
+          qty: number
+          ticket_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_qty?: number
+          details?: string
+          id?: never
+          modifiers?: string[]
+          name: string
+          order_item_id: number
+          qty: number
+          ticket_id: number
+        }
+        Update: {
+          cancelled_qty?: number
+          details?: string
+          id?: never
+          modifiers?: string[]
+          name?: string
+          order_item_id?: number
+          qty?: number
+          ticket_id?: number
+        }
+        Relationships: []
+      }
+      kitchen_tickets: {
+        Row: {
+          business_date: string
+          cleared_at: string | null
+          created_at: string
+          customer_address: string
+          customer_phone: string
+          day_no: number
+          id: number
+          is_add_on: boolean
+          note: string
+          order_id: string
+          order_type: string
+          ready_at: string | null
+          served_at: string | null
+          started_at: string | null
+          station_id: number | null
+          station_name: string
+          status: string
+          table_id: number | null
+          updated_at: string
+          waiter: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          cleared_at?: string | null
+          created_at?: string
+          customer_address?: string
+          customer_phone?: string
+          day_no: number
+          id?: never
+          is_add_on?: boolean
+          note?: string
+          order_id: string
+          order_type: string
+          ready_at?: string | null
+          served_at?: string | null
+          started_at?: string | null
+          station_id?: number | null
+          station_name?: string
+          status?: string
+          table_id?: number | null
+          updated_at?: string
+          waiter?: string
+        }
+        Update: {
+          business_date?: string
+          cleared_at?: string | null
+          created_at?: string
+          customer_address?: string
+          customer_phone?: string
+          day_no?: number
+          id?: never
+          is_add_on?: boolean
+          note?: string
+          order_id?: string
+          order_type?: string
+          ready_at?: string | null
+          served_at?: string | null
+          started_at?: string | null
+          station_id?: number | null
+          station_name?: string
+          status?: string
+          table_id?: number | null
+          updated_at?: string
+          waiter?: string
+        }
+        Relationships: []
+      }
       cash_movements: {
         Row: {
           amount: number
@@ -1316,6 +1510,7 @@ export type Database = {
         Row: {
           cash_shortage_limit: number
           expiry_warning_days: number
+          kitchen_late_minutes: number
           loss_approval_value: number
           address: string
           business_day_cutoff_hour: number
@@ -1339,6 +1534,7 @@ export type Database = {
         Insert: {
           cash_shortage_limit?: number
           expiry_warning_days?: number
+          kitchen_late_minutes?: number
           loss_approval_value?: number
           address?: string
           business_day_cutoff_hour?: number
@@ -1361,6 +1557,7 @@ export type Database = {
         Update: {
           cash_shortage_limit?: number
           expiry_warning_days?: number
+          kitchen_late_minutes?: number
           loss_approval_value?: number
           address?: string
           business_day_cutoff_hour?: number
@@ -2594,6 +2791,65 @@ export type Database = {
       }
     }
     Views: {
+      kitchen_board: {
+        Row: {
+          age_seconds: number | null
+          business_date: string | null
+          cleared_at: string | null
+          created_at: string | null
+          customer_address: string | null
+          customer_phone: string | null
+          day_no: number | null
+          id: number | null
+          is_add_on: boolean | null
+          items: Json | null
+          note: string | null
+          order_id: string | null
+          order_type: string | null
+          ready_at: string | null
+          served_at: string | null
+          started_at: string | null
+          station_id: number | null
+          station_name: string | null
+          status: string | null
+          table_id: number | null
+          updated_at: string | null
+          waiter: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      kitchen_print_list: {
+        Row: {
+          attempts: number | null
+          claimed_at: string | null
+          created_at: string | null
+          created_by_name: string | null
+          customer_address: string | null
+          customer_phone: string | null
+          day_no: number | null
+          duplicate: boolean | null
+          error: string | null
+          id: number | null
+          is_add_on: boolean | null
+          kind: string | null
+          lines: Json | null
+          note: string | null
+          order_id: string | null
+          order_type: string | null
+          ordered_at: string | null
+          printed_at: string | null
+          printer_device: string | null
+          reason: string | null
+          station_id: number | null
+          station_name: string | null
+          table_id: number | null
+          ticket_id: number | null
+          waiter: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       employee_list: {
         Row: {
           active: boolean | null
@@ -2837,6 +3093,11 @@ export type Database = {
       }
     }
     Functions: {
+      claim_kitchen_prints: { Args: { p_after?: number; p_device: string; p_skip?: number[] }; Returns: Json }
+      finish_kitchen_print: { Args: { p_device?: string; p_error?: string; p_id: number }; Returns: undefined }
+      reprint_kitchen_ticket: { Args: { p_cancel_id?: number; p_device?: string; p_here?: boolean; p_ticket_id: number }; Returns: Json }
+      save_kitchen_station: { Args: { p_active?: boolean; p_categories?: number[]; p_device?: string; p_id: number | null; p_name: string }; Returns: number }
+      set_ticket_status: { Args: { p_device?: string; p_status: string; p_ticket_id: number }; Returns: undefined }
       add_cash_movement: { Args: { p_approval?: string; p_device?: string; p_key: string; p_movement: Json }; Returns: number }
       cash_report: { Args: { p_date?: string }; Returns: Json }
       close_shift: { Args: { p_counted: number; p_counts?: Json; p_device?: string; p_id: number; p_note?: string }; Returns: Json }

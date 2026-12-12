@@ -21,10 +21,12 @@ async function run(last: number, files: string[]) {
   }
 }
 
-const P5 = 'phase5-billing-check.sql', P6A = 'phase6a-inventory-check.sql', P6B = 'phase6b-purchasing-check.sql', P7 = 'phase7-staff-cash-check.sql';
-it('before the shifts exist (0013, 0015, 0017)', async () => {
+const P5 = 'phase5-billing-check.sql', P6A = 'phase6a-inventory-check.sql', P6B = 'phase6b-purchasing-check.sql', P7 = 'phase7-staff-cash-check.sql',
+  P8 = 'phase8-kitchen-check.sql';
+it('before the shifts exist and the kitchen (0013 to 0019)', async () => {
   await run(13, [P5]);
   await run(15, [P5, P6A]);
   await run(17, [P5, P6A, P6B]);
+  await run(19, [P5, P6A, P6B, P7]);
 }, 120_000);
-it('with all migrations', () => run(Infinity, [P5, P6A, P6B, P7]), 120_000);
+it('with all migrations', () => run(Infinity, [P5, P6A, P6B, P7, P8]), 120_000);

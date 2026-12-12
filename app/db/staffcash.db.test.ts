@@ -387,8 +387,8 @@ describe('permissions at API level', () => {
     await set('cashier', 'losses', false);
     await expect(rpc(ali, 'list_loss_items')).rejects.toThrow(/Not allowed/);
     await set('cashier', 'losses', true);
-    expect((await audits('permission_changed'))[0]).toMatchObject({ user_id: owner.id, old_data: { allowed: true }, new_data: { allowed: false } });
-    expect((await one(`select record_id from audit_log where action = 'permission_changed' order by id limit 1`)).record_id).toBe('manager:purchases');
+    expect((await audits('permission_changed')).find(a => a.user_id)).toMatchObject({ user_id: owner.id, old_data: { allowed: true }, new_data: { allowed: false } });
+    expect((await one(`select record_id from audit_log where action = 'permission_changed' and user_id is not null order by id limit 1`)).record_id).toBe('manager:purchases');
   });
 
   it('fixed limits hold even for the owner and the administrator', async () => {

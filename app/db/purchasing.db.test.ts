@@ -50,6 +50,8 @@ beforeAll(async () => {
   manager = await addUser(db, 'manager1', 'manager', '4321');
   cashier = await addUser(db, 'cashier1', 'cashier', '1111');
   kitchen = await addUser(db, 'kitchen1', 'kitchen', '3333');
+  // Since 0020 the kitchen may enter losses only when the owner allows it, as here.
+  await db.exec("update role_permissions set allowed = true where role = 'kitchen' and permission = 'losses'");
   await openShift(db, cashier);
   for (const [n, u] of [['Flour', 'g'], ['Cheese', 'g'], ['Cups', 'pcs'], ['Potato', 'g'], ['Milk', 'ml'], ['Rare spice', 'g']] as const) await ingredient(n, u);
   await rpc(owner, 'save_recipe', { p_kind: 'item', p_target: FRIES, p_size: '', p_lines: [{ ingredient_id: ing.Potato, qty: 200 }, { ingredient_id: ing.Cups, qty: 1 }] });
