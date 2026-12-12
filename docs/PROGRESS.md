@@ -12,15 +12,95 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 2 — Security and login** (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md; live checks passed 2026-12-12
 - [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
 - [x] **Phase 4 — New app foundation** (owner brief 2026-12-12: Vite + React + TypeScript PWA in /app, login and role guards, core screens ported, Vitest + Playwright + CI, Vercel deploys the new app) — brief: docs/phases/phase-4-brief.md; took the Phase 4 slot, see A5
-- [ ] Phase 5 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys) — moved here from Phase 4 (A5). The planned "App shell, branding and menu" phase is covered by Phases 3 and 4.
+- [x] **Phase 5 — Tamper-proof billing core** (owner brief 2026-12-12: docs/phases/phase-5-brief.md) — code and tests finished 2026-12-12; **not live yet**: migration 0013 and the push to `main` wait for the owner's yes. Covers the planned "Database foundation" phase, see A6
 - [ ] Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT) — a basic version is already in the new app (Phase 4); what is left: realtime kitchen, printer setup, Electron wrapper
-- [ ] Phase 7 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
 - [ ] Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
 - [ ] Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
 - [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 5 — Tamper-proof billing core
+
+**Code finished 2026-12-12** on branch `crave-station`, project
+`erldcdaxnhxasrudbiyi`. Migrations **0011 and 0012 are applied** (additive).
+**0013 is written and tested but NOT applied**: it closes the old way of
+billing, so it goes live together with the new app.
+
+Until 0013 is applied, the live app still records sales the old way and the
+old tables can still be written by a signed-in cashier. The fraud protection
+starts with the go-live, not before.
+
+| Brief item | Done as |
+|---|---|
+| Data model | orders (extended), order_items, order_cancellations, bills, payments, bill_adjustments, approvals, day_closes, audit_log (0011); all writes through functions (0012) |
+| 1. Bills never edited or deleted | No UPDATE/DELETE right for any app role, and `private.refuse_change` triggers stop every role, also the table owner and service_role. Status is worked out from the rows (view `bill_list`) |
+| 2. Void / refund | Before payment: void. After payment: refund only (negative payment row). Both need a manager/owner PIN and a reason |
+| 3. Discounts | Above `discount_approval_percent` (default 10, owner changes it in Business) a manager must approve; amount, percent, reason and approver are stored |
+| 4. Cancelled items/orders | Kept in order_cancellations: who, when, why, approver, whether the kitchen had started |
+| 5. audit_log | Written by triggers with user, role, device, time, before and after values; nobody can change or delete it |
+| 6. Duplicate requests | `idempotency_key` on orders, bills, payments and adjustments; a repeat returns the first result |
+| 7. Day close | Fixed copy of the day's figures; refused while a bill is unpaid; later sales count for the next day |
+| 8. Screens | Manager approval window, reason list + free text, Bills (history) and bill detail with all adjustments; no Delete anywhere |
+| 9. Reports | Reports screen: day figures, close day, voids/refunds/discounts/cancelled items per cashier per day |
+
+Phase 5 decisions:
+
+- **D25:** The database decides prices, tax and totals from the menu and the
+  saved order; the app only sends choices and the total it showed. A different
+  total is refused.
+- **D26:** Approval takes two steps: the manager's PIN gives a one-time approval
+  (3 minutes, for one requester, action, record and maximum amount), then the
+  action uses it. 5 wrong PINs lock approving for 5 minutes.
+- **D27:** The owner signs in with a password, so approves without a PIN on their
+  own sign-in until they set an approval PIN (Business). After that the PIN is
+  always asked. It can only be changed with the old PIN.
+- **D28:** Cancelling any item after it was sent needs a manager, also before the
+  kitchen starts. A void either reopens the orders (to make a corrected bill) or
+  cancels them.
+- **D29:** Invoice numbers are `YYYYMMDD-0001`, without gaps, per business day. A
+  void bill keeps its number.
+- **D30:** Every discount needs a reason, also below the limit.
+- **D31:** Cashiers can read the bills of the last 24 hours; managers and the
+  owner read all.
+- **D32:** Database tests run the real migrations in an in-memory Postgres
+  (PGlite, dev dependency, `app/db`). The Playwright tests use the same
+  database instead of the hand-written mock (replaces D22).
+
+Assumptions to confirm: the 10% discount limit, D28, D31.
+
+- **A6 (2026-12-12):** The owner's Phase 5 brief covers the planned "Database
+  foundation" (5) and "Billing and anti-fraud" (7). Numbers of the later phases
+  are unchanged until the owner decides.
+
+Tests run 2026-12-12:
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` (app) | pass |
+| `npm test` (app) | 10 files, 90 tests passed (31 of them database rules) |
+| `E2E_BROWSER_CHANNEL=msedge npm run test:e2e` | 9 passed |
+| `npm test` (root) | 69 tests: 63 pass, 0 fail, 6 skipped (live) |
+| `tests/sql/phase5-billing-check.sql` on the live database, rolled back | PASS — same request twice: 1 bill; direct SQL refused 28 of 28; refund without approval refused; refund with manager PIN accepted; audit before/after recorded |
+| Role and PIN lockout check (shortened phase2-rls-check) on the live database, rolled back | PASS |
+| Advisors after 0012 | security: no RLS finding, 1 WARN (leaked-password protection is off, an Auth setting); performance: unused-index INFO only |
+
+Two root tests were failing before this phase's app work and were corrected:
+the made-up e2e key looked like a real one to the secret check (it was never a
+real key), and the header test still expected the pre-Phase 4 Vercel settings
+(D23, `app/dist`).
+
+Go-live order (needs the owner's yes, best with no open tables):
+1. push `crave-station`, wait for green CI;
+2. apply 0013, run the advisors;
+3. push `main`; refresh every device.
+Between 2 and 3 (a few minutes) no bill can be made. The legacy Electron app
+cannot record sales after this.
+
+NOT VERIFIED: the new screens on the live site, real tablets and phones, the
+thermal printer, two devices billing the same table at the same moment.
 
 ## Phase 4 — New app foundation
 
@@ -102,8 +182,11 @@ Bugs found while the owner tried the live app (2026-12-12):
   Fixed by migration 0010; tests/sql/staff-admin-check.sql passes (rolled back).
   crave-auth still shows "Account is not active" for any database error there.
 
-NOT VERIFIED: staff PIN sign-in with a real cashier, a real order, bill with
-discount and receipt on the live app, idle logout with a real session,
+Seen on the live app 2026-12-12: the owner created a staff member, a cashier signed
+in with a PIN, and the owner's dine-in sale with a discount was recorded and
+audited.
+
+NOT VERIFIED: a bill made by the cashier on the live app, idle logout with a real session,
 receipt/KOT on the thermal printer, tablets and phones. The Vercel Hobby plan is
 for non-commercial use: choose a plan before daily use in the shop.
 

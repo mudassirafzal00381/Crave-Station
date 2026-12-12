@@ -64,8 +64,8 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
 - **Supabase:** the connector is signed in to the client's account
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
-  15 tables; migrations 0001–0010 are applied (0005 white-label tables, 0006 Crave
-  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired, 0010 staff grants) — next migration number is 0011. Inserts into the legacy
+  15 tables plus the billing tables of Phase 5; migrations 0001–0012 are applied (0005 white-label tables, 0006 Crave
+  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired, 0010 staff grants, 0011 billing tables, 0012 billing functions). 0013 closes the old billing path: apply it only together with the go-live of the Phase 5 app. Next new migration number is 0014. Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
@@ -99,9 +99,9 @@ End every phase with exactly these 8 sections:
 - Phase 2 — Security and login (brief: docs/phases/phase-2-brief.md; project erldcdaxnhxasrudbiyi; protect server.js, do not delete it)
 - Phase 3 — Rebrand to Crave Station and white-label (owner brief 2026-12-12; done)
 - Phase 4 — New app foundation (owner brief 2026-12-12: docs/phases/phase-4-brief.md; new app in /app; Vercel preview still to be checked)
-- Phase 5 — Database foundation (tables, NUMERIC(12,2), 05:00 business day, append-only audit_log by triggers, no DELETE on bills/payments/stock/audit, idempotency keys)
+- Phase 5 — Tamper-proof billing core (owner brief 2026-12-12: docs/phases/phase-5-brief.md; covers the planned database foundation)
 - Phase 6 — Order taking, kitchen and printing (dine-in/takeaway/delivery, kitchen screen, KOT)
-- Phase 7 — Billing and anti-fraud (immutable bills, void/refund/discount with manager approval and reason, split payments)
+- Phase 7 — Billing and anti-fraud (built in Phase 5; owner to decide what this slot becomes, A6)
 - Phase 8 — Recipes, inventory and purchases (recipes per size and modifier, automatic idempotent stock deduction, suppliers, purchase invoices, ordered vs received, wastage, staff meals, stocktake)
 - Phase 9 — Staff and cash (staff admin, cash sessions, expected vs actual cash)
 - Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
@@ -119,6 +119,11 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
 - `npm run test:live` (reads .env) runs tests/phase2-live.test.js against the real
   project; tests/sql/phase2-rls-check.sql checks role RLS and PIN lockout in a
   rolled-back transaction (run via execute_sql).
+- In app/: `npm test` also runs the migrations and billing rules in an in-memory
+  Postgres (app/db); `E2E_BROWSER_CHANNEL=msedge npm run test:e2e` runs the
+  screens against the same database.
+- tests/sql/phase5-billing-check.sql checks the billing rules on the live project
+  in a rolled-back transaction (run via execute_sql).
 - Git author for this repo is `mudassirafzal00381` (set in repo-local git config).
 
 Progress ticks live in docs/PROGRESS.md.
