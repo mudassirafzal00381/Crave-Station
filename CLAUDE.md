@@ -51,12 +51,15 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
 ## Project facts
 
 - **Repo:** this folder (`D:\Projects\crave-station-pos`), fresh git history
-  starting at "Initial import from Dogar Sajji RMS". Remote: see
-  `docs/PROGRESS.md`. Work on branch `crave-station`.
-- **Old folder `D:\Projects\Craving Station`** and the GitHub repos
-  `devmudassirafzal/Dogar-Sajji` and `mudassirafzal00381/Crave-Station` hold the
-  old history (with old keys). Do not push this repo's history there and do not
-  copy history from there.
+  starting at "Initial import from Dogar Sajji RMS". Remote `origin`:
+  `mudassirafzal00381/Crave-Station` (private), the correct repo for this
+  project (owner's choice, D5 in `docs/PROGRESS.md`). Work on branch
+  `crave-station`; ask the owner before every push. GitHub `main` still holds
+  only the initial import (the old app).
+- **Old folder `D:\Projects\Craving Station`** was moved to the Recycle Bin on
+  2026-12-12 (owner approved). Do not use it or copy its history (old keys).
+- **GitHub `devmudassirafzal/Dogar-Sajji`** is the live old client's repo: never
+  push there, change it or delete it.
 - **Supabase:** the connector is signed in to the client's account
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
