@@ -1,11 +1,10 @@
-// Stock (owner / manager): what is there, what is running out, stock entries,
-// items sold without a recipe, and the CSV import. Sales are deducted by the
-// database when a bill is paid; here only the other movements are entered.
+// Stock (owner / manager): what is there, what is running out or expiring, items
+// sold without a recipe, and the CSV import. Stock only moves through sales,
+// deliveries (Purchases), losses (Losses) and stocktakes.
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { newKey } from '../data/api';
-import { keys, useGaps, useIngredients, useMenu, useMoves } from '../data/queries';
-import { ENTRY_TYPES, importStockFile, MOVE_LABEL, recordStock, saveIngredient, type EntryType, type Ingredient } from '../data/stock';
+import { keys, useExpiring, useGaps, useIngredients, useMenu, useMoves } from '../data/queries';
+import { importStockFile, MOVE_LABEL, saveIngredient, type Ingredient } from '../data/stock';
 import { dateTimeText } from '../lib/businessDate';
 import { COLUMNS, downloadCsv, emptyTemplate, menuTemplate, readImport, type ImportKind, type ImportRow } from '../lib/csv';
 import { parseRupeesInput, toRupees } from '../lib/money';
@@ -16,6 +15,7 @@ import { Check, Field, Input, Select } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { useMoney } from '../ui/money';
 import { QueryState } from '../ui/QueryState';
+import { StockNav } from '../ui/StockNav';
 import { toast } from '../ui/toast';
 
 const useStockSave = <T,>(fn: (v: T) => Promise<unknown>, done: () => void) => {
@@ -27,12 +27,12 @@ const useStockSave = <T,>(fn: (v: T) => Promise<unknown>, done: () => void) => {
 };
 
 /** A quantity with its unit (kg or g). value is null while nothing valid is typed. */
-function QtyFields({ unit, label, negative, text, factor, onChange }: {
-  unit: Unit; label: string; negative?: boolean; text: string; factor: number; onChange: (text: string, factor: number) => void;
+function QtyFields({ unit, label, text, factor, onChange }: {
+  unit: Unit; label: string; text: string; factor: number; onChange: (text: string, factor: number) => void;
 }) {
   return (
     <div className="row" style={{ alignItems: 'end' }}>
-      <div className="grow"><Field label={label}><Input inputMode={negative ? 'text' : 'decimal'} value={text} onChange={e => onChange(e.target.value, factor)} /></Field></div>
+      <div className="grow"><Field label={label}><Input inputMode="decimal" value={text} onChange={e => onChange(e.target.value, factor)} /></Field></div>
       <Select aria-label="Unit" style={{ width: 110 }} value={factor} onChange={e => onChange(text, Number(e.target.value))}>
         {inputUnits(unit).map(([n, f]) => <option key={n} value={f}>{n}</option>)}
       </Select>
@@ -72,48 +72,6 @@ function IngredientModal({ ingredient: i, categories, onClose }: { ingredient: I
   );
 }
 
-function EntryModal({ ingredient: i, onClose }: { ingredient: Ingredient; onClose: () => void }) {
-  const money = useMoney();
-  const [key] = useState(newKey);
-  const [type, setType] = useState<EntryType>('purchase');
-  const [qty, setQty] = useState({ text: '', factor: inputUnits(i.unit)[0]![1] });
-  const [price, setPrice] = useState('');
-  const [reason, setReason] = useState('');
-  const base = parseQty(qty.text, qty.factor, type === 'adjustment');
-  const total = parseRupeesInput(price);
-  const okQty = base !== null && (type === 'count_correction' ? base >= 0 : base !== 0);
-  const after = !okQty ? null : type === 'count_correction' ? base : type === 'purchase' || type === 'adjustment' ? i.stock + base : i.stock - base;
-  const save = useStockSave(recordStock, onClose);
-  return (
-    <Modal title={`Stock entry: ${i.name}`} onClose={onClose}>
-      <div className="stack">
-        <p className="muted">In stock now: <strong>{formatQty(i.stock, i.unit)}</strong></p>
-        <Field label="What happened">
-          <Select value={type} onChange={e => setType(e.target.value as EntryType)}>
-            {ENTRY_TYPES.map(t => <option key={t} value={t}>{MOVE_LABEL[t]}</option>)}
-          </Select>
-        </Field>
-        <QtyFields unit={i.unit} label={type === 'count_correction' ? 'Counted quantity' : type === 'adjustment' ? 'Quantity (with − to take away)' : 'Quantity'}
-          negative={type === 'adjustment'} text={qty.text} factor={qty.factor} onChange={(text, factor) => setQty({ text, factor })} />
-        {type === 'purchase' && (
-          <>
-            <Field label="Total price paid (optional)"><Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
-            {okQty && total > 0 && <p className="small muted">{money(Math.round((total / base) * (i.unit === 'pcs' ? 1 : 1000)))} per {bigUnit(i.unit)}. The average cost is updated.</p>}
-          </>
-        )}
-        <Field label={type === 'purchase' ? 'Note (optional)' : 'Reason'}><Input value={reason} maxLength={300} onChange={e => setReason(e.target.value)} /></Field>
-        {after !== null && <p>Stock after this: <strong data-testid="stock-after">{formatQty(after, i.unit)}</strong></p>}
-        {save.error && <div className="error-box" role="alert">{save.error.message}</div>}
-        <Button variant="primary" size="lg" block busy={save.isPending} disabled={!okQty || (type !== 'purchase' && !reason.trim())}
-          onClick={() => save.mutate({ key, ingredientId: i.id, type, qty: base!, reason: reason.trim(), totalCost: type === 'purchase' && total > 0 ? total : undefined })}>
-          Save entry
-        </Button>
-        <p className="small muted">An entry cannot be changed later. A mistake is corrected with a new entry.</p>
-      </div>
-    </Modal>
-  );
-}
-
 function HistoryModal({ ingredient: i, onClose }: { ingredient: Ingredient; onClose: () => void }) {
   const moves = useMoves(i.id);
   const brand = useBrand();
@@ -142,7 +100,7 @@ function LevelsTab({ list }: { list: Ingredient[] }) {
   const money = useMoney();
   const [search, setSearch] = useState('');
   const [alertsOnly, setAlertsOnly] = useState(false);
-  const [modal, setModal] = useState<{ kind: 'edit' | 'entry' | 'history'; ingredient: Ingredient } | 'new' | null>(null);
+  const [modal, setModal] = useState<{ kind: 'edit' | 'history'; ingredient: Ingredient } | 'new' | null>(null);
   const close = () => setModal(null);
   const q = search.trim().toLowerCase();
   const shown = list.filter(i => (!q || i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q)) && (!alertsOnly || (i.active && i.status !== 'ok')));
@@ -166,7 +124,6 @@ function LevelsTab({ list }: { list: Ingredient[] }) {
                 <td className="right small">{i.minLevel > 0 ? formatQty(i.minLevel, i.unit) : '—'}</td>
                 <td className="right small">{i.avgCost > 0 ? `${money(costPerBig(i.avgCost, i.unit))} / ${i.unit === 'pcs' ? 'pc' : bigUnit(i.unit)}` : <span className="badge badge-amber">No cost</span>}</td>
                 <td><div className="row" style={{ justifyContent: 'flex-end' }}>
-                  <Button onClick={() => setModal({ kind: 'entry', ingredient: i })}>Stock entry</Button>
                   <Button variant="ghost" onClick={() => setModal({ kind: 'history', ingredient: i })}>History</Button>
                   <Button variant="ghost" onClick={() => setModal({ kind: 'edit', ingredient: i })}>Edit</Button>
                 </div></td>
@@ -177,9 +134,32 @@ function LevelsTab({ list }: { list: Ingredient[] }) {
       </div>
       {modal === 'new' && <IngredientModal ingredient={null} categories={categories} onClose={close} />}
       {modal && modal !== 'new' && modal.kind === 'edit' && <IngredientModal ingredient={modal.ingredient} categories={categories} onClose={close} />}
-      {modal && modal !== 'new' && modal.kind === 'entry' && <EntryModal ingredient={modal.ingredient} onClose={close} />}
       {modal && modal !== 'new' && modal.kind === 'history' && <HistoryModal ingredient={modal.ingredient} onClose={close} />}
     </div>
+  );
+}
+
+function ExpiringTab() {
+  const batches = useExpiring();
+  const brand = useBrand();
+  return (
+    <section className="card stack" aria-label="Expiring soon" style={{ overflowX: 'auto' }}>
+      <p className="muted">Deliveries with an expiry date within {brand.expiryWarningDays} days. What is left is an estimate: the oldest delivery counts as used first.</p>
+      <QueryState isLoading={batches.isLoading} error={batches.error} onRetry={() => void batches.refetch()}>
+        {(batches.data ?? []).length === 0 ? <p>Nothing expires soon.</p> : (
+          <table className="list">
+            <thead><tr><th>Ingredient</th><th>Expires</th><th /><th className="right">Left (about)</th><th>Supplier</th><th>Received</th></tr></thead>
+            <tbody>{batches.data!.map(b => (
+              <tr key={b.id} data-testid="batch-row">
+                <td><strong>{b.name}</strong></td><td>{b.expiryDate}</td>
+                <td><span className={`badge ${b.daysLeft < 0 ? 'badge-red' : 'badge-amber'}`}>{b.daysLeft < 0 ? 'Expired' : b.daysLeft === 0 ? 'Today' : `${b.daysLeft} day(s)`}</span></td>
+                <td className="right">{formatQty(b.left, b.unit)}</td><td className="small">{b.supplierName}</td><td className="small">{b.receivedOn}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </QueryState>
+    </section>
   );
 }
 
@@ -271,19 +251,21 @@ function ImportCard({ kind }: { kind: ImportKind }) {
   );
 }
 
-type Tab = 'levels' | 'gaps' | 'import';
+type Tab = 'levels' | 'expiring' | 'gaps' | 'import';
 
 export default function StockPage() {
+  const expiring = useExpiring();
   const ingredients = useIngredients();
   const [tab, setTab] = useState<Tab>('levels');
   const list = ingredients.data ?? [];
   const count = (s: string) => list.filter(i => i.active && i.status === s).length;
   const [negative, low] = [count('negative'), count('low')];
-  const TABS: [Tab, string][] = [['levels', 'Stock'], ['gaps', 'Sold without recipe'], ['import', 'Import']];
+  const TABS: [Tab, string][] = [['levels', 'Stock'], ['expiring', expiring.data?.length ? `Expiring soon (${expiring.data.length})` : 'Expiring soon'], ['gaps', 'Sold without recipe'], ['import', 'Import']];
   return (
     <div className="stack">
       <h1>Stock</h1>
-      {negative > 0 && <div className="error-box" role="alert">{negative} ingredient(s) below zero: more was sold than entered. Enter the purchase or count again.</div>}
+      <StockNav />
+      {negative > 0 && <div className="error-box" role="alert">{negative} ingredient(s) below zero: more was used than entered. Enter the delivery (Purchases) or count again (Stocktake).</div>}
       {low > 0 && <div className="banner" role="status">{low} ingredient(s) running low.</div>}
       <div className="cat-tabs" role="tablist">
         {TABS.map(([k, l]) => <Button key={k} role="tab" aria-selected={tab === k} selected={tab === k} onClick={() => setTab(k)}>{l}</Button>)}
@@ -291,6 +273,7 @@ export default function StockPage() {
       {tab === 'levels' && (
         <QueryState isLoading={ingredients.isLoading} error={ingredients.error} onRetry={() => void ingredients.refetch()}><LevelsTab list={list} /></QueryState>
       )}
+      {tab === 'expiring' && <ExpiringTab />}
       {tab === 'gaps' && <GapsTab />}
       {tab === 'import' && <><ImportCard kind="ingredients" /><ImportCard kind="recipes" /></>}
     </div>

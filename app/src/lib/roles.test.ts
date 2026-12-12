@@ -8,6 +8,8 @@ describe('screen access by role', () => {
     expect(canUse('cashier', 'bills')).toBe(true);
     expect(canUse('cashier', 'reports')).toBe(false);
     expect(canUse('cashier', 'stock') || canUse('kitchen', 'stock')).toBe(false);
+    // Everybody who handles food can enter a loss.
+    expect(canUse('cashier', 'losses') && canUse('kitchen', 'losses')).toBe(true);
   });
   it('kitchen sees only the kitchen list', () => {
     expect(canUse('kitchen', 'kitchen')).toBe(true);

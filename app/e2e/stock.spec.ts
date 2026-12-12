@@ -96,7 +96,7 @@ test('import, sale, low-stock alert and refund', async ({ page }) => {
   await expect(page.getByTestId('stock-move').first()).toContainText('Sale taken back');
 });
 
-test('ingredient, purchase, recipe and the margin in the menu', async ({ page }) => {
+test('ingredient, recipe and the margin in the menu', async ({ page }) => {
   await MockSupabase.start(page);
   await signIn(page, MANAGER);
   await nav(page, 'Stock');
@@ -106,23 +106,12 @@ test('ingredient, purchase, recipe and the margin in the menu', async ({ page })
   await page.getByRole('button', { name: 'Save ingredient' }).click();
   await expect(level(page, 'Potato')).toContainText('No cost');
 
-  await level(page, 'Potato').getByRole('button', { name: 'Stock entry' }).click();
+  // Deliveries and losses: purchasing.spec.ts. Here the cost is typed in.
   const box = page.getByRole('dialog');
-  await box.getByLabel('Quantity').fill('10');
-  await box.getByLabel('Total price paid (optional)').fill('1500');
-  await expect(box.getByTestId('stock-after')).toHaveText('10 kg');
-  await box.getByRole('button', { name: 'Save entry' }).click();
+  await level(page, 'Potato').getByRole('button', { name: 'Edit' }).click();
+  await box.getByLabel(/cost/i).fill('150');
+  await box.getByRole('button', { name: 'Save ingredient' }).click();
   await expect(level(page, 'Potato')).toContainText('Rs. 150 / kg');
-  await expect(level(page, 'Potato')).toContainText('2 kg');
-  // Waste needs a reason and can take the stock below zero, which is shown.
-  await level(page, 'Potato').getByRole('button', { name: 'Stock entry' }).click();
-  await box.getByLabel('What happened').selectOption('wastage');
-  await box.getByLabel('Quantity').fill('11');
-  await expect(box.getByRole('button', { name: 'Save entry' })).toBeDisabled();
-  await box.getByLabel('Reason').fill('rotten');
-  await box.getByRole('button', { name: 'Save entry' }).click();
-  await expect(level(page, 'Potato')).toContainText('Below zero');
-  await expect(page.getByRole('alert')).toContainText('1 ingredient(s) below zero');
 
   await nav(page, 'Menu');
   const fries = page.getByTestId('menu-item').filter({ hasText: 'Fries' });

@@ -11,6 +11,7 @@ export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
 // Made-up accounts of the in-memory database.
 export const CASHIER = { username: 'ali', pin: '4826', name: 'ALI' };
 export const MANAGER = { username: 'sara', pin: '7391', name: 'SARA' };
+export const KITCHEN = { username: 'kamran', pin: '5180', name: 'KAMRAN' };
 /** Signs in with e-mail and password; has no PIN at first. */
 export const OWNER = { username: 'boss', email: 'boss@test.invalid', password: 'e2e-only-password', name: 'BOSS' };
 
@@ -36,7 +37,7 @@ async function makeBase() {
   const db = await createDb();
   await db.exec(SEED);
   return { db, users: [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
-    await addUser(db, OWNER.username, 'owner', null)] };
+    await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)] };
 }
 
 const b64url = (s: string) => Buffer.from(s).toString('base64url');

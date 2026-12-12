@@ -14,6 +14,7 @@ const LINKS: { to: string; label: string; screen: Screen }[] = [
   { to: '/reports', label: 'Reports', screen: 'reports' },
   { to: '/menu', label: 'Menu', screen: 'menu' },
   { to: '/stock', label: 'Stock', screen: 'stock' },
+  { to: '/losses', label: 'Losses', screen: 'losses' },
   { to: '/staff', label: 'Staff', screen: 'staff' },
   { to: '/settings', label: 'Business', screen: 'settings' },
 ];

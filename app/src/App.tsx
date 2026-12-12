@@ -21,6 +21,9 @@ import { ReceiptPage } from './pages/ReceiptPage';
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const MenuAdminPage = lazy(() => import('./pages/MenuAdminPage'));
 const StockPage = lazy(() => import('./pages/StockPage'));
+const PurchasesPage = lazy(() => import('./pages/PurchasesPage'));
+const StocktakePage = lazy(() => import('./pages/StocktakePage'));
+const LossesPage = lazy(() => import('./pages/LossesPage'));
 const StaffPage = lazy(() => import('./pages/StaffPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
@@ -56,6 +59,9 @@ export function App() {
             <Route path="/receipt/:billId" element={<RequireRole screen="billing"><ReceiptPage /></RequireRole>} />
             <Route path="/menu" element={<RequireRole screen="menu"><MenuAdminPage /></RequireRole>} />
             <Route path="/stock" element={<RequireRole screen="stock"><StockPage /></RequireRole>} />
+            <Route path="/stock/purchases" element={<RequireRole screen="stock"><PurchasesPage /></RequireRole>} />
+            <Route path="/stock/stocktake" element={<RequireRole screen="stock"><StocktakePage /></RequireRole>} />
+            <Route path="/losses/:kind?" element={<RequireRole screen="losses"><LossesPage /></RequireRole>} />
             <Route path="/staff" element={<RequireRole screen="staff"><StaffPage /></RequireRole>} />
             <Route path="/settings" element={<RequireRole screen="settings"><SettingsPage /></RequireRole>} />
           </Route>

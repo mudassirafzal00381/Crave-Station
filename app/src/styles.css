@@ -89,7 +89,7 @@ textarea.input { min-height: 72px; }
 .brand-mark { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.1rem; }
 .brand-mark img { height: 38px; width: auto; }
 .nav { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
-.nav a { min-height: var(--tap); padding: 0 16px; display: inline-flex; align-items: center; border-radius: var(--radius-sm);
+.nav a { min-height: var(--tap); padding: 0 11px; display: inline-flex; align-items: center; border-radius: var(--radius-sm);
   color: var(--text-2); text-decoration: none; font-weight: 700; white-space: nowrap; }
 .nav a.active { background: var(--brand-primary); color: #fff; }
 .main { flex: 1; padding: 16px; width: 100%; max-width: 1400px; margin: 0 auto; }
@@ -165,3 +165,7 @@ table.list th, table.list td { text-align: left; padding: 10px 8px; border-botto
 /* Recipe editor */
 .recipe-line { display: grid; grid-template-columns: minmax(120px, 1fr) 110px 34px 90px auto; gap: 8px; align-items: center; }
 @media (max-width: 600px) { .recipe-line { grid-template-columns: 1fr 90px 34px auto; } .recipe-line > .right { display: none; } }
+
+/* Links that look like tabs */
+.subnav .btn { background: var(--surface-3); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
+.subnav .btn.active { border-color: var(--brand-accent); background: color-mix(in srgb, var(--brand-accent) 22%, transparent); }

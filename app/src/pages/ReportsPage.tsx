@@ -11,6 +11,7 @@ import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { QueryState } from '../ui/QueryState';
+import { StockReports } from '../ui/StockReports';
 import { useMoney } from '../ui/money';
 import { toast } from '../ui/toast';
 
@@ -115,6 +116,8 @@ export default function ReportsPage() {
           )}
         </QueryState>
       </section>
+
+      <StockReports from={from} to={to} />
 
       <section className="card stack" aria-label="Closed days" style={{ overflowX: 'auto' }}>
         <h2>Closed days</h2>

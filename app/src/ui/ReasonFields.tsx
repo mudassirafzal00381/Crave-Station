@@ -1,9 +1,9 @@
-import type { ApprovalAction, Reason } from '../data/types';
-import { REASONS, reasonLabel } from '../lib/reasons';
+import type { Reason } from '../data/types';
+import { REASONS, reasonLabel, type ReasonKind } from '../lib/reasons';
 import { Field, Input, Select } from './Field';
 
 /** Reason dropdown plus free text (needed for "Other"). */
-export function ReasonFields({ kind, value, onChange }: { kind: ApprovalAction; value: Reason; onChange: (r: Reason) => void }) {
+export function ReasonFields({ kind, value, onChange }: { kind: ReasonKind; value: Reason; onChange: (r: Reason) => void }) {
   return (
     <>
       <Field label="Reason">

@@ -3,7 +3,7 @@
 // One deliberate edit after generation, keep it when regenerating:
 // Insert.updated_at is `string | null`: the sync_guard trigger (migration 0001)
 // of the legacy tables needs NULL to mean "new row".
-// The objects of migrations 0014 and 0015 (Phase 6A) were added by hand, because
+// The objects of migrations 0014 to 0017 (Phases 6A and 6B) were added by hand, because
 // they are not on the live project yet: regenerate once they are.
 export type Json =
   | string
@@ -21,6 +21,485 @@ export type Database = {
   }
   public: {
     Tables: {
+      goods_receipt_cancellations: {
+        Row: {
+          business_date: string
+          cancelled_by: string
+          cancelled_by_name: string
+          created_at: string
+          device: string
+          goods_receipt_id: number
+          id: number
+          reason_text: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          cancelled_by: string
+          cancelled_by_name: string
+          created_at?: string
+          device?: string
+          goods_receipt_id: number
+          id?: never
+          reason_text: string
+        }
+        Update: {
+          business_date?: string
+          cancelled_by?: string
+          cancelled_by_name?: string
+          created_at?: string
+          device?: string
+          goods_receipt_id?: number
+          id?: never
+          reason_text?: string
+        }
+        Relationships: []
+      }
+      goods_receipt_items: {
+        Row: {
+          amount: number
+          expiry_date: string | null
+          goods_receipt_id: number
+          id: number
+          ingredient_id: number
+          line_no: number
+          qty: number
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          expiry_date?: string | null
+          goods_receipt_id: number
+          id?: never
+          ingredient_id: number
+          line_no: number
+          qty: number
+          unit_price: number
+        }
+        Update: {
+          amount?: number
+          expiry_date?: string | null
+          goods_receipt_id?: number
+          id?: never
+          ingredient_id?: number
+          line_no?: number
+          qty?: number
+          unit_price?: number
+        }
+        Relationships: []
+      }
+      goods_receipts: {
+        Row: {
+          business_date: string
+          created_at: string
+          device: string
+          id: number
+          idempotency_key: string
+          invoice_no: string
+          note: string
+          purchase_order_id: number | null
+          received_by: string
+          received_by_name: string
+          supplier_id: number
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          created_at?: string
+          device?: string
+          id?: never
+          idempotency_key: string
+          invoice_no?: string
+          note?: string
+          purchase_order_id?: number | null
+          received_by: string
+          received_by_name: string
+          supplier_id: number
+          total: number
+        }
+        Update: {
+          business_date?: string
+          created_at?: string
+          device?: string
+          id?: never
+          idempotency_key?: string
+          invoice_no?: string
+          note?: string
+          purchase_order_id?: number | null
+          received_by?: string
+          received_by_name?: string
+          supplier_id?: number
+          total?: number
+        }
+        Relationships: []
+      }
+      purchase_order_items: {
+        Row: {
+          amount: number
+          id: number
+          ingredient_id: number
+          line_no: number
+          purchase_order_id: number
+          qty: number
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          id?: never
+          ingredient_id: number
+          line_no: number
+          purchase_order_id: number
+          qty: number
+          unit_price: number
+        }
+        Update: {
+          amount?: number
+          id?: never
+          ingredient_id?: number
+          line_no?: number
+          purchase_order_id?: number
+          qty?: number
+          unit_price?: number
+        }
+        Relationships: []
+      }
+      purchase_orders: {
+        Row: {
+          business_date: string
+          created_at: string
+          created_by: string
+          created_by_name: string
+          device: string
+          expected_date: string | null
+          id: number
+          idempotency_key: string
+          note: string
+          reason_text: string
+          status: string
+          supplier_id: number
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          created_at?: string
+          created_by: string
+          created_by_name: string
+          device?: string
+          expected_date?: string | null
+          id?: never
+          idempotency_key: string
+          note?: string
+          reason_text?: string
+          status?: string
+          supplier_id: number
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          business_date?: string
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          device?: string
+          expected_date?: string | null
+          id?: never
+          idempotency_key?: string
+          note?: string
+          reason_text?: string
+          status?: string
+          supplier_id?: number
+          total?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stock_loss_items: {
+        Row: {
+          id: number
+          ingredient_id: number | null
+          line_no: number
+          menu_item_id: number | null
+          name: string
+          qty: number
+          size_code: string
+          stock_loss_id: number
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          ingredient_id?: number | null
+          line_no: number
+          menu_item_id?: number | null
+          name: string
+          qty: number
+          size_code?: string
+          stock_loss_id: number
+          unit: string
+        }
+        Update: {
+          id?: never
+          ingredient_id?: number | null
+          line_no?: number
+          menu_item_id?: number | null
+          name?: string
+          qty?: number
+          size_code?: string
+          stock_loss_id?: number
+          unit?: string
+        }
+        Relationships: []
+      }
+      stock_losses: {
+        Row: {
+          approved_by: string | null
+          approved_by_name: string
+          business_date: string
+          created_at: string
+          device: string
+          id: number
+          idempotency_key: string
+          kind: string
+          person: string
+          reason_code: string
+          reason_text: string
+          recorded_by: string
+          recorded_by_name: string
+          total_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          approved_by_name?: string
+          business_date: string
+          created_at?: string
+          device?: string
+          id?: never
+          idempotency_key: string
+          kind: string
+          person?: string
+          reason_code: string
+          reason_text?: string
+          recorded_by: string
+          recorded_by_name: string
+          total_cost: number
+        }
+        Update: {
+          approved_by?: string | null
+          approved_by_name?: string
+          business_date?: string
+          created_at?: string
+          device?: string
+          id?: never
+          idempotency_key?: string
+          kind?: string
+          person?: string
+          reason_code?: string
+          reason_text?: string
+          recorded_by?: string
+          recorded_by_name?: string
+          total_cost?: number
+        }
+        Relationships: []
+      }
+      stocktake_lines: {
+        Row: {
+          counted_at: string | null
+          counted_by_name: string
+          counted_qty: number | null
+          difference: number | null
+          id: number
+          ingredient_id: number
+          stocktake_id: number
+          system_qty: number | null
+          unit_cost: number | null
+          value: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          counted_at?: string | null
+          counted_by_name?: string
+          counted_qty?: number | null
+          difference?: never
+          id?: never
+          ingredient_id: number
+          stocktake_id: number
+          system_qty?: number | null
+          unit_cost?: number | null
+          value?: never
+        }
+        Update: {
+          counted_at?: string | null
+          counted_by_name?: string
+          counted_qty?: number | null
+          difference?: never
+          id?: never
+          ingredient_id?: number
+          stocktake_id?: number
+          system_qty?: number | null
+          unit_cost?: number | null
+          value?: never
+        }
+        Relationships: []
+      }
+      stocktakes: {
+        Row: {
+          approved_by: string | null
+          approved_by_name: string
+          business_date: string | null
+          closed_at: string | null
+          closed_by: string | null
+          closed_by_name: string
+          created_at: string
+          device: string
+          extra_value: number | null
+          id: number
+          idempotency_key: string
+          missing_value: number | null
+          note: string
+          reason_code: string
+          reason_text: string
+          started_by: string
+          started_by_name: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          approved_by_name?: string
+          business_date?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_by_name?: string
+          created_at?: string
+          device?: string
+          extra_value?: number | null
+          id?: never
+          idempotency_key: string
+          missing_value?: number | null
+          note?: string
+          reason_code?: string
+          reason_text?: string
+          started_by: string
+          started_by_name: string
+          status?: string
+        }
+        Update: {
+          approved_by?: string | null
+          approved_by_name?: string
+          business_date?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closed_by_name?: string
+          created_at?: string
+          device?: string
+          extra_value?: number | null
+          id?: never
+          idempotency_key?: string
+          missing_value?: number | null
+          note?: string
+          reason_code?: string
+          reason_text?: string
+          started_by?: string
+          started_by_name?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      supplier_payments: {
+        Row: {
+          amount: number
+          business_date: string
+          created_at: string
+          device: string
+          goods_receipt_id: number | null
+          id: number
+          idempotency_key: string
+          method: string
+          paid_by: string
+          paid_by_name: string
+          reason_text: string
+          reference: string
+          reversal_of: number | null
+          supplier_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          business_date: string
+          created_at?: string
+          device?: string
+          goods_receipt_id?: number | null
+          id?: never
+          idempotency_key: string
+          method: string
+          paid_by: string
+          paid_by_name: string
+          reason_text?: string
+          reference?: string
+          reversal_of?: number | null
+          supplier_id: number
+        }
+        Update: {
+          amount?: number
+          business_date?: string
+          created_at?: string
+          device?: string
+          goods_receipt_id?: number | null
+          id?: never
+          idempotency_key?: string
+          method?: string
+          paid_by?: string
+          paid_by_name?: string
+          reason_text?: string
+          reference?: string
+          reversal_of?: number | null
+          supplier_id?: number
+        }
+        Relationships: []
+      }
+      suppliers: {
+        Row: {
+          active: boolean
+          address: string
+          created_at: string
+          id: number
+          name: string
+          note: string
+          opening_balance: number
+          phone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          address?: string
+          created_at?: string
+          id?: never
+          name: string
+          note?: string
+          opening_balance?: number
+          phone?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          address?: string
+          created_at?: string
+          id?: never
+          name?: string
+          note?: string
+          opening_balance?: number
+          phone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ingredients: {
         Row: {
           active: boolean
@@ -460,6 +939,8 @@ export type Database = {
       }
       business_settings: {
         Row: {
+          expiry_warning_days: number
+          loss_approval_value: number
           address: string
           business_day_cutoff_hour: number
           currency: string
@@ -480,6 +961,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          expiry_warning_days?: number
+          loss_approval_value?: number
           address?: string
           business_day_cutoff_hour?: number
           currency?: string
@@ -499,6 +982,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          expiry_warning_days?: number
+          loss_approval_value?: number
           address?: string
           business_day_cutoff_hour?: number
           currency?: string
@@ -1731,6 +2216,130 @@ export type Database = {
       }
     }
     Views: {
+      expiring_batches: {
+        Row: {
+          days_left: number | null
+          expiry_date: string | null
+          goods_receipt_id: number | null
+          id: number | null
+          ingredient_id: number | null
+          left_qty: number | null
+          name: string | null
+          qty: number | null
+          received_on: string | null
+          supplier_name: string | null
+          unit: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      goods_receipt_list: {
+        Row: {
+          business_date: string | null
+          cancel_reason: string | null
+          cancelled: boolean | null
+          created_at: string | null
+          due: number | null
+          id: number | null
+          invoice_no: string | null
+          note: string | null
+          payment_status: string | null
+          purchase_order_id: number | null
+          received_by_name: string | null
+          supplier_id: number | null
+          supplier_name: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      purchase_order_lines: {
+        Row: {
+          difference: number | null
+          ingredient_id: number | null
+          line_no: number | null
+          name: string | null
+          order_price: number | null
+          ordered: number | null
+          ordered_amount: number | null
+          purchase_order_id: number | null
+          received: number | null
+          received_amount: number | null
+          received_price: number | null
+          unit: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      purchase_order_list: {
+        Row: {
+          business_date: string | null
+          created_at: string | null
+          created_by_name: string | null
+          expected_date: string | null
+          id: number | null
+          note: string | null
+          reason_text: string | null
+          received_total: number | null
+          short_lines: number | null
+          state: string | null
+          supplier_id: number | null
+          supplier_name: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      stocktake_sheet: {
+        Row: {
+          category: string | null
+          counted_at: string | null
+          counted_by_name: string | null
+          counted_qty: number | null
+          difference: number | null
+          id: number | null
+          ingredient_id: number | null
+          name: string | null
+          stocktake_id: number | null
+          system_qty: number | null
+          unit: string | null
+          value: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      supplier_accounts: {
+        Row: {
+          active: boolean | null
+          address: string | null
+          balance: number | null
+          id: number | null
+          last_paid: string | null
+          name: string | null
+          note: string | null
+          opening_balance: number | null
+          paid: number | null
+          phone: string | null
+          purchased: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      supplier_statement: {
+        Row: {
+          amount: number | null
+          at: string | null
+          balance: number | null
+          business_date: string | null
+          description: string | null
+          kind: string | null
+          line_no: number | null
+          ref_id: number | null
+          supplier_id: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       menu_costs: {
         Row: {
           complete: boolean | null
@@ -1899,18 +2508,20 @@ export type Database = {
         Args: { p_apply: boolean; p_device?: string; p_kind: string; p_rows: Json }
         Returns: Json
       }
-      record_stock: {
-        Args: {
-          p_device?: string
-          p_ingredient_id: number
-          p_key: string
-          p_qty: number
-          p_reason?: string
-          p_total_cost?: number
-          p_type: string
-        }
-        Returns: number
-      }
+      cancel_goods_receipt: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
+      cancel_stocktake: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
+      close_stocktake: { Args: { p_approval: string; p_device?: string; p_id: number; p_reason_code: string; p_reason_text: string }; Returns: undefined }
+      create_purchase_order: { Args: { p_device?: string; p_key: string; p_order: Json }; Returns: number }
+      finish_purchase_order: { Args: { p_device?: string; p_id: number; p_reason: string; p_status: string }; Returns: undefined }
+      list_loss_items: { Args: never; Returns: Json }
+      pay_supplier: { Args: { p_device?: string; p_key: string; p_payment: Json }; Returns: number }
+      receive_goods: { Args: { p_device?: string; p_key: string; p_receipt: Json }; Returns: number }
+      record_stock_loss: { Args: { p_approval?: string; p_device?: string; p_key: string; p_loss: Json }; Returns: Json }
+      reverse_supplier_payment: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
+      save_stock_counts: { Args: { p_counts: Json; p_device?: string; p_id: number }; Returns: undefined }
+      save_supplier: { Args: { p_device?: string; p_supplier: Json }; Returns: number }
+      start_stocktake: { Args: { p_device?: string; p_ingredient_ids?: Json; p_key: string; p_note?: string }; Returns: number }
+      stock_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       save_ingredient: {
         Args: { p_device?: string; p_ingredient: Json }
         Returns: number

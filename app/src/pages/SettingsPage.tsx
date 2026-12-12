@@ -70,7 +70,7 @@ export default function SettingsPage() {
     setErr('');
     if (!f.name.trim()) return setErr('Business name is required.');
     if (!/^[A-Z]{3}$/.test(f.currency)) return setErr('Currency code must be 3 capital letters (e.g. PKR).');
-    for (const [k, lo, hi] of [['taxPercent', 0, 100], ['serviceChargePercent', 0, 100], ['businessDayCutoffHour', 0, 23], ['tableCount', 0, 200], ['discountApprovalPercent', 0, 100]] as const) {
+    for (const [k, lo, hi] of [['taxPercent', 0, 100], ['serviceChargePercent', 0, 100], ['businessDayCutoffHour', 0, 23], ['tableCount', 0, 200], ['discountApprovalPercent', 0, 100], ['lossApprovalValue', 0, 1_000_000], ['expiryWarningDays', 0, 365]] as const) {
       const v = Number(f[k]);
       if (!Number.isFinite(v) || v < lo || v > hi) return setErr(`${k} must be between ${lo} and ${hi}.`);
     }
@@ -92,6 +92,8 @@ export default function SettingsPage() {
         {number('taxPercent', 'Tax %', 0, 100)}
         {number('serviceChargePercent', 'Service charge %', 0, 100)}
         {profile?.role === 'owner' && number('discountApprovalPercent', 'Discounts above this % need a manager', 0, 100)}
+        {profile?.role === 'owner' && number('lossApprovalValue', 'Losses and free food above this cost need a manager', 0, 1_000_000)}
+        {number('expiryWarningDays', 'Warn this many days before goods expire', 0, 365)}
         {number('businessDayCutoffHour', 'Business day starts at (hour)', 0, 23)}
         {number('tableCount', 'Number of dine-in tables', 0, 200)}
         {text('timezone', 'Timezone', 60)}

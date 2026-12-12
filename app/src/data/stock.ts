@@ -4,7 +4,7 @@
 import type { Json } from '../lib/database.types';
 import { deviceLabel } from '../lib/device';
 import type { ImportKind, ImportRow } from '../lib/csv';
-import { toPaisa, toRupees } from '../lib/money';
+import { toPaisa } from '../lib/money';
 import { check } from '../lib/supabase';
 import { costPerBase, unitOf, type Unit } from '../lib/units';
 import { call, client } from './api';
@@ -16,11 +16,9 @@ export interface Ingredient {
   avgCost: number;
 }
 
-export const ENTRY_TYPES = ['purchase', 'count_correction', 'wastage', 'expired', 'damaged', 'staff_meal', 'complimentary', 'adjustment'] as const;
-export type EntryType = (typeof ENTRY_TYPES)[number];
-export const MOVE_LABEL: Record<EntryType | 'sale' | 'sale_reversal', string> = {
-  purchase: 'Bought', count_correction: 'Counted', wastage: 'Wasted', expired: 'Expired', damaged: 'Damaged', staff_meal: 'Staff meal',
-  complimentary: 'Given free', adjustment: 'Correction (+ or −)', sale: 'Sold', sale_reversal: 'Sale taken back',
+export const MOVE_LABEL = {
+  purchase: 'Bought', purchase_reversal: 'Delivery cancelled', count_correction: 'Counted', wastage: 'Wasted', expired: 'Expired', damaged: 'Damaged', staff_meal: 'Staff meal',
+  complimentary: 'Given free', adjustment: 'Opening stock', sale: 'Sold', sale_reversal: 'Sale taken back',
 };
 
 export interface StockMove { id: number; type: keyof typeof MOVE_LABEL; qty: number; reason: string; userName: string; createdAt: string }
@@ -49,14 +47,6 @@ export async function saveIngredient(i: { id?: number; name: string; unit: Unit;
       ...(i.cost === undefined ? {} : { avg_cost: costPerBase(i.cost, i.unit) }),
     },
   });
-}
-
-/** qty in the base unit; totalCost (paisa) only for a purchase. Returns the stock afterwards. */
-export async function recordStock(e: { key: string; ingredientId: number; type: EntryType; qty: number; reason: string; totalCost?: number }): Promise<number> {
-  return Number(await call('record_stock', {
-    p_key: e.key, p_ingredient_id: e.ingredientId, p_type: e.type, p_qty: e.qty, p_reason: e.reason,
-    p_total_cost: e.totalCost ? toRupees(e.totalCost) : null, p_device: deviceLabel(),
-  }));
 }
 
 export async function fetchMoves(ingredientId: number): Promise<StockMove[]> {

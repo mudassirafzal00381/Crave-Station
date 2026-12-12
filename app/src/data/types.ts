@@ -136,7 +136,7 @@ export interface PaymentPart { method: PaymentMethod; amount: number; tendered?:
 
 export interface Reason { code: string; text: string }
 
-export type ApprovalAction = 'void' | 'refund' | 'discount' | 'cancel';
+export type ApprovalAction = 'void' | 'refund' | 'discount' | 'cancel' | 'stock_loss' | 'stocktake';
 export interface Approver { userId: string; name: string; role: Role; needsPin: boolean }
 
 export interface DayFigures {

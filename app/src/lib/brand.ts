@@ -8,6 +8,9 @@ export interface Brand {
   taxPercent: number; serviceChargePercent: number; receiptFooter: string;
   /** Discounts above this % of the subtotal need a manager (enforced by the database). */
   discountApprovalPercent: number;
+  /** Rupees of cost above which a stock loss needs a manager. */
+  lossApprovalValue: number;
+  expiryWarningDays: number;
   timezone: string; businessDayCutoffHour: number; tableCount: number;
   theme: { primary: string; accent: string; background: string };
 }
@@ -16,7 +19,7 @@ export const FALLBACK: Brand = {
   name: 'Restaurant', tagline: '', address: '', phone: '',
   logo: '/logo.svg', icon: '/icon.png', currency: 'PKR', currencySymbol: 'Rs', taxPercent: 0,
   serviceChargePercent: 0, receiptFooter: 'Thank you! Please visit again.', timezone: 'Asia/Karachi',
-  businessDayCutoffHour: 5, tableCount: 10, discountApprovalPercent: 10,
+  businessDayCutoffHour: 5, tableCount: 10, discountApprovalPercent: 10, lossApprovalValue: 500, expiryWarningDays: 7,
   theme: { primary: '#D62828', accent: '#F77F00', background: '#121212' },
 };
 
@@ -62,6 +65,8 @@ export function normalizeBrand(src: Src | null | undefined, base: Brand = FALLBA
     businessDayCutoffHour: num(pick('businessDayCutoffHour', 'business_day_cutoff_hour'), 0, 23, base.businessDayCutoffHour),
     tableCount: num(pick('tableCount', 'table_count'), 0, 200, base.tableCount),
     discountApprovalPercent: num(pick('discountApprovalPercent', 'discount_approval_percent'), 0, 100, base.discountApprovalPercent),
+    lossApprovalValue: num(pick('lossApprovalValue', 'loss_approval_value'), 0, 1_000_000, base.lossApprovalValue),
+    expiryWarningDays: num(pick('expiryWarningDays', 'expiry_warning_days'), 0, 365, base.expiryWarningDays),
     theme,
   };
 }
@@ -74,7 +79,8 @@ export function brandToRow(b: Brand): Partial<Tables<'business_settings'>> {
     logo_url: n.logo.startsWith('https://') ? n.logo : '',
     currency: n.currency, currency_symbol: n.currencySymbol, tax_percent: n.taxPercent,
     service_charge_percent: n.serviceChargePercent, receipt_footer: n.receiptFooter, timezone: n.timezone,
-    business_day_cutoff_hour: n.businessDayCutoffHour, table_count: n.tableCount, discount_approval_percent: n.discountApprovalPercent, theme: n.theme,
+    business_day_cutoff_hour: n.businessDayCutoffHour, table_count: n.tableCount, discount_approval_percent: n.discountApprovalPercent,
+    loss_approval_value: n.lossApprovalValue, expiry_warning_days: n.expiryWarningDays, theme: n.theme,
   };
 }
 

@@ -5,7 +5,12 @@ import {
   fetchActiveOrders, fetchApprovers, fetchBillDetail, fetchBills, fetchCashierReport, fetchDay, fetchDayCloses, fetchMenu,
   fetchOrderItems, fetchTables,
 } from './api';
+import {
+  fetchCountLines, fetchExpiring, fetchLosses, fetchLossItems, fetchOrderLines, fetchPurchaseOrders, fetchReceiptItems, fetchReceipts, fetchStatement,
+  fetchStockReport, fetchStocktakes, fetchSuppliers, type LossKind,
+} from './purchasing';
 import { fetchCosts, fetchGaps, fetchIngredients, fetchMoves, fetchRecipes } from './stock';
+import { formatQty } from '../lib/units';
 
 export const LIVE_MS = 5_000;
 
@@ -33,6 +38,19 @@ export const useIngredients = (enabled = true) =>
 export const useMoves = (id: number) => useQuery({ queryKey: [...keys.stock, 'moves', id], queryFn: () => fetchMoves(id) });
 export const useGaps = () => useQuery({ queryKey: [...keys.stock, 'gaps'], queryFn: fetchGaps });
 export const useCosts = () => useQuery({ queryKey: [...keys.stock, 'costs'], queryFn: fetchCosts });
+export const useExpiring = () => useQuery({ queryKey: [...keys.stock, 'expiring'], queryFn: fetchExpiring });
+export const useSuppliers = () => useQuery({ queryKey: [...keys.stock, 'suppliers'], queryFn: fetchSuppliers });
+export const useStatement = (id: number) => useQuery({ queryKey: [...keys.stock, 'statement', id], queryFn: () => fetchStatement(id) });
+export const usePurchaseOrders = () => useQuery({ queryKey: [...keys.stock, 'orders'], queryFn: fetchPurchaseOrders });
+export const useOrderLines = (id: number) => useQuery({ queryKey: [...keys.stock, 'order-lines', id], queryFn: () => fetchOrderLines(id) });
+export const useReceipts = () => useQuery({ queryKey: [...keys.stock, 'receipts'], queryFn: () => fetchReceipts() });
+export const useReceiptItems = (id: number) => useQuery({ queryKey: [...keys.stock, 'receipt-items', id], queryFn: () => fetchReceiptItems(id) });
+export const useLossItems = () => useQuery({ queryKey: [...keys.stock, 'loss-items'], queryFn: fetchLossItems });
+export const useLosses = (kind: LossKind) => useQuery({ queryKey: [...keys.stock, 'losses', kind], queryFn: () => fetchLosses(kind, formatQty) });
+export const useStocktakes = () => useQuery({ queryKey: [...keys.stock, 'stocktakes'], queryFn: fetchStocktakes });
+export const useCountLines = (id: number) => useQuery({ queryKey: [...keys.stock, 'count', id], queryFn: () => fetchCountLines(id) });
+export const useStockReport = (from: string, to: string) =>
+  useQuery({ queryKey: [...keys.stock, 'report', from, to], queryFn: () => fetchStockReport(from, to), enabled: !!from && !!to });
 export const useRecipes = (kind: 'item' | 'extra', id: number) =>
   useQuery({ queryKey: [...keys.stock, 'recipes', kind, id], queryFn: () => fetchRecipes(kind, id), staleTime: 0, gcTime: 0 });
 /** Printed bills that are not paid yet. */
