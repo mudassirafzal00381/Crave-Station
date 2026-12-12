@@ -45,6 +45,9 @@ export function readImport(kind: ImportKind, text: string): ImportRow[] {
   const names = (head ?? []).map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
   const missing = REQUIRED[kind].filter(c => !names.includes(c));
   if (missing.length) throw new Error(`This is not the ${kind} file: the first line has no column ${missing.map(m => `"${m}"`).join(', ')}. Use the template.`);
+  // A column nobody reads is a typing mistake, or the other file.
+  const unknown = names.filter(n => n && !COLUMNS[kind].includes(n));
+  if (unknown.length) throw new Error(`This is not the ${kind} file: the column ${unknown.map(u => `"${u}"`).join(', ')} is not known. Use the template.`);
   const rows = body.flatMap((cells, i) => {
     const r: ImportRow = { row: i + 2 };
     for (const c of COLUMNS[kind]) { const at = names.indexOf(c); if (at >= 0) r[c] = (cells[at] ?? '').trim(); }

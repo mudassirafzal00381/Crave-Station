@@ -9,6 +9,7 @@ it('keeps line numbers, skips lines not filled in, refuses a wrong or empty file
   const text = emptyTemplate('recipes') + 'item,Fries,,,,\r\nitem,Fries,,Potato,200,g\r\n';
   expect(readImport('recipes', text)).toEqual([{ row: 3, type: 'item', name: 'Fries', size: '', ingredient: 'Potato', quantity: '200', unit: 'g' }]);
   expect(() => readImport('recipes', emptyTemplate('ingredients'))).toThrow(/no column/);
+  expect(() => readImport('ingredients', text)).toThrow(/not the ingredients file/);
   expect(() => readImport('ingredients', emptyTemplate('ingredients'))).toThrow(/no filled lines/);
 });
 it('converts quantities and costs between g and kg', () => {

@@ -2,21 +2,7 @@
 // database of db/harness.ts behind it (see mockSupabase.ts).
 import { expect, test, type Page } from '@playwright/test';
 import { CASHIER, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-
-async function pinLogin(page: Page, who: { username: string }, pin: string) {
-  await page.goto('/login');
-  await expect(page.getByTestId('brand-name')).toHaveText('Crave Station');
-  await page.getByLabel('Username').fill(who.username);
-  for (const d of pin) await page.getByRole('button', { name: d, exact: true }).click();
-  await page.getByRole('button', { name: 'Sign in' }).click();
-}
-
-async function signIn(page: Page, who: { username: string; pin: string }) {
-  await pinLogin(page, who, who.pin);
-  await expect(page).toHaveURL(/\/tables$/);
-}
-
-const nav = (page: Page, label: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true }).click();
+import { managerApproves, nav, pinLogin, signIn } from './steps';
 
 /** Takeaway with a deal (750) and fries (250). */
 async function takeawayOrder(page: Page) {
@@ -29,12 +15,6 @@ async function takeawayOrder(page: Page) {
   await expect(page.getByTestId('cart-subtotal')).toHaveText('Rs. 1,000');
   await page.getByRole('button', { name: 'Send to kitchen' }).click();
   await expect(page).toHaveURL(/\/tables$/);
-}
-
-async function managerApproves(page: Page, confirm: string, pin = MANAGER.pin) {
-  const box = page.getByRole('dialog');
-  await box.getByLabel(/Manager PIN/).fill(pin);
-  await box.getByRole('button', { name: confirm }).click();
 }
 
 test('wrong PIN is refused', async ({ page }) => {
