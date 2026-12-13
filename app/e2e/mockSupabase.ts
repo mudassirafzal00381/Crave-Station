@@ -59,14 +59,17 @@ const REALTIME = `
 interface Listener { ws: WebSocketRoute; topic: string; joinRef: string | null; user: TestUser | null; bindings: { id: number; table: string }[] }
 
 let base: Promise<{ db: PGlite; users: TestUser[] }> | null = null;
-async function makeBase() {
-  const db = await createDb();
-  await db.exec(SEED + REALTIME);
+async function makeBase(onSale = false) {
+  const db = await (onSale ? createDb(Infinity, []) : createDb());
+  await db.exec((onSale ? '' : SEED) + REALTIME);
   const users = [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
     await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)];
   await db.query('update auth.mfa_factors set secret = $1', [OWNER.totp]);
   return { db, users };
 }
+
+/** The menu as it is really sold (migration 0028), without the test items. */
+let onSale: ReturnType<typeof makeBase> | null = null;
 
 /** Five weeks of made-up trading, for the owner's dashboard. */
 let months: ReturnType<typeof makeBase> | null = null;
@@ -138,8 +141,8 @@ export class MockSupabase {
   private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
 
   /** shift: false = the test opens the shift itself. */
-  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean; restored?: boolean; demo?: boolean } = {}): Promise<MockSupabase> {
-    const { db, users } = await (opts.demo ? (demo ??= makeDemo()) : opts.restored ? (restored ??= makeRestored()) : opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
+  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean; restored?: boolean; demo?: boolean; menuOnSale?: boolean } = {}): Promise<MockSupabase> {
+    const { db, users } = await (opts.menuOnSale ? (onSale ??= makeBase(true)) : opts.demo ? (demo ??= makeDemo()) : opts.restored ? (restored ??= makeRestored()) : opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
     const mock = new MockSupabase(await db.clone() as PGlite, users);
     if (opts.shift !== false && !opts.months && !opts.restored && !opts.demo) await openShift(mock.db, users[0]!);
     if (opts.realtime !== false) await mock.db.listen('changes', msg => void mock.announce(msg));

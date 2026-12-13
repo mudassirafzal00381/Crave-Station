@@ -34,10 +34,12 @@ export const migrationFiles = () => readdirSync(MIGRATIONS).filter(f => f.endsWi
 export const migrationSql = (file: string) => readFileSync(MIGRATIONS + file, 'utf8');
 
 /** The files with the menu and brand of this client; a new client leaves them out (docs/NEW_CLIENT_SETUP.md). */
-export const CLIENT_ONLY = [6, 8, 9];
+export const CLIENT_ONLY = [6, 8, 9, 28];
+/** The tests were written with the menu of 0008. The menu on sale (0028) has its own test, newMenu.db.test.ts. */
+const MENU_ON_SALE = 28;
 
 /** All migrations up to and including `last` (a number such as 12), or all of them, without those in `skip`. */
-export async function createDb(last = Infinity, skip: number[] = []): Promise<PGlite> {
+export async function createDb(last = Infinity, skip: number[] = [MENU_ON_SALE]): Promise<PGlite> {
   const db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(SUPABASE_STUBS);
   await db.exec(readFileSync(repo + 'supabase_schema.sql', 'utf8'));

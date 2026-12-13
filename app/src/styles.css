@@ -110,9 +110,9 @@ textarea.input { min-height: 72px; }
 .table-tile.reserved { border-color: var(--blue); }
 
 /* Order taking */
-.order-layout { display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: start; }
-@media (max-width: 1000px) { .order-layout { grid-template-columns: 1fr; } }
-.cat-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.order-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .order-layout { grid-template-columns: minmax(0, 1fr); } }
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .menu-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .menu-tile { min-height: 110px; text-align: left; border-radius: var(--radius); border: 2px solid var(--border); background: var(--surface);
   padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }

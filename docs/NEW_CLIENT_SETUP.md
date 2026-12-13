@@ -41,7 +41,7 @@ Later the owner can change name, address, tax, colours and tables in **Business*
    connector: "apply these to project …"; by hand: SQL Editor, one file at a time, wait for
    "Success".
    - `supabase_schema.sql`
-   - `supabase/migrations/0001` to `0027`, **without `0006`, `0008` and `0009`**: those are
+   - `supabase/migrations/0001` to `0027`, **without `0006`, `0008` and `0009`** (nor `0028`): those are
      the menu and brand of Crave Station.
 4. Advisors → Security: no errors.
 

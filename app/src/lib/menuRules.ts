@@ -28,10 +28,10 @@ export function dealText(menu: MenuData, deal: Deal, choices: { componentId: num
   return (parts.length ? parts : deal.items).join(' + ');
 }
 
-/** PRICE_TBD counts: items, deals and active modifier options with no final price. */
+/** PRICE_TBD counts: what is on sale without a final price. What is switched off cannot be sold. */
 export function priceTbdCount(menu: MenuData) {
-  const items = menu.items.filter(i => i.priceTbd).length;
-  const deals = menu.deals.filter(d => d.priceTbd).length;
+  const items = menu.items.filter(i => i.available && i.priceTbd).length;
+  const deals = menu.deals.filter(d => d.available && d.priceTbd).length;
   const options = menu.modifierGroups.reduce((a, g) => a + g.options.filter(o => o.active && o.priceTbd).length, 0);
   return { items, deals, options, total: items + deals + options };
 }

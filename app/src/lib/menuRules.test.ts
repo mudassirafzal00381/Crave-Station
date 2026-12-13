@@ -14,7 +14,8 @@ const deal: Deal = { id: 1, name: 'Family', category: 'Deals', price: 300000, av
   components: [part(1, { category: 'Pizzas', sizeCode: 'L', qty: 2, label: 'Large Pizza' }), part(2, { menuItemId: 9, label: 'Drink' })] };
 const menu = {
   items: [item(1, 'Tikka', 'Pizzas', { variants: L }), item(2, 'Fajita', 'Pizzas', { variants: L }), item(3, 'Small only', 'Pizzas'),
-    item(4, 'Sold out', 'Pizzas', { variants: L, available: false }), item(9, 'Drink', 'Drinks', { priceTbd: true })],
+    item(4, 'Sold out', 'Pizzas', { variants: L, available: false }), item(9, 'Drink', 'Drinks', { priceTbd: true }),
+    item(10, 'Only in deals', 'Deals', { priceTbd: true, available: false })],
   deals: [deal], modifierGroups: [group(1, ['Pizzas']), group(2, ['Burgers']), group(3, ['Pizzas'], false), group(4, ['Pizzas'], true, false)],
 } as unknown as MenuData;
 
@@ -33,6 +34,6 @@ it('writes what the customer chose on ticket and receipt', () => {
   expect(dealText(menu, deal, [{ componentId: 1, itemId: 1 }, { componentId: 1, itemId: 2 }])).toBe('2× Large Pizza: Tikka, Fajita + Drink');
   expect(dealText(menu, { ...deal, components: [] }, [])).toBe('as printed');
 });
-it('counts what still has no final price, without extras that are switched off', () => {
+it('counts what still has no final price, without what is switched off', () => {
   expect(priceTbdCount(menu)).toEqual({ items: 1, deals: 1, options: 3, total: 5 });
 });

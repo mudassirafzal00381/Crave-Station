@@ -88,14 +88,14 @@ go-live migrations.
 | Numbers | What |
 |---|---|
 | 0001–0005 | base: sync of the old app, sign-in and roles, brand, sizes, extras, deals |
-| 0006, 0008, 0009 | **this client's** menu and brand |
+| 0006, 0008, 0009, 0028 | **this client's** menu and brand; 0028 is the menu on sale |
 | 0007, 0010 | discount audit, staff rights |
 | 0011–0013 | bills and payments; 0013 closes the old way |
 | 0014–0017 | recipes, stock, purchases, losses, stocktake |
 | 0018–0021 | staff, shifts, permissions; kitchen tickets and printing |
 | 0022–0027 | owner dashboard, offline, two-step sign-in, backup status |
 
-Never edit a committed one; the next number is 0028. After each on a live project: both
+Never edit a committed one; the next number is 0029. After each on a live project: both
 Supabase advisors, then the matching `tests/sql/phase…-check.sql`.
 
 ## Tests

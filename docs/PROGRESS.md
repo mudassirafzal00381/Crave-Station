@@ -30,13 +30,39 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## New menu (2026-12-13)
+
+On the owner's request the old menu was retired (72 items, 24 deals; tombstones only, nothing
+deleted) and the menu from the owner's two pictures put on the **live** project with migration 0028,
+before 0013. It is data only. Contents on live equal the tested copy (five checksums). 80 items and 28
+deals on sale; "7th Street" in a name became "Crave Station". app/db/newMenu.db.test.ts orders every
+item in every size, every extra and every deal; app/e2e/menu-on-sale.spec.ts shows it on the till.
+Fixed in the new app on the way (not live until the go-live): the order left the screen with many
+categories, the deal buttons did not show quantities, the price warning counted switched-off items.
+
+Tests: Vitest 363 passed, root 69 passed, Playwright 50 of 51. The one failure, offline.spec.ts "the
+browser crashes", could not open the page without internet after the crash; run again six times it
+passed six times. Cause not proven (probably the crash came before the browser had written the
+freshly installed app to disk); watch it, and do manual check M7 with care.
+
+Assumptions, owner to confirm:
+
+- **D91:** Soft drinks are not on the paper: the four old ones keep their prices (350 ml 80, 1 l 170,
+  1.5 l 200, 2.25 l 280). Half liter and 2 liter are in deals but have no price, so they are not sold alone.
+- **D92:** Extra cheese / chicken on a Family pizza costs the Large price (150 / 200); the paper has none.
+- **D93:** Pasta, loaded and zinger fries have two prices: taken as Small and Large.
+- **D94:** Deal 20 (Behari Pizza, no size on the paper) is a Large; "Jumbo" is the 2.25 liter bottle.
+- **D95:** Beef Burger stands twice on the paper (36 and 90, both 500) and once in the app. Crust
+  choices, sauces and the other toppings of the old menu are off. Where the paper says Tikka/Fajita,
+  the till lets the cashier pick any of the 12 normal pizzas; the label says which are meant.
+
 ## Go-live — preparation (2026-12-13)
 
-Owner asked to start the go-live. Only read from the live project so far; **nothing live was
-changed, nothing pushed.** Live stands at 0012, structure identical to the repository. Rehearsal on
+Owner asked to start the go-live. Apart from the new menu (0028, above) **nothing live
+was changed, nothing pushed.** The structure on live stands at 0012, identical to the repository. Rehearsal on
 a copy with the live order and sale: 0013 to 0027 run, all eight checks PASS, the old sale of
 Rs. 450 becomes a bill. `crave-auth` (Phase 11 version) now tested with its real code. Open before
-the evening: prices (23 items and 8 extras at Rs. 0), one open order, the owner's yes, the owner present
+the evening: one open order, the owner's yes, the owner present
 with a phone. Steps: docs/HANDOVER.md part 1.
 
 ## Phase 12 (owner brief) — Testing, training and handover

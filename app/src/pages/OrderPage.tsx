@@ -221,7 +221,7 @@ export function OrderPage() {
             {visibleDeals.map(d => (
               <button key={d.id} type="button" className="menu-tile deal" disabled={!d.available} onClick={() => pickDeal(d)}>
                 <span className="name">{d.name}</span>
-                <span className="tiny muted">{(d.components.length ? d.components.map(c => c.label) : d.items).join(' + ')}</span>
+                <span className="tiny muted">{menu && dealText(menu, d, [])}</span>
                 <span className="price">{money(d.price)}{d.priceTbd && <span className="badge badge-amber" style={{ marginLeft: 6 }}>TBD</span>}</span>
               </button>
             ))}
