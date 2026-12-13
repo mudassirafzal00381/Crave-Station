@@ -4,6 +4,8 @@
 import type { OrderLine } from '../data/types';
 
 export const clampPercent = (v: unknown) => Math.min(100, Math.max(0, Number(v) || 0));
+/** Percentage of an amount, rounded exactly like round(numeric, 2) in the database: whole numbers until the last step. */
+export const percentOf = (paisa: number, percent: unknown) => Math.round(paisa * Math.round(clampPercent(percent) * 100) / 10000);
 
 /** Unit price of a line = base (size) price + selected modifiers. */
 export function unitPrice(basePaisa: number, modifiers: { price: number }[] = []): number {
@@ -52,8 +54,8 @@ export function computeBill(o: BillInput): BillTotals {
   const sub = lines.reduce((a, l) => a + lineTotal(l), 0);
   const discount = Math.min(Math.max(0, Math.round(o.discount ?? 0)), sub);
   const base = sub - discount;
-  const service = Math.round(base * clampPercent(o.serviceChargePercent) / 100);
-  const tax = Math.round((base + service) * clampPercent(o.taxPercent) / 100);
+  const service = percentOf(base, o.serviceChargePercent);
+  const tax = percentOf(base + service, o.taxPercent);
   const perHead = Math.max(0, Math.round(o.perHead ?? 0));
   const delivery = Math.max(0, Math.round(o.deliveryCharge ?? 0));
   const total = base + service + tax + perHead + delivery;

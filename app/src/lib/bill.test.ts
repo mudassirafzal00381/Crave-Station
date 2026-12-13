@@ -1,4 +1,4 @@
-import { computeBill, lineKey, mergeLines, unitPrice } from './bill';
+import { computeBill, lineKey, mergeLines, percentOf, unitPrice } from './bill';
 import { formatMoney, parseRupeesInput, toPaisa, toRupees } from './money';
 
 describe('money (integer paisa)', () => {
@@ -8,6 +8,7 @@ describe('money (integer paisa)', () => {
     expect(toPaisa(null)).toBe(0);
     expect(toPaisa('abc')).toBe(0);
     expect(toRupees(118950)).toBe(1189.5);
+    for (let p = 0; p <= 2_000_000; p += 7) if (toPaisa(toRupees(p)) !== p || toPaisa((p / 100).toFixed(2)) !== p) throw new Error(`${p} paisa changed`);
   });
   it('formats with the brand symbol', () => {
     expect(formatMoney(118950)).toBe('Rs 1,189.50');
@@ -42,6 +43,16 @@ describe('bill math (same order as renderer/receipt.js, D17)', () => {
   });
   it('percent is clamped to 0–100', () => {
     expect(computeBill({ lines: [{ name: 'X', qty: 1, price: 10000 }], taxPercent: 500 }).tax).toBe(10000);
+  });
+  it('a percentage with decimals is exact to the paisa, like numeric in the database', () => {
+    // 43,000 × 0.35% = 150.5: plain float math gives 150, the database 151, and the bill would be refused.
+    expect([percentOf(43000, 0.35), percentOf(95000, 0.29), percentOf(205000, 16)]).toEqual([151, 276, 32800]);
+    for (let percent = 1; percent <= 10000; percent += 7) {
+      for (const paisa of [50, 12345, 43000, 99999, 355000, 12345678]) {
+        const exact = Number((BigInt(paisa) * BigInt(percent) * 2n + 10000n) / 20000n);
+        if (percentOf(paisa, percent / 100) !== exact) throw new Error(`${percent / 100}% of ${paisa}`);
+      }
+    }
   });
   it('merges identical lines (same name, modifiers, note) and keeps different ones apart', () => {
     const a = { name: 'Fajita (L)', qty: 1, price: 100, modifiers: [{ group: 'Crust', name: 'Thin', price: 0 }] };
