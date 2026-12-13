@@ -20,6 +20,7 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 9 (owner brief) — Owner mobile dashboard and reports** (docs/phases/phase-9-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0022 and 0023 wait for 0013–0021; phone messages NOT VERIFIED
 - [x] **Phase 10 (owner brief) — Offline billing with safe sync** (docs/phases/phase-10-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0024 and 0025 wait for 0013–0023; real device in airplane mode NOT VERIFIED
 - [x] **Phase 11 (owner brief) — Backup, 2FA and hardening** (docs/phases/phase-11-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0026 and 0027 wait for 0013–0025; restore into a real blank Supabase project NOT VERIFIED (needs a second project, owner asked)
+- [x] **Phase 12 (owner brief) — Testing, training and handover** (docs/phases/phase-12-brief.md) — tests, practice shop and documents finished 2026-12-13; **open:** go-live, transfers, manual checks M1–M10 (docs/HANDOVER.md, docs/UAT-CHECKLIST.md)
 - [ ] Phase 6 — Order taking, kitchen and printing — its whole list was built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes (A9)
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
@@ -27,7 +28,62 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 10 — Reports and owner mobile dashboard — its whole list was built in the owner's Phase 9; owner to decide what this slot becomes (A10)
 - [ ] Phase 11 — Offline mode — its whole list was built in the owner's Phase 10; owner to decide what this slot becomes (A11)
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
-- [ ] Phase 13 — Testing, training, go-live and ownership handover
+- [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
+
+## Phase 12 (owner brief) — Testing, training and handover
+
+**Finished 2026-12-13** on branch `crave-station` (brief: docs/phases/phase-12-brief.md),
+as far as it can be done from here. **Not done: everything that needs the owner, real
+hardware or the live project** — listed in docs/HANDOVER.md and as M1 to M10 in
+docs/UAT-CHECKLIST.md. Nothing is pushed, nothing is live.
+
+| Brief item | Done as |
+|---|---|
+| Tests | new: books after a month of sales, till against database to the paisa, a whole evening on three screens, a cashier who leaves, a new client from zero; `npm run test:coverage` |
+| Demo data | `npm run demo` (app/): practice shop in three windows, in memory only; app/db/demo.ts |
+| UAT | docs/UAT-CHECKLIST.md, 13 areas; tests/uat-docs.test.js checks that every named test exists |
+| Docs | README.md, ARCHITECTURE.md, USER_MANUAL.md (English + Urdu) new; NEW_CLIENT_SETUP.md rewritten; RESTORE.md from Phase 11; a wrong lock time in SECURITY.md corrected |
+| Training | docs/TRAINING-PLAN.md: 2 h cashier, 1 h kitchen, 2 h owner |
+| Handover | docs/HANDOVER.md: go-live order, accounts, credentials by name, sign-off page |
+
+Bug found and fixed: with a tax or service percentage that has decimals (0.35%, for example) the
+till could be 1 paisa below the database, and the database then refused the bill. Whole
+percentages were never affected.
+
+Phase 12 decisions:
+
+- **D87:** The client's list of 13 feature areas was not found in the repository or in the
+  chats. The 13 areas of the checklist come from the owner's phase briefs; owner to compare.
+- **D88:** The demo data lives only in memory. A script that can fill a real project could one
+  day be pointed at the live one; this one has no address, key or connection.
+- **D89:** The checklist ticks only what an automatic test proves; manual items stay empty
+  until the owner writes a result.
+- **D90:** Screens are measured by what the browser tests do, not by a percentage; the
+  coverage summary covers the logic (lib, data, auth, backup) and the database functions.
+- **A13:** The old list slot Phase 13 (testing, training, go-live, handover) is covered by
+  this phase except the go-live itself, which stays open.
+
+Tests (2026-12-13):
+
+| Suite | Result |
+|---|---|
+| app `npm run test:coverage` (units, database) | 355 passed, 34 files |
+| app Playwright, all screens | 50 passed; whole-day.spec.ts passed again after the last change of the practice data |
+| root `npm test` | 69 passed, 0 failed, 6 skipped (live tests without keys) |
+| lint, typecheck, build | clean |
+
+| Coverage | |
+|---|---|
+| Database functions the app may call | 77 of 77 run |
+| Database functions behind them | 132 of 132 run |
+| Triggers | 20 of 22; the other two only refuse, which Postgres does not count, and the immutability tests provoke them |
+| `money.ts`, `bill.ts`, `payments.ts`, `menuRules.ts` | 100% of the lines |
+| `app/src/lib` | 75% of the lines |
+| `lib` + `data` + `auth` together | 54% of the lines; the rest is only run by the browser tests, which are not in this figure |
+
+NOT VERIFIED: M1 to M10 of docs/UAT-CHECKLIST.md; the Edge Function `crave-auth` with its
+Phase 11 changes (never run, no Deno here); the go-live itself; the transfers. The Urdu text was
+not read by a native speaker yet.
 
 ## Phase 11 (owner brief) — Backup, 2FA and hardening
 

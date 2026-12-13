@@ -26,7 +26,8 @@ Security shows every open sign-in with person, device, address and last use. "Si
 
 | What | Limit |
 |---|---|
-| Wrong PIN, owner password or recovery code | 5 in a row, then 15 minutes locked |
+| Wrong PIN | 5 within 5 minutes, then 5 minutes locked |
+| Wrong owner password or recovery code | 5 in a row, then 15 minutes locked |
 | Codes of the authenticator app | 15 tries per minute and address (Supabase) |
 | Sign-ins and renewals per address | Supabase's own limits |
 | Alert to the owner | after 5 wrong tries in 15 minutes, for every used recovery code, and for a failed backup |

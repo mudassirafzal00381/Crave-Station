@@ -107,6 +107,7 @@ End every phase with exactly these 8 sections:
 - Phase 9 (owner brief 2026-12-13: docs/phases/phase-9-brief.md) — Owner mobile dashboard and reports (code done, not live; docs/OWNER-DASHBOARD.md)
 - Phase 10 (owner brief 2026-12-13: docs/phases/phase-10-brief.md) — Offline billing with safe sync (code done, not live; docs/OFFLINE.md)
 - Phase 11 (owner brief 2026-12-13: docs/phases/phase-11-brief.md) — Backup, 2FA and hardening (code done, not live; docs/RESTORE.md, docs/SECURITY.md)
+- Phase 12 (owner brief 2026-12-13: docs/phases/phase-12-brief.md) — Testing, training and handover (done as far as possible without the owner; open points: docs/HANDOVER.md, manual checks M1–M10 in docs/UAT-CHECKLIST.md)
 - Phase 6 — Order taking, kitchen and printing (built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes, A9)
 - Phase 7 — Billing and anti-fraud (built in Phase 5; owner to decide what this slot becomes, A6)
 - Phase 8 — Purchases (built in Phases 6A and 6B; owner to decide what this slot becomes, A7)
@@ -114,7 +115,7 @@ End every phase with exactly these 8 sections:
 - Phase 10 — Reports and owner mobile dashboard (built in the owner's Phase 9; owner to decide what this slot becomes, A10)
 - Phase 11 — Offline mode (built in the owner's Phase 10; owner to decide what this slot becomes, A11)
 - Phase 12 — Backup, 2FA and security hardening (built in the owner's Phase 11; owner to decide what this slot becomes, A12)
-- Phase 13 — Testing, training, go-live and ownership handover
+- Phase 13 — Testing, training, go-live and ownership handover (covered by the owner's Phase 12 except the go-live itself, A13)
 
 Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the owner on 2026-12-12 (A5 in docs/PROGRESS.md). Every new feature is built only in the new app (/app). Brand: brand.config.json + `npm run config`; live values in business_settings.
 
@@ -133,6 +134,8 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
 - backup/ is the daily backup GitHub runs (own package.json: `npm ci` there first). app/db/backup.db.test.ts does backup, encryption, storage and restore in memory; app/e2e/restore.spec.ts runs the app on the restored database. In tests the owner signs in with `totp(OWNER.totp)`.
 - app/db/seedMonths.ts makes five weeks of realistic trading (in memory only); tests/sql/phase9-manual-totals.sql counts the dashboard totals by hand. `REPORT_DIR=<folder> npx vitest run db/reportFiles.db.test.ts` keeps every report as PDF and Excel; `SHOTS=<folder>` keeps phone screenshots of app/e2e/owner.spec.ts.
 - app/e2e/offline.spec.ts runs against a production build with its service worker (Playwright project `offline`, port 5175); `mock.down` cuts the network, `mock.hangAfter` kills an answer. Everything a cashier writes goes through app/src/data/outbox.ts and the function `sync_push`.
+- `npm run test:coverage` (app/): TypeScript lines and database functions that ran. `npm run demo` (app/): practice shop in memory (app/db/demo.ts), also used by app/e2e/whole-day.spec.ts; `node scripts/demo.mjs --check` only tests the start.
+- tests/uat-docs.test.js: every automatic tick in docs/UAT-CHECKLIST.md must name a test that exists; renaming a test means changing it there.
 - app/e2e/kitchen.spec.ts uses two browsers on one database; mockSupabase.ts imitates the Realtime channel. Never print to the real printers of this PC in a test.
 - tests/sql/phase5-billing-check.sql checks the billing rules on the live project
   in a rolled-back transaction (run via execute_sql).

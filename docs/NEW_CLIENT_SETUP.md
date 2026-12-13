@@ -1,75 +1,56 @@
-# New client setup (about one hour)
+# New client setup (about two hours)
 
-This guide sets up the POS for a new restaurant from scratch: a new Supabase
-project, the database, the brand, the web app on Vercel and the Windows
-installer. Follow the steps in order. Never reuse another client's Supabase
-project, keys or `.env` file.
+A new restaurant gets its own copy of everything: GitHub repository, Supabase project,
+Vercel project, storage for the backup. Never reuse another client's project, keys or
+`.env`. Keep the order.
 
-What you need before you start:
+**From the client:** business name, tagline, address, phone, logo (square, SVG or PNG),
+tax % and service charge %, number of tables, menu with sizes and prices, names of the
+staff, the owner's e-mail.
 
-- A GitHub account with access to this repository.
-- A Supabase account (free plan is enough to start).
-- A Vercel account.
-- On the PC that builds the installer: Windows, Git and Node.js 20 or newer.
-- From the client: business name, tagline, address, phone, logo file (PNG or
-  SVG, square), tax % and service charge %, number of dine-in tables, the menu
-  with prices.
+**Accounts:** GitHub, Supabase, Vercel, Backblaze B2 (or another S3 storage). Best opened
+with the **client's** e-mail, so nothing has to be transferred later. Switch on two-step
+sign-in for each.
 
----
+**On your computer:** Git and Node.js 22 or newer.
 
-## 1. Get the code (5 min)
+## 1. Code (10 min)
 
-```powershell
-git clone <repository-url> client-pos
-cd client-pos
-git checkout crave-station
-npm install
-```
+1. Make a new **private** repository for the client and push a copy of this code into it.
+2. In the folder: `cd app`, `npm ci`, then `npm run demo` to see that everything runs.
 
-## 2. Create the Supabase project (5 min)
+## 2. Brand (15 min)
 
-1. Open <https://supabase.com/dashboard> and click **New project**.
-2. Name it after the client (for example `pizza-hub-pos`). Choose region
-   **South Asia (Mumbai)**. Use a strong database password and save it in a
-   password manager.
-3. Wait until the project shows **Healthy**.
-4. **Authentication → Sign In / Providers → Email**: keep Email enabled.
-   Then switch **off** "Allow new users to sign up". Staff accounts are
-   created by the owner inside the app; nobody may sign up alone.
-5. **Project Settings → API**: copy the **Project URL** and the
-   **Publishable key** (`sb_publishable_…`). Never copy the `service_role` /
-   secret key anywhere.
+1. `brand.config.json`: name, productName, appId (unique, like `com.otherpizza.pos`),
+   tagline, address, phone, tax, service charge, receipt footer, number of tables, colours.
+2. Logo: replace `app/public/logo.svg` and `app/public/icon.png` (512×512). The same
+   files in `renderer/assets/brand/` (the tests look at them).
+3. In the main folder: `npm run config`. In `tests/brand.test.js` put the new values into
+   the test "brand config for this client". Then `npm test` must be green; one test looks
+   for another client's name in the code.
 
-## 3. Create the database (10 min)
+Later the owner can change name, address, tax, colours and tables in **Business**.
 
-Open **SQL Editor → New query** in the new project and run these files from
-this repository, one at a time, in this order. Paste the whole file, click
-**Run**, and check that it says "Success" before the next one.
+## 3. Database (30 min)
 
-| Order | File | What it does |
-|---|---|---|
-| 1 | `supabase_schema.sql` | The app's base tables and 10 dine-in tables. No users, no menu. |
-| 2 | `supabase/migrations/0001_sync_versioning.sql` | Safe multi-device sync. |
-| 3 | `supabase/migrations/0002_sync_table_versions.sql` | Change detection for sync. |
-| 4 | `supabase/migrations/0003_auth_roles_rls.sql` | Login, roles, security rules, audit log. |
-| 5 | `supabase/migrations/0004_app_users_deny_all.sql` | Closes the old users table. |
-| 6 | `supabase/migrations/0005_white_label_menu_modifiers.sql` | Brand settings, sizes, modifiers, deals, tax fields. |
-| 7 | **Skip** `0006_seed_crave_station_starter.sql` | That file is Crave Station's own brand and menu. |
+1. supabase.com → New project. Region **Mumbai**, Postgres 17, strong database password
+   into the password manager.
+2. Authentication → Sign In / Providers: "Allow new users to sign up" **off**.
+   Multi-Factor: TOTP **on**. Database → Settings: enforce SSL **on**.
+3. Run the SQL files **in this order**, each one completely. With Claude and the Supabase
+   connector: "apply these to project …"; by hand: SQL Editor, one file at a time, wait for
+   "Success".
+   - `supabase_schema.sql`
+   - `supabase/migrations/0001` to `0027`, **without `0006`, `0008` and `0009`**: those are
+     the menu and brand of Crave Station.
+4. Advisors → Security: no errors.
 
-Optional starter menu: if the new client is also a pizza shop, copy
-`0006_seed_crave_station_starter.sql` to a new file, change the brand lines
-at the top (name, tagline, address, receipt footer, colours) and the menu
-items, then run your copy. Every price stays 0 and is flagged PRICE_TBD; the
-app warns until the owner sets real prices.
+This way (all files but those three, first-time setup, own menu, first sale) is tested in
+`app/db/migrations.db.test.ts`.
 
-Then check: **Advisors → Security Advisor** must show no errors.
+## 4. Sign-in function (5 min)
 
-## 4. Deploy the login function (5 min)
-
-The staff PIN login runs in a Supabase Edge Function.
-
-1. Install the Supabase CLI: <https://supabase.com/docs/guides/cli>.
-2. In the repository folder:
+Supabase command line tool: <https://supabase.com/docs/guides/cli>. Then:
 
 ```powershell
 supabase login
@@ -79,113 +60,47 @@ supabase login
 supabase functions deploy crave-auth --project-ref <new-project-ref> --no-verify-jwt
 ```
 
-`<new-project-ref>` is the part before `.supabase.co` in the Project URL.
-The function uses only the keys Supabase gives it automatically; you do not
-set any secret.
+No secret has to be set for it. Messages on the owner's phone (optional):
+[OWNER-DASHBOARD.md](OWNER-DASHBOARD.md).
 
-## 5. Set the brand (5 min)
+## 5. Web address (15 min)
 
-1. Put the client's logo in `renderer/assets/brand/` as `logo.svg` (or
-   `logo.png` and change `"logo"` below). Put a square 512×512 PNG icon at
-   `renderer/assets/brand/icon.png` and copy it to `build/icon.png` (the
-   Windows installer icon).
-2. Edit `brand.config.json`:
-   - `appId`: unique per client, for example `com.pizzahub.pos`
-   - `productName` and `name`: the business name
-   - `tagline`, `address`, `phone`, `currency`, `currencySymbol`,
-     `taxPercent`, `serviceChargePercent`, `receiptFooter`, `timezone`,
-     `businessDayCutoffHour` (default 5 = the day ends at 05:00),
-     `tableCount`, `theme` colours (`#rrggbb`).
-3. Create `.env` from the example and fill the two values from step 2.5:
+1. `vercel.json`: replace the project ref in `connect-src` **twice** (`https://` and
+   `wss://`). Otherwise the browser blocks the connection. Commit and push.
+2. vercel.com/new → import the repository. Framework "Other"; leave the build settings,
+   `vercel.json` has them.
+3. Settings → Environment Variables, Production and Preview:
+   - `CRAVE_SUPABASE_URL` = Project URL
+   - `CRAVE_SUPABASE_PUBLISHABLE_KEY` = the key that begins with `sb_publishable_`.
+     Never the secret or `service_role` key.
+4. Deploy. Own domain: Vercel → Settings → Domains, and the DNS entry shown there.
 
-```powershell
-Copy-Item .env.example .env
-```
+## 6. First-time setup — at once
 
-```
-CRAVE_SUPABASE_URL=https://<new-project-ref>.supabase.co
-CRAVE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-```
+Until an owner exists, anybody who opens the address could become the owner.
 
-4. Apply and test:
+1. Open the address: "First-time setup". The **client** types name, e-mail, password (10+
+   characters) and the business data.
+2. Sign in, scan the picture with an authenticator app, **write the 10 recovery codes on
+   paper**.
+3. **Business:** check everything, set the approval PIN and the discount limit.
 
-```powershell
-npm run config
-```
+## 7. Menu, stock, people (30 min and more)
 
-```powershell
-npm test
-```
+1. **Menu:** categories, sizes, items, extras, deals. No orange PRICE_TBD may be left.
+2. **Stock:** templates in `docs/templates/`, or Stock → import. Ingredients first, then recipes.
+   Then a first stocktake, so that the numbers are true.
+3. **Staff:** one account per person, never a shared one. Managers need a PIN to approve.
+4. **Kitchen** → stations, if pizza and burgers are cooked at different places.
+5. **Shift** → tills, if there is more than one drawer.
+6. Printers: [desktop/README.md](../desktop/README.md).
 
-All tests must pass. The brand test fails if `package.json` or
-`renderer/brand-defaults.js` do not match `brand.config.json`, or if another
-client's name is left in the code.
+## 8. Backup (20 min)
 
-5. Commit on a branch for this client (never push one client's `.env`).
+Follow "Set it up once" in [RESTORE.md](RESTORE.md): storage, passphrase on paper, six
+secrets in GitHub, first run by hand. Then practise a restore into a blank project.
 
-## 6. Deploy the web app to Vercel (10 min)
+## 9. Before the first real customer
 
-1. <https://vercel.com/new> → import the repository → choose the client
-   branch.
-2. Framework preset: **Other**. Leave Build Command and Output Directory as
-   they are: `vercel.json` already sets them (`renderer`).
-3. **Settings → Environment Variables**, for Production and Preview:
-   - `CRAVE_SUPABASE_URL` = the Project URL
-   - `CRAVE_SUPABASE_PUBLISHABLE_KEY` = the publishable key
-4. In `vercel.json`, change the two Supabase addresses in the
-   `Content-Security-Policy` `connect-src` to the new project ref, commit and
-   push. Otherwise the browser blocks the connection.
-5. Deploy. Open the site.
-
-## 7. First run (5 min) — do this immediately after deploying
-
-Until an owner exists, anyone who opens the site could create one.
-
-1. Open the deployed site. It shows **First-time setup**.
-2. Enter the business name, address, phone, the owner's name, email and a
-   password of at least 10 characters. This creates the Owner account and
-   writes the business details into Settings.
-3. Sign in as the owner.
-4. Top bar → **🏷 Business**: check name, tagline, address, phone, tax %,
-   service charge %, receipt footer, colours and the number of tables. Save.
-5. **Menu**: add or edit items and their sizes and prices. Then
-   **💲 Deals & Modifier Prices** for deals and extras. The orange
-   **PRICE_TBD** banner disappears when every price is set.
-6. Top bar → **👥 Staff**: add managers, cashiers and kitchen users with a
-   PIN each.
-
-## 8. Build the Windows installer (10 min)
-
-On the shop's Windows PC (or any build PC) with `.env` filled in:
-
-```powershell
-npm run dist
-```
-
-The installer is written to `dist\`. Install it on the counter PC.
-Printers: in the app, **🖨 Printer** → choose the bill printer and the kitchen
-printer, then print a test page on each.
-
-## 9. Final checks
-
-- [ ] Security Advisor: no errors.
-- [ ] "Allow new users to sign up" is off.
-- [ ] The owner account exists (setup screen no longer shows).
-- [ ] A test order prints a correct KOT in the kitchen and a receipt at the
-      counter; a reprint shows **DUPLICATE**.
-- [ ] No PRICE_TBD banner.
-- [ ] The client name appears on the sign-in screen, the top bar, receipts,
-      KOTs and the browser tab.
-
-## Where things live
-
-| What | Where |
-|---|---|
-| Brand defaults for the build | `brand.config.json` → `npm run config` |
-| Live brand settings | Supabase table `business_settings` (app: 🏷 Business) |
-| Logo and icon | `renderer/assets/brand/` (+ `build/icon.png`) |
-| Sizes | table `menu_sizes` |
-| Modifiers and their price per size | `modifier_groups`, `modifier_options`, `modifier_option_prices` |
-| Deal contents | `deal_components` |
-| Receipt and KOT layout | `renderer/receipt.js` |
-| Keys | `.env` (local) and Vercel environment variables — never in git |
+Go through [UAT-CHECKLIST.md](UAT-CHECKLIST.md) (all manual items) and
+[HANDOVER.md](HANDOVER.md), and train the staff ([TRAINING-PLAN.md](TRAINING-PLAN.md)).
