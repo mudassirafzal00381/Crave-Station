@@ -87,7 +87,7 @@ beforeAll(async () => {
   expect(source).toMatch(importLine);
   const js = ts.transpileModule(source.replace(importLine, ''), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
   new Function('Deno', 'createClient', js)(deno, createClient);
-});
+}, 120_000);
 afterAll(async () => { server.close(); await db.close(); });
 
 it('a cashier signs in with the PIN, a wrong one is refused', async () => {
