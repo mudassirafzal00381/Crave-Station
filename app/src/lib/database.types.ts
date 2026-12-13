@@ -416,6 +416,7 @@ export type Database = {
       }
       owner_alerts: {
         Row: {
+          adjustment_id: string | null
           amount: number
           cash_session_id: number | null
           created_at: string
@@ -427,6 +428,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          adjustment_id?: string | null
           amount: number
           cash_session_id?: number | null
           created_at?: string
@@ -437,6 +439,7 @@ export type Database = {
           seen_by?: string | null
         }
         Update: {
+          adjustment_id?: string | null
           amount?: number
           cash_session_id?: number | null
           created_at?: string
@@ -3099,6 +3102,10 @@ export type Database = {
       save_kitchen_station: { Args: { p_active?: boolean; p_categories?: number[]; p_device?: string; p_id: number | null; p_name: string }; Returns: number }
       set_ticket_status: { Args: { p_device?: string; p_status: string; p_ticket_id: number }; Returns: undefined }
       add_cash_movement: { Args: { p_approval?: string; p_device?: string; p_key: string; p_movement: Json }; Returns: number }
+      owner_dashboard: { Args: { p_from?: string; p_to?: string }; Returns: Json }
+      owner_report: { Args: { p_from: string; p_report: string; p_to: string }; Returns: Json }
+      save_push_subscription: { Args: { p_device?: string; p_subscription: Json }; Returns: undefined }
+      remove_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
       cash_report: { Args: { p_date?: string }; Returns: Json }
       close_shift: { Args: { p_counted: number; p_counts?: Json; p_device?: string; p_id: number; p_note?: string }; Returns: Json }
       current_shift: { Args: { p_device?: string }; Returns: Json }

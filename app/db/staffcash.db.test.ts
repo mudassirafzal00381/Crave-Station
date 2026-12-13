@@ -156,23 +156,25 @@ describe('a shift', () => {
 
 describe('sign-off and owner alerts', () => {
   it('a shortage above the limit alerts the owner; up to the limit it does not', async () => {
-    expect((await one('select count(*)::int n from owner_alerts')).n).toBe(0);
+    // Since 0022 voids, refunds and large discounts are alerts too.
+    const shortages = async () => (await one("select count(*)::int n from owner_alerts where kind = 'cash_shortage'")).n;
+    expect(await shortages()).toBe(0);
     const a = await openShift(db, ali, 3000);
     expect(await close(ali, a, 2500)).toMatchObject({ difference: -500, flagged: false });   // exactly the limit
-    expect((await one('select count(*)::int n from owner_alerts')).n).toBe(0);
+    expect(await shortages()).toBe(0);
     const b = await openShift(db, ali, 3000);
     expect(await close(ali, b, 2499)).toMatchObject({ difference: -501, flagged: true });
     const c = await openShift(db, ali, 1000);
     expect(await close(ali, c, 5000)).toMatchObject({ difference: 4000, flagged: false });   // over is no shortage
-    const alerts = await as<Row>(db, owner, 'select kind, cash_session_id::int s, amount::float a, message, seen_at from owner_alerts');
+    const alerts = await as<Row>(db, owner, "select kind, cash_session_id::int s, amount::float a, message, seen_at from owner_alerts where kind = 'cash_shortage'");
     expect(alerts).toEqual([{ kind: 'cash_shortage', s: b, a: 501, message: expect.stringContaining('ALI closed short by 501.00'), seen_at: null }]);
 
     // Only the owner sees it and puts it away.
     for (const u of [manager, ali, kitchen]) expect(await as(db, u, 'select * from owner_alerts')).toEqual([]);
-    const [x] = await all('select id from owner_alerts');
+    const [x] = await all("select id from owner_alerts where kind = 'cash_shortage'");
     await expect(rpc(manager, 'seen_alert', { p_id: x!.id })).rejects.toThrow(/Not allowed/);
     await rpc(owner, 'seen_alert', { p_id: x!.id });
-    expect((await one('select seen_by from owner_alerts')).seen_by).toBe(owner.id);
+    expect((await one('select seen_by from owner_alerts where id = $1', [x!.id])).seen_by).toBe(owner.id);
     await expect(db.exec('update owner_alerts set amount = 0')).rejects.toThrow(/permanent/);
   });
 

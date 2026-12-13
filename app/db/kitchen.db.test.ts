@@ -267,9 +267,14 @@ describe('what the kitchen account can see', () => {
     expect(await rpc(kitchen, 'list_loss_items')).toEqual([]);
   });
 
-  it('screens are told of changes to tickets and prints, not of anything new with prices', async () => {
+  it('screens are told of changes to tickets and prints, never of money', async () => {
     const pub = (await all("select tablename t from pg_publication_tables where pubname = 'supabase_realtime'")).map(r => r.t);
     expect(pub).toEqual(expect.arrayContaining(['kitchen_tickets', 'kitchen_prints']));
-    for (const t of ['bills', 'payments', 'cash_sessions']) expect(pub).not.toContain(t);
+    // Realtime sends a row only to those who may read it; these are for the owner's dashboard (0022).
+    for (const t of ['bills', 'payments', 'bill_adjustments', 'cash_sessions', 'cash_movements', 'expense_ledger', 'owner_alerts', 'goods_receipts', 'supplier_payments', 'stock_losses']) {
+      expect(pub).toContain(t);
+      expect(await as(db, kitchen, `select * from ${t}`).catch(() => []), t).toEqual([]);
+    }
+    expect((await all('select count(*)::int n from bills'))[0]!.n).toBeGreaterThan(0);
   });
 });
