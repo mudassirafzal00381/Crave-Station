@@ -22,7 +22,7 @@ async function run(last: number, files: string[]) {
 }
 
 const P5 = 'phase5-billing-check.sql', P6A = 'phase6a-inventory-check.sql', P6B = 'phase6b-purchasing-check.sql', P7 = 'phase7-staff-cash-check.sql',
-  P8 = 'phase8-kitchen-check.sql', P9 = 'phase9-dashboard-check.sql';
+  P8 = 'phase8-kitchen-check.sql', P9 = 'phase9-dashboard-check.sql', P10 = 'phase10-offline-check.sql';
 it('before the shifts exist and the kitchen (0013 to 0019)', async () => {
   await run(13, [P5]);
   await run(15, [P5, P6A]);
@@ -30,4 +30,5 @@ it('before the shifts exist and the kitchen (0013 to 0019)', async () => {
   await run(19, [P5, P6A, P6B, P7]);
 }, 120_000);
 it('before the owner dashboard (0021)', () => run(21, [P5, P6A, P6B, P7, P8]), 120_000);
-it('with all migrations', () => run(Infinity, [P5, P6A, P6B, P7, P8, P9]), 120_000);
+it('before working without internet (0023)', () => run(23, [P5, P6A, P6B, P7, P8, P9]), 120_000);
+it('with all migrations', () => run(Infinity, [P5, P6A, P6B, P7, P8, P9, P10]), 120_000);
