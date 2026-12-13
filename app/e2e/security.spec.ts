@@ -183,6 +183,7 @@ test('the owner sees every device and signs one out from afar', async ({ page, b
 });
 
 test('owner app: backup red when older than 26 hours, and data as CSV and Excel', async ({ page }) => {
+  test.setTimeout(180_000);   // the five weeks of trading take a while to make
   await page.setViewportSize({ width: 380, height: 800 });
   const mock = await MockSupabase.start(page, { months: true });
   await page.goto('/owner');
