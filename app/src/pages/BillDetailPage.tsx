@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { newKey, payBill, refundBill, voidBill } from '../data/api';
+import { billNumber } from '../data/local';
 import { orderLabel } from '../data/mappers';
 import { refreshBilling, useBill } from '../data/queries';
 import { PAYMENT_LABEL, PAYMENT_METHODS, type Bill, type PaymentMethod } from '../data/types';
@@ -31,7 +32,7 @@ function TakePayment({ bill }: { bill: Bill }) {
   const [pay, setPay] = useState(emptyPayment);
   const plan = planPayment(pay, bill.total);
   const save = useMutation({
-    mutationFn: () => payBill(key, bill.id, plan.parts),
+    mutationFn: () => payBill(key, bill, plan.parts),
     onSuccess: async () => {
       toast('Payment recorded ✓');
       navigate(`/receipt/${bill.id}`, { state: { fresh: true } });
@@ -53,7 +54,7 @@ function VoidModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const [key] = useState(newKey);
   const [reopen, setReopen] = useState(false);
   return (
-    <ApprovalModal title={`Void bill ${bill.invoiceNo}`} action="void" target={bill.id} amount={bill.total} confirmLabel="Void this bill"
+    <ApprovalModal title={`Void bill ${billNumber(bill)}`} action="void" target={bill.id} amount={bill.total} confirmLabel="Void this bill"
       run={async (approvalId, reason) => {
         await voidBill({ key, billId: bill.id, reopen, reason, approvalId });
         toast('Bill voided');
@@ -80,7 +81,7 @@ function RefundModal({ bill, kitchenStarted, onClose }: { bill: Bill; kitchenSta
   // Stock only moves when the whole bill is refunded (migration 0015).
   const whole = paisa === left;
   return (
-    <ApprovalModal title={`Refund bill ${bill.invoiceNo}`} action="refund" target={bill.id} amount={paisa} confirmLabel={`Refund ${money(paisa)}`}
+    <ApprovalModal title={`Refund bill ${billNumber(bill)}`} action="refund" target={bill.id} amount={paisa} confirmLabel={`Refund ${money(paisa)}`}
       blocked={paisa <= 0 ? 'Enter the refund amount.' : paisa > left ? `Only ${money(left)} is left to refund.`
         : whole && !made ? 'Say whether the food was already made.' : null}
       run={async (approvalId, reason) => {
@@ -127,8 +128,9 @@ export function BillDetailPage() {
       {!d ? <div className="card stack"><p>Bill not found.</p><Link className="btn" to="/bills">Bill history</Link></div> : (
         <div className="bill-layout">
           <section className="card stack" aria-label="Bill">
-            <div className="row between wrap"><h1 style={{ margin: 0 }}>Bill {d.bill.invoiceNo}</h1><BillStatusBadge status={d.bill.status} /></div>
-            <div className="small muted">{orderLabel(d.bill)} · {at(d.bill.createdAt)} · {d.bill.cashier}</div>
+            <div className="row between wrap"><h1 style={{ margin: 0 }}>Bill {billNumber(d.bill)}</h1><BillStatusBadge status={d.bill.status} /></div>
+            <div className="small muted">{orderLabel(d.bill)} · {at(d.bill.createdAt)} · {d.bill.cashier}{d.bill.invoiceNo && d.bill.deviceNo && ` · ${d.bill.deviceNo}`}</div>
+            {!d.bill.invoiceNo && <div className="banner small">Only on this device so far. It gets its final number when it has been sent.</div>}
             {d.bill.customerPhone && <div className="small">📞 {d.bill.customerPhone} {d.bill.customerAddress}</div>}
             <div>
               {d.bill.lines.map((l, i) => (
@@ -150,8 +152,8 @@ export function BillDetailPage() {
               {d.bill.status === 'open'
                 ? <Button variant="primary" size="lg" onClick={() => void printHtml(billHtml({ brand, detail: d }), 'receipt').catch(toastError)}>Print bill</Button>
                 : <Link className="btn btn-ghost btn-lg" to={`/receipt/${d.bill.id}`}>Receipt copy</Link>}
-              {d.bill.status === 'open' && <Button variant="danger" size="lg" onClick={() => setModal('void')}>Void</Button>}
-              {(d.bill.status === 'paid' || d.bill.status === 'partially_refunded') && d.bill.total > 0 && (
+              {d.bill.invoiceNo && d.bill.status === 'open' && <Button variant="danger" size="lg" onClick={() => setModal('void')}>Void</Button>}
+              {d.bill.invoiceNo && (d.bill.status === 'paid' || d.bill.status === 'partially_refunded') && d.bill.total > 0 && (
                 <Button variant="danger" size="lg" onClick={() => setModal('refund')}>Refund</Button>
               )}
             </div>

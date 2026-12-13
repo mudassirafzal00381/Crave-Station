@@ -1427,6 +1427,8 @@ export type Database = {
           day_seq: number | null
           delivery_charge: number
           device: string
+          device_no: string | null
+          synced_at: string | null
           discount: number
           id: string
           idempotency_key: string | null
@@ -1455,6 +1457,8 @@ export type Database = {
           day_seq?: number | null
           delivery_charge?: number
           device?: string
+          device_no?: string | null
+          synced_at?: string | null
           discount?: number
           id?: string
           idempotency_key?: string | null
@@ -1482,6 +1486,8 @@ export type Database = {
           day_seq?: number | null
           delivery_charge?: number
           device?: string
+          device_no?: string | null
+          synced_at?: string | null
           discount?: number
           id?: string
           idempotency_key?: string | null
@@ -3045,6 +3051,8 @@ export type Database = {
           day_seq: number | null
           delivery_charge: number | null
           device: string | null
+          device_no: string | null
+          synced_at: string | null
           discount: number | null
           id: string | null
           idempotency_key: string | null
@@ -3110,8 +3118,11 @@ export type Database = {
       close_shift: { Args: { p_counted: number; p_counts?: Json; p_device?: string; p_id: number; p_note?: string }; Returns: Json }
       current_shift: { Args: { p_device?: string }; Returns: Json }
       mark_attendance: { Args: { p_date: string; p_device?: string; p_employee_id: number; p_status: string }; Returns: undefined }
+      list_devices: { Args: never; Returns: Json }
       open_shift: { Args: { p_device?: string; p_key: string; p_note?: string; p_opening: number }; Returns: number }
       pay_staff: { Args: { p_device?: string; p_key: string; p_payment: Json }; Returns: number }
+      register_device: { Args: { p_device_id: string; p_name?: string }; Returns: Json }
+      remove_offline_entry: { Args: { p_amount: number; p_entry: Json; p_number: string; p_reason: string }; Returns: undefined }
       reverse_cash_movement: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
       reverse_staff_payment: { Args: { p_device?: string; p_id: number; p_reason: string }; Returns: undefined }
       review_shift: { Args: { p_device?: string; p_id: number; p_note?: string }; Returns: undefined }
@@ -3119,6 +3130,7 @@ export type Database = {
       save_till: { Args: { p_active?: boolean; p_device?: string; p_id: number | null; p_name: string }; Returns: number }
       seen_alert: { Args: { p_device?: string; p_id: number }; Returns: undefined }
       set_device_till: { Args: { p_device: string; p_till_id: number }; Returns: undefined }
+      sync_push: { Args: { p_entry: Json }; Returns: Json }
       set_role_permission: { Args: { p_allowed: boolean; p_device?: string; p_permission: string; p_role: string }; Returns: undefined }
       cancel_order_items: {
         Args: {

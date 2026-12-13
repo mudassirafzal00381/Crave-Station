@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { groupBills } from '../data/api';
+import { billNumber } from '../data/local';
 import { orderLabel } from '../data/mappers';
 import { useOrders, useUnpaidBills } from '../data/queries';
 import { computeBill } from '../lib/bill';
@@ -29,7 +30,7 @@ export function BillingPage() {
               {bills.map(b => (
                 <Link key={b.id} to={`/bills/${b.id}`} className="card stack" style={plain} data-testid="unpaid-bill">
                   <div className="row between"><strong>{orderLabel(b)}</strong><span className="badge badge-amber">Not paid</span></div>
-                  <span className="small muted">Bill {b.invoiceNo}</span>
+                  <span className="small muted">Bill {billNumber(b)}</span>
                   <span className="total-row"><span>Total</span><span>{money(b.total)}</span></span>
                   <span className="btn btn-success btn-lg">Take payment</span>
                 </Link>

@@ -11,6 +11,7 @@ import { dealChoices, dealText, modifierGroupsFor, optionPrice, type DealChoice 
 import { Button } from '../ui/Button';
 import { Field, Input, Select, TextArea } from '../ui/Field';
 import { Modal } from '../ui/Modal';
+import { useOfflineTickets } from '../ui/offlineTicketQueue';
 import { PriceTbdBanner } from '../ui/PriceTbdBanner';
 import { QueryState } from '../ui/QueryState';
 import { useMoney } from '../ui/money';
@@ -160,7 +161,8 @@ export function OrderPage() {
       customerPhone: cart.customerPhone, customerAddress: cart.customerAddress,
     }, cart.key),
     onSuccess: async order => {
-      toast(order.isAddOn ? 'Add-on sent to kitchen ✓' : 'Order sent to kitchen ✓');
+      if (order.paperNo) useOfflineTickets.getState().add(cart.key, order);
+      toast(order.paperNo ? `Order ${order.paperNo} saved on this device` : order.isAddOn ? 'Add-on sent to kitchen ✓' : 'Order sent to kitchen ✓');
       cart.reset();
       navigate('/tables');
       await refreshBilling(qc);

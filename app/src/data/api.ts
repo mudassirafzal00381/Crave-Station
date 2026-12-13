@@ -11,17 +11,22 @@
 //  * Rows are never deleted: deleted_at marks a tombstone.
 import type { Database, Json, Tables, TablesUpdate } from '../lib/database.types';
 import { computeBill } from '../lib/bill';
+import { shortTime } from '../lib/businessDate';
 import { deviceLabel } from '../lib/device';
-import { saveSnapshot } from '../lib/localdb';
+import { loadSnapshot, saveSnapshot } from '../lib/localdb';
+import { isNoInternet, isOnline, NoInternetError } from '../lib/net';
 import { toPaisa, toRupees } from '../lib/money';
 import { check, checkMaybe, supabase, type Db } from '../lib/supabase';
+import { cached, read } from './cached';
+import { billNumber, billsWith, detailWith, ordersWith, overlay, ownBill, tablesWith } from './local';
+import { dayRule, localEntries, submit, type Entry } from './outbox';
 import {
   adjustmentFromRow, billFromRow, cancellationFromRow, cashierReportFromRow, dayFromJson, dealComponentFromRow, dealFromRow,
   lineToJson, menuItemFromRow, orderFromRow, paymentFromRow, tableFromRow, variantsToJson,
 } from './mappers';
 import type {
   ApprovalAction, Approver, Bill, BillDetail, CashierReportRow, DayFigures, DealComponent, DiningTable, MenuData, MenuItem,
-  ModifierGroup, Order, OrderLine, OrderType, PaymentMethod, PaymentPart, Permission, Profile, Reason, Role,
+  ModifierGroup, Order, OrderLine, OrderType, Payment, PaymentMethod, PaymentPart, Permission, Profile, Reason, Role,
 } from './types';
 
 let db: Db = supabase;
@@ -43,6 +48,9 @@ export async function call(fn: Fn, args: Record<string, unknown> = {}): Promise<
 
 // ── Profile / settings ─────────────────────────────────────────────────────
 export async function fetchProfile(userId: string): Promise<Profile | null> {
+  return cached(`profile:${userId}`, () => profileRow(userId));
+}
+async function profileRow(userId: string): Promise<Profile | null> {
   const row = checkMaybe(await db.from('profiles').select('user_id, username, name, role, active').eq('user_id', userId).maybeSingle());
   if (!row) return null;
   // The owner is not in the table: always everything.
@@ -51,13 +59,15 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
 }
 
 export async function fetchSecuritySettings(): Promise<unknown> {
-  const row = checkMaybe(await db.from('settings').select('value').eq('key', 'security').is('deleted_at', null).maybeSingle());
-  return row?.value ?? null;
+  return cached('security', async () => {
+    const row = checkMaybe(await db.from('settings').select('value').eq('key', 'security').is('deleted_at', null).maybeSingle());
+    return row?.value ?? null;
+  });
 }
 
 export async function fetchBrandRow(signedIn: boolean) {
-  if (signedIn) return checkMaybe(await db.from('business_settings').select('*').eq('id', 1).maybeSingle());
-  return checkMaybe(await db.from('business_settings').select('id, name, tagline, logo_url, theme').eq('id', 1).maybeSingle());
+  if (signedIn) return cached('settings', async () => checkMaybe(await db.from('business_settings').select('*').eq('id', 1).maybeSingle()));
+  return cached('brand', async () => checkMaybe(await db.from('business_settings').select('id, name, tagline, logo_url, theme').eq('id', 1).maybeSingle()));
 }
 
 export async function saveBrandRow(row: TablesUpdate<'business_settings'>): Promise<void> {
@@ -65,7 +75,8 @@ export async function saveBrandRow(row: TablesUpdate<'business_settings'>): Prom
 }
 
 // ── Menu ───────────────────────────────────────────────────────────────────
-export async function fetchMenu(): Promise<MenuData> {
+export const fetchMenu = () => cached('menu', loadMenu);
+async function loadMenu(): Promise<MenuData> {
   const [cats, items, deals, sizes, groups, options, prices, comps] = await Promise.all([
     db.from('menu_categories').select('*').is('deleted_at', null).order('id'),
     db.from('menu_items').select('*').is('deleted_at', null).order('id'),
@@ -84,7 +95,7 @@ export async function fetchMenu(): Promise<MenuData> {
   }
   const optionRows = check(options);
   const components = check(comps).map(dealComponentFromRow);
-  const menu: MenuData = {
+  return {
     categories: check(cats).map(c => ({ id: c.id, name: c.name })),
     items: check(items).map(menuItemFromRow),
     deals: check(deals).map(d => dealFromRow(d, components)),
@@ -98,8 +109,6 @@ export async function fetchMenu(): Promise<MenuData> {
       })),
     })),
   };
-  void saveSnapshot('menu', menu);
-  return menu;
 }
 
 // Menu admin (owner / manager; RLS refuses everyone else).
@@ -199,13 +208,13 @@ export async function retireDeal(id: number): Promise<void> {
 
 // ── Tables and orders ──────────────────────────────────────────────────────
 export async function fetchTables(): Promise<DiningTable[]> {
-  return check(await db.from('tables').select('*').is('deleted_at', null).order('id')).map(tableFromRow);
+  return overlay(await read('tables', async () =>
+    check(await db.from('tables').select('*').is('deleted_at', null).order('id')).map(tableFromRow)), tablesWith);
 }
 
 export async function fetchActiveOrders(): Promise<Order[]> {
-  const rows = check(await db.from('orders').select('*').is('deleted_at', null).neq('status', 'completed')
-    .order('created_at', { ascending: true }));
-  return rows.map(orderFromRow);
+  return overlay(await read('orders', async () =>
+    check(await db.from('orders').select('*').is('deleted_at', null).neq('status', 'completed').order('created_at', { ascending: true })).map(orderFromRow)), ordersWith);
 }
 
 export interface NewOrder {
@@ -230,20 +239,40 @@ export class AlreadySentError extends Error {
   }
 }
 
-/** Sends an order to the kitchen. Repeating it with the same key returns the same order. */
+/**
+ * Sends an order to the kitchen. Repeating it with the same key returns the same
+ * order. Without internet it is kept on this device and has a paperNo.
+ */
 export async function submitOrder(o: NewOrder, key: string): Promise<Order> {
   const problem = validateNewOrder(o);
   if (problem) throw new Error(problem);
-  const row = await call('create_order', {
-    p_key: key, p_device: deviceLabel(),
-    p_order: {
-      order_type: o.orderType, table_id: o.orderType === 'Dine-in' ? o.tableId : null, note: o.note,
-      customer_phone: o.customerPhone, customer_address: o.customerAddress, lines: o.lines.map(lineToJson),
-    },
+  const tableId = o.orderType === 'Dine-in' ? o.tableId : null;
+  const delivery = o.orderType === 'Delivery';
+  const total = computeBill({ lines: o.lines }).sub;
+  const open = tableId == null ? [] : await localOrders();
+  const { entry, answer } = await submit('order', key, s => {
+    const order: Order = {
+      id: s.orderId, tableId, lines: o.lines, status: 'pending', note: o.note, time: shortTime(new Date(s.madeAt), dayRule.timezone), waiter: s.madeByName,
+      isAddOn: tableId != null && open.some(x => x.tableId === tableId && !x.billId), total, orderType: o.orderType, customerPhone: delivery ? o.customerPhone.trim() : '',
+      customerAddress: delivery ? o.customerAddress.trim() : '', billId: null, createdAt: s.madeAt, updatedAt: s.madeAt,
+    };
+    return {
+      label: 'Order', amount: total, order,
+      data: {
+        id: s.orderId, order_type: o.orderType, table_id: tableId, note: o.note, customer_phone: o.customerPhone, customer_address: o.customerAddress,
+        lines: o.lines.map(lineToJson),
+      },
+    };
   });
-  const order = orderFromRow(row as Tables<'orders'>);
-  if (order.total !== computeBill({ lines: o.lines }).sub || order.lines.length !== o.lines.length) throw new AlreadySentError(order);
+  const order = answer ? orderFromRow(answer as Tables<'orders'>) : entry.order!;
+  if (order.total !== total || order.lines.length !== o.lines.length) throw new AlreadySentError(order);
   return order;
+}
+
+/** The open orders as far as this device knows them, without asking the server. */
+async function localOrders(): Promise<Order[]> {
+  const old = await loadSnapshot<Order[]>('orders');
+  return ordersWith(old?.value ?? [], await localEntries(old?.savedAt ?? 0));
 }
 
 export interface OrderItemLeft { id: number; name: string; qty: number; price: number; modifiers: string }
@@ -322,27 +351,51 @@ const paymentsJson = (parts: PaymentPart[]) =>
 const asBill = (j: unknown) => billFromRow(j as Tables<'bill_list'>);
 
 export interface NewBill {
-  key: string; orderIds: string[]; discount: number; discountReason: Reason; deliveryCharge: number; perHead: number;
-  /** The total on the screen; the database refuses the bill when it finds another one. */
-  expectedTotal: number;
+  key: string; orders: Order[]; discount: number; discountReason: Reason; deliveryCharge: number; perHead: number;
+  taxPercent: number; serviceChargePercent: number;
   /** null = print the bill now and take the money later. */
   payments: PaymentPart[] | null;
   approvalId?: string;
 }
 
+const localPayments = (key: string, parts: PaymentPart[], by: string, at: string): Payment[] =>
+  parts.map((p, i) => ({ id: `${key}-${i}`, method: p.method, amount: p.amount, tendered: p.tendered ?? null, reference: p.reference ?? '', receivedBy: by, createdAt: at }));
+
+/** The database works the total out again and refuses the bill when the screen showed another one. */
 export async function createBill(b: NewBill): Promise<Bill> {
-  return asBill(await call('create_bill', {
-    p_key: b.key, p_payments: b.payments ? paymentsJson(b.payments) : null, p_approval: b.approvalId ?? null, p_device: deviceLabel(),
-    p_bill: {
-      order_ids: b.orderIds, discount: toRupees(b.discount), discount_reason_code: b.discountReason.code,
-      discount_reason_text: b.discountReason.text, delivery_charge: toRupees(b.deliveryCharge), per_head: toRupees(b.perHead),
-      expected_total: toRupees(b.expectedTotal),
-    },
-  }));
+  const first = b.orders[0];
+  if (!first) throw new Error('Nothing to bill');
+  const t = computeBill({
+    lines: b.orders.flatMap(o => o.lines), discount: b.discount, deliveryCharge: b.deliveryCharge, perHead: b.perHead, taxPercent: b.taxPercent,
+    serviceChargePercent: b.serviceChargePercent,
+  });
+  const { entry, answer } = await submit('bill', b.key, s => {
+    const payments = localPayments(b.key, b.payments ?? [], s.madeByName, s.madeAt);
+    const bill: Bill = {
+      id: b.key, invoiceNo: '', deviceNo: s.billNo, businessDate: s.businessDate, orderType: first.orderType, tableId: first.tableId, orderIds: b.orders.map(o => o.id),
+      lines: t.lines, subtotal: t.sub, discount: t.discount, serviceChargePercent: b.serviceChargePercent, serviceCharge: t.service, taxPercent: b.taxPercent, tax: t.tax,
+      perHead: t.perHead, deliveryCharge: t.delivery, total: t.total, customerPhone: first.customerPhone, customerAddress: first.customerAddress, cashier: s.madeByName,
+      createdAt: s.madeAt, status: b.payments ? 'paid' : 'open', paidTotal: payments.reduce((a, p) => a + p.amount, 0), refundedTotal: 0, methods: payments.map(p => p.method),
+    };
+    return {
+      label: s.billNo, amount: t.total,
+      bill: { bill, payments, adjustments: [], cancellations: [], kitchenStarted: false, orderNo: b.orders.map(o => o.paperNo).filter(Boolean).join(', ') },
+      data: {
+        device_no: s.billNo, order_ids: bill.orderIds, discount: toRupees(t.discount), discount_reason_code: b.discountReason.code,
+        discount_reason_text: b.discountReason.text, delivery_charge: toRupees(t.delivery), per_head: toRupees(t.perHead),
+        expected_total: toRupees(t.total), tax_percent: b.taxPercent, service_charge_percent: b.serviceChargePercent,
+        payments: b.payments ? paymentsJson(b.payments) : null,
+      },
+    };
+  }, b.approvalId);
+  return answer ? asBill(answer) : entry.bill!.bill;
 }
 
-export async function payBill(key: string, billId: string, parts: PaymentPart[]): Promise<Bill> {
-  return asBill(await call('pay_bill', { p_key: key, p_bill_id: billId, p_payments: paymentsJson(parts), p_device: deviceLabel() }));
+export async function payBill(key: string, bill: Bill, parts: PaymentPart[]): Promise<void> {
+  await submit('payment', key, s => ({
+    label: billNumber(bill), amount: bill.total, tableId: bill.tableId, payments: localPayments(key, parts, s.madeByName, s.madeAt),
+    data: { bill_id: bill.id, payments: paymentsJson(parts) },
+  }));
 }
 
 export async function voidBill(a: { key: string; billId: string; reopen: boolean; reason: Reason; approvalId: string }): Promise<Bill> {
@@ -363,15 +416,44 @@ export async function refundBill(a: { key: string; billId: string; amount: numbe
   }));
 }
 
-/** Newest first. date: one business day; status 'open' = printed but not paid. */
+/** Newest first. date: one business day; status 'open' = printed but not paid. Without internet: the latest ones this device knows. */
 export async function fetchBills(f: { date?: string; status?: string } = {}): Promise<Bill[]> {
-  let q = db.from('bill_list').select('*');
-  if (f.date) q = q.eq('business_date', f.date);
-  if (f.status) q = q.eq('status', f.status);
-  return check(await q.order('created_at', { ascending: false }).limit(f.date ? 1000 : 100)).map(billFromRow);
+  const load = async () => {
+    let q = db.from('bill_list').select('*');
+    if (f.date) q = q.eq('business_date', f.date);
+    if (f.status) q = q.eq('status', f.status);
+    return check(await q.order('created_at', { ascending: false }).limit(f.date ? 1000 : 100)).map(billFromRow);
+  };
+  const put = (bills: Bill[], entries: Entry[]) => billsWith(bills, entries, f);
+  if (!f.date) return overlay(await read(f.status === 'open' ? 'unpaid' : 'bills', load), put);
+  if (isOnline()) {
+    const at = Date.now();
+    try { return put(await load(), await localEntries(at)); } catch (e) { if (!isNoInternet(e)) throw e; }
+  }
+  const old = await loadSnapshot<Bill[]>('bills');
+  return put(old?.value ?? [], await localEntries(old?.savedAt ?? 0));
 }
 
 export async function fetchBillDetail(id: string): Promise<BillDetail | null> {
+  if (isOnline()) {
+    const at = Date.now();
+    try {
+      const d = await loadBillDetail(id);
+      if (d) { await saveSnapshot(`bill:${id}`, d, at); return detailWith(d, await localEntries(at)); }
+      return (await ownBill(id))?.detail ?? null; // made here, not sent yet
+    } catch (e) { if (!isNoInternet(e)) throw e; }
+  }
+  const [seen, own] = [await loadSnapshot<BillDetail>(`bill:${id}`), await ownBill(id)];
+  if (own && own.sentAt >= (seen?.savedAt ?? 0)) return detailWith(own.detail, await localEntries(own.sentAt));
+  if (seen) return detailWith(seen.value, await localEntries(seen.savedAt));
+  // Only in the list: enough to print it and to take the money, as long as it is not paid.
+  const unpaid = await loadSnapshot<Bill[]>('unpaid');
+  const bill = unpaid?.value.find(b => b.id === id);
+  if (!bill) throw new NoInternetError('No internet connection: this bill is not on this device');
+  return detailWith({ bill, payments: [], adjustments: [], cancellations: [], kitchenStarted: false, orderNo: '' }, await localEntries(unpaid!.savedAt));
+}
+
+async function loadBillDetail(id: string): Promise<BillDetail | null> {
   const row = checkMaybe(await db.from('bill_list').select('*').eq('id', id).maybeSingle());
   if (!row) return null;
   const bill = billFromRow(row);

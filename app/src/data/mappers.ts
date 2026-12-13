@@ -111,7 +111,7 @@ const methodOf = (v: unknown): PaymentMethod => (PAYMENT_METHODS.includes(v as P
 
 export function billFromRow(r: Tables<'bill_list'>): Bill {
   return {
-    id: r.id ?? '', invoiceNo: r.invoice_no ?? '', businessDate: r.business_date ?? '', orderType: orderTypeOf(r.order_type),
+    id: r.id ?? '', invoiceNo: r.invoice_no ?? '', deviceNo: r.device_no ?? '', businessDate: r.business_date ?? '', orderType: orderTypeOf(r.order_type),
     tableId: r.table_id == null ? null : Number(r.table_id), orderIds: r.order_ids ?? [], lines: linesFromJson(r.items),
     subtotal: toPaisa(r.subtotal), discount: toPaisa(r.discount),
     serviceChargePercent: Number(r.service_charge_percent) || 0, serviceCharge: toPaisa(r.service_charge),

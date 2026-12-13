@@ -11,11 +11,11 @@ export function can(who: Who | null | undefined, permission: Permission): boolea
   return !!who && (who.role === 'owner' || who.permissions.includes(permission));
 }
 
-export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash' | 'owner';
+export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash' | 'owner' | 'sync';
 
 const NEEDS: Record<Screen, Permission | null> = {
   tables: 'orders', order: 'orders', billing: 'orders', bills: 'orders',
-  kitchen: null, // everybody
+  kitchen: null, sync: null, // everybody
   reports: 'reports', menu: 'menu', stock: 'costs',
   // Everybody who handles food may enter a loss; the records are for the managers.
   losses: 'losses',

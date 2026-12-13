@@ -5,6 +5,7 @@ import { deviceLabel } from '../lib/device';
 import type { Ticket, TicketHead, TicketLine, TicketStatus } from '../lib/kitchen';
 import { check } from '../lib/supabase';
 import { call, client } from './api';
+import { cached } from './cached';
 import { orderTypeOf } from './mappers';
 
 export interface PaperTicket extends TicketHead {
@@ -79,7 +80,8 @@ export async function reprint(ticketId: number, cancelId: number | null, here: b
   return paperFromRow(await call('reprint_kitchen_ticket', { p_ticket_id: ticketId, p_cancel_id: cancelId, p_here: here, p_device: deviceLabel() }) as Tables<'kitchen_print_list'>);
 }
 
-export async function fetchStations(): Promise<Station[]> {
+export const fetchStations = () => cached('stations', loadStations);
+async function loadStations(): Promise<Station[]> {
   const [stations, cats] = await Promise.all([client().from('kitchen_stations').select('*').order('id'), client().from('kitchen_station_categories').select('*')]);
   const list = check(cats);
   return check(stations).map(s => ({ id: s.id, name: s.name, active: s.active, categories: list.filter(c => c.station_id === s.id).map(c => c.category_id) }));

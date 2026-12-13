@@ -11,6 +11,8 @@ export interface AuthValue {
   signInOwner(email: string, password: string): Promise<void>;
   signInPin(username: string, pin: string): Promise<void>;
   signOut(reason?: string): Promise<void>;
+  /** Signed in without internet: the server checks the PIN now. */
+  confirmPin(pin: string): Promise<void>;
 }
 
 export const AuthContext = createContext<AuthValue | null>(null);

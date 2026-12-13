@@ -2,15 +2,23 @@
 //  * Owner: Supabase Auth email + password.
 //  * Staff: username + PIN through the crave-auth Edge Function (bcrypt,
 //    lockout after 5 wrong PINs), which returns a session.
+//  * Without internet: whoever is signed in stays signed in, also after a
+//    reload; staff can sign in with a PIN used here in the last 24 hours
+//    (offlineLogin.ts). Such a session works on this device only, until the
+//    server has checked the PIN.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { fetchProfile, fetchSecuritySettings } from '../data/api';
+import { refreshBilling } from '../data/queries';
+import { onSynced, registerDevice, setOutboxUser, startOutbox, sync } from '../data/outbox';
 import type { Profile } from '../data/types';
+import { isNoInternet, setNeedsSignIn, useNet } from '../lib/net';
 import { createIdleTimer, idleMinutesFor, isValidPin } from '../lib/roles';
-import { callAuthFunction, onSessionEnded, supabase } from '../lib/supabase';
+import { callAuthFunction, forgetSession, onSessionEnded, storedSession, supabase } from '../lib/supabase';
 import { useCart } from '../state/cart';
 import { AuthContext, type AuthStatus, type AuthValue } from './AuthContext';
+import { checkPin, cleanStaff, offlineSession, rememberPin, updateStaff } from './offlineLogin';
 
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 
@@ -20,20 +28,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [endReason, setEndReason] = useState<string | null>(null);
   const loadedFor = useRef<string | null>(null);
+  /** The PIN typed without internet, only in memory: the server checks it as soon as it answers. */
+  const typedPin = useRef<string | null>(null);
+  const reachable = useNet(s => s.reachable);
+  const needsSignIn = useNet(s => s.needsSignIn);
 
   const signOut = useCallback(async (reason?: string) => {
     setEndReason(reason ?? null);
     loadedFor.current = null;
+    typedPin.current = null;
+    offlineSession.set(null);
+    setNeedsSignIn(false);
+    setOutboxUser(null);
     // 'local': only this device. The default signs the same account out everywhere.
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    forgetSession(); // without internet Supabase leaves it
     setProfile(null);
     setStatus('signedOut');
     qc.clear();
   }, [qc]);
 
-  const loadSession = useCallback(async (session: Session | null) => {
+  const enter = useCallback((p: Profile) => {
+    setOutboxUser(p);
+    setProfile(p);
+    setEndReason(null);
+    setStatus('signedIn');
+  }, []);
+
+  const loadSession = useCallback(async (given: Session | null) => {
+    if (offlineSession.get() && !given) return;
+    // An old token that could not be renewed without internet is not a sign-out.
+    const session = given ?? (useNet.getState().reachable ? null : storedSession());
     if (!session) {
       loadedFor.current = null;
+      setOutboxUser(null);
       setProfile(null);
       setStatus('signedOut');
       return;
@@ -46,24 +74,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signOut('inactive');
         return;
       }
-      setProfile(p);
-      setEndReason(null);
-      setStatus('signedIn');
+      enter(p);
+      void updateStaff(p).catch(() => undefined);
+      // What waits from before can go now.
+      void registerDevice().catch(() => undefined).then(sync);
     } catch {
       loadedFor.current = null;
       setStatus('signedOut');
     }
-  }, [signOut]);
+  }, [signOut, enter]);
+
+  // Sends what waits, for as long as the app is open.
+  useEffect(() => startOutbox(), []);
+  useEffect(() => { void cleanStaff().catch(() => undefined); }, []);
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => { if (alive) void loadSession(data.session); });
+    const offline = offlineSession.get();
+    if (offline) {
+      setNeedsSignIn(true);
+      void Promise.resolve(offline).then(p => { if (alive) enter(p); });
+    } else supabase.auth.getSession().then(({ data }) => { if (alive) void loadSession(data.session); });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       // Do not await Supabase calls inside this callback (supabase-js deadlock).
       setTimeout(() => { if (alive) void loadSession(session); }, 0);
     });
     return () => { alive = false; sub.subscription.unsubscribe(); };
-  }, [loadSession]);
+  }, [loadSession, enter]);
 
   // The server no longer knows this session: show the login screen, not a dead page.
   useEffect(() => {
@@ -95,10 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Wrong email or password' : error.message);
   }, []);
 
-  const signInPin = useCallback(async (username: string, pin: string) => {
-    const u = username.trim().toLowerCase();
-    if (!u) throw new Error('Enter your username');
-    if (!isValidPin(pin)) throw new Error('PIN must be 4 to 8 digits');
+  /** The server checks the PIN and gives a session. */
+  const serverPin = useCallback(async (u: string, pin: string) => {
     let res: { session?: { access_token: string; refresh_token: string } };
     try {
       res = await callAuthFunction('pin_login', { username: u, pin });
@@ -108,11 +143,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw err;
     }
     if (!res.session) throw new Error('Login unavailable');
-    const { error } = await supabase.auth.setSession(res.session);
+    const { data, error } = await supabase.auth.setSession(res.session);
     if (error) throw new Error(error.message);
+    offlineSession.set(null);
+    setNeedsSignIn(false);
+    const p = data.user && await fetchProfile(data.user.id).catch(() => null);
+    if (p?.active) await rememberPin(p, pin).catch(() => undefined);
   }, []);
 
-  const value = useMemo<AuthValue>(() => ({ status, profile, endReason, signInOwner, signInPin, signOut }),
-    [status, profile, endReason, signInOwner, signInPin, signOut]);
+  const signInPin = useCallback(async (username: string, pin: string) => {
+    const u = username.trim().toLowerCase();
+    if (!u) throw new Error('Enter your username');
+    if (!isValidPin(pin)) throw new Error('PIN must be 4 to 8 digits');
+    try {
+      await serverPin(u, pin);
+    } catch (e) {
+      if (!isNoInternet(e)) throw e;
+      const p = await checkPin(u, pin);
+      typedPin.current = pin;
+      offlineSession.set(p);
+      setNeedsSignIn(true);
+      enter(p);
+    }
+  }, [serverPin, enter]);
+
+  const confirmPin = useCallback(async (pin: string) => {
+    if (!profile) return;
+    await serverPin(profile.username, pin);
+    typedPin.current = null;
+  }, [profile, serverPin]);
+
+  // The internet is back after a sign-in without it.
+  useEffect(() => {
+    if (!reachable || !needsSignIn || !typedPin.current) return;
+    const pin = typedPin.current;
+    confirmPin(pin).catch(e => {
+      if (isNoInternet(e)) return;
+      // The PIN was changed or the account switched off: ask on the screen.
+      typedPin.current = null;
+    });
+  }, [reachable, needsSignIn, confirmPin]);
+
+  // After the internet was away, every screen asks the server again.
+  const online = reachable && !needsSignIn;
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) void qc.invalidateQueries();
+    wasOnline.current = online;
+  }, [online, qc]);
+  useEffect(() => { onSynced(() => void refreshBilling(qc)); return () => onSynced(null); }, [qc]);
+
+  const value = useMemo<AuthValue>(() => ({ status, profile, endReason, signInOwner, signInPin, signOut, confirmPin }),
+    [status, profile, endReason, signInOwner, signInPin, signOut, confirmPin]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

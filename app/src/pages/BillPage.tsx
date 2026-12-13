@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createBill, groupBills, newKey } from '../data/api';
+import { billNumber } from '../data/local';
 import { orderLabel } from '../data/mappers';
 import { refreshBilling, useOrders } from '../data/queries';
 import type { Order, Reason } from '../data/types';
@@ -54,11 +55,11 @@ export function BillPage() {
 
   const make = useMutation({
     mutationFn: ({ mode, approvalId }: { mode: 'pay' | 'print'; approvalId?: string }) => createBill({
-      key, orderIds: group!.orders.map(o => o.id), discount: t.discount, discountReason: reason, deliveryCharge: t.delivery,
-      perHead: t.perHead, expectedTotal: t.total, payments: mode === 'pay' ? plan.parts : null, approvalId,
+      key, orders: group!.orders, discount: t.discount, discountReason: reason, deliveryCharge: t.delivery,
+      perHead: t.perHead, taxPercent: brand.taxPercent, serviceChargePercent: brand.serviceChargePercent, payments: mode === 'pay' ? plan.parts : null, approvalId,
     }),
     onSuccess: async bill => {
-      toast(bill.status === 'open' ? `Bill ${bill.invoiceNo} made — not paid yet` : 'Payment recorded ✓');
+      toast(bill.status === 'open' ? `Bill ${billNumber(bill)} made — not paid yet` : 'Payment recorded ✓');
       navigate(bill.status === 'open' ? `/bills/${bill.id}` : `/receipt/${bill.id}`, { replace: true, state: { fresh: true } });
       await refreshBilling(qc);
     },
@@ -103,7 +104,7 @@ export function BillPage() {
             {t.delivery > 0 && row('Delivery charges', money(t.delivery), 'bill-delivery')}
             <div className="total-row"><span>TOTAL</span><span data-testid="bill-total">{money(t.total)}</span></div>
             <div className="row wrap">
-              {group.orders.map(o => (
+              {group.orders.map(o => !o.paperNo && (
                 <Button key={o.id} variant="danger" onClick={() => setCancelling(o)}>
                   Cancel items{group.orders.length > 1 ? ` (${o.time || o.id})` : ''}
                 </Button>

@@ -3,8 +3,11 @@ import { useAuth } from '../auth/AuthContext';
 import { useIngredients } from '../data/queries';
 import { canUse, roleLabel, type Screen } from '../lib/roles';
 import { useBrand } from '../state/brand';
+import { ConnectionBadge, PinBanner } from './Connection';
 import { ErrorBoundary } from './ErrorBoundary';
+import { KeepCopy } from './KeepCopy';
 import { KitchenLive } from './KitchenLive';
+import { OfflineTickets } from './OfflineTickets';
 import { OwnerAlerts } from './OwnerAlerts';
 import { ReadyOrders } from './ReadyOrders';
 import { ShiftBanner } from './ShiftBanner';
@@ -47,14 +50,17 @@ export function AppShell() {
           ))}
         </nav>
         <div className="row">
+          <ConnectionBadge />
           <span className="small muted hide-phone" data-testid="who">{profile.name || profile.username}<br />{roleLabel(profile.role)}</span>
           <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>Sign out</button>
         </div>
       </header>
       <main className="main">
         {profile.role === 'owner' && <OwnerAlerts />}
+        <PinBanner />
         <KitchenLive />
-        {canUse(profile, 'tables') && <><ShiftBanner /><ReadyOrders /></>}
+        <OfflineTickets />
+        {canUse(profile, 'tables') && <><KeepCopy /><ShiftBanner /><ReadyOrders /></>}
         <ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary>
       </main>
     </div>

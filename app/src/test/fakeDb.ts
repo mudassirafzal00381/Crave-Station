@@ -10,7 +10,7 @@ export interface Call {
   single?: 'single' | 'maybe';
 }
 
-type Answer = { data: unknown; error: { message: string; code?: string } | null };
+export type Answer = { data: unknown; error: { message: string; code?: string } | null };
 export type Handler = (c: Call) => Answer | undefined;
 
 export function fakeDb(handler: Handler): { db: Db; calls: Call[] } {

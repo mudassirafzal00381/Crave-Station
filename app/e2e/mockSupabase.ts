@@ -87,6 +87,13 @@ export class MockSupabase {
   sessionEnded = false;
   /** The next call of this function is carried out, but its answer gets lost on the way. */
   loseAnswerOf: string | null = null;
+  /** No internet: nothing gets through. */
+  down = false;
+  private hang: { fn: string; left: number; reached: () => void } | null = null;
+  /** The nth call of this function from now on is carried out but never answered; resolves at that moment. */
+  hangAfter(fn: string, n: number): Promise<void> {
+    return new Promise(reached => { this.hang = { fn, left: n, reached }; });
+  }
 
   private db: PGlite;
   private users: TestUser[];
@@ -147,6 +154,7 @@ export class MockSupabase {
   private async handle(route: Route) {
     const req = route.request();
     const url = new URL(req.url());
+    if (this.down) return route.abort('internetdisconnected');
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const json: Json = (status, body) =>
@@ -159,6 +167,8 @@ export class MockSupabase {
         return user ? await json(200, { id: user.id, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {} })
           : await json(401, { message: 'invalid token' });
       }
+      if (url.pathname === '/auth/v1/health') return await json(200, { name: 'GoTrue' });
+      if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') return await json(400, { code: 'refresh_token_not_found', message: 'mock: not supported' });
       if (url.pathname === '/auth/v1/token') {
         const b = (req.postDataJSON() ?? {}) as Row;
         const boss = this.users.find(u => u.username === OWNER.username)!;
@@ -175,6 +185,7 @@ export class MockSupabase {
       if (url.pathname.startsWith('/rest/v1/rpc/')) {
         const fn = url.pathname.slice('/rest/v1/rpc/'.length);
         const out = await this.rpc(user, fn, req.postDataJSON() ?? {});
+        if (this.hang?.fn === fn && --this.hang.left === 0) { this.hang.reached(); this.hang = null; return; }
         if (this.loseAnswerOf === fn) { this.loseAnswerOf = null; return await route.abort('connectionreset'); }
         return await json(200, out);
       }

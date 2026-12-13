@@ -39,7 +39,7 @@ export function orderTypeLabel(type: OrderType | string | undefined, table?: num
 }
 
 export interface ReceiptBill {
-  invoiceNo: string; dateText: string; orderType: OrderType; table?: number | null; orderNo?: string;
+  invoiceNo: string; /** The number of the device, when the bill also has one of the server. */ deviceNo?: string; dateText: string; orderType: OrderType; table?: number | null; orderNo?: string;
   cashier: string; customerPhone?: string; customerAddress?: string; lines: OrderLine[];
   discount?: number; perHead?: number; deliveryCharge?: number; cashReceived?: number;
   /** Payment parts (label + amount); a split payment has several. */
@@ -99,6 +99,7 @@ export function buildReceiptHtml(opts: {
   <div class="hr2"></div>
   <div class="c b">${invoice ? 'CUSTOMER INVOICE (UNPAID)' : 'SALES RECEIPT'}</div>
   <div class="row small"><span>Invoice #</span><span class="b">${esc(bill.invoiceNo)}</span></div>
+  ${bill.deviceNo ? `<div class="row tiny"><span>Device no.</span><span>${esc(bill.deviceNo)}</span></div>` : ''}
   <div class="row small"><span>Date</span><span>${esc(bill.dateText)}</span></div>
   <div class="row small"><span>Order type</span><span class="b">${esc(orderTypeLabel(bill.orderType, bill.table))}</span></div>
   ${bill.orderNo ? `<div class="row"><span>Order no.</span><span class="b">${esc(bill.orderNo)}</span></div>` : ''}
@@ -136,7 +137,7 @@ export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: b
     mark: bill.status === 'void' ? 'VOID' : bill.status === 'refunded' ? 'REFUNDED' : undefined,
     logoUrl: brand.logo.startsWith('https://') ? brand.logo : undefined,
     bill: {
-      invoiceNo: bill.invoiceNo, dateText: dateTimeText(bill.createdAt ? new Date(bill.createdAt) : new Date(), brand.timezone),
+      invoiceNo: bill.invoiceNo || bill.deviceNo, deviceNo: bill.invoiceNo ? bill.deviceNo : undefined, dateText: dateTimeText(bill.createdAt ? new Date(bill.createdAt) : new Date(), brand.timezone),
       orderType: bill.orderType, table: bill.tableId, orderNo: opts.detail.orderNo, cashier: bill.cashier, customerPhone: bill.customerPhone,
       customerAddress: bill.customerAddress, lines: bill.lines, discount: bill.discount, perHead: bill.perHead,
       deliveryCharge: bill.deliveryCharge, payments: received.map(p => ({ label: PAYMENT_LABEL[p.method], amount: p.amount })),
@@ -146,7 +147,10 @@ export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: b
   });
 }
 
-export interface KitchenPaper extends TicketHead {
+/** dayNo: 12, or A7 when it was taken without internet. */
+export interface KitchenPaper extends Omit<TicketHead, 'dayNo' | 'orderId'> {
+  orderId?: string;
+  dayNo: number | string;
   kind: 'kot' | 'cancel'; duplicate: boolean; lines: TicketLine[]; reason: string; createdBy: string;
 }
 

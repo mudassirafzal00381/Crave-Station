@@ -13,6 +13,7 @@ import { fetchCosts, fetchGaps, fetchIngredients, fetchMoves, fetchRecipes } fro
 import { fetchAlerts, fetchAttendance, fetchCashReport, fetchEmployees, fetchMovements, fetchPermissions, fetchShift, fetchStaffPayments, fetchTills } from './staffcash';
 import { fetchDashboard, fetchReport } from './owner';
 import { fetchBoard, fetchPapers, fetchPrintProblems, fetchStations } from './kitchen';
+import { fetchDevices } from './devices';
 import { formatQty } from '../lib/units';
 
 export const LIVE_MS = 5_000;
@@ -87,6 +88,7 @@ export const useKitchenBoard = () => useQuery({ queryKey: [...keys.kitchen, 'boa
 export const useKitchenPapers = () => useQuery({ queryKey: [...keys.kitchen, 'papers'], queryFn: fetchPapers, refetchInterval: 15_000 });
 export const usePrintProblems = () => useQuery({ queryKey: [...keys.kitchen, 'problems'], queryFn: fetchPrintProblems, refetchInterval: 15_000 });
 export const useStations = () => useQuery({ queryKey: [...keys.kitchen, 'stations'], queryFn: fetchStations, staleTime: 60_000 });
+export const useDevices = () => useQuery({ queryKey: [...keys.reports, 'devices'], queryFn: fetchDevices });
 export const useDay = (date: string) => useQuery({ queryKey: [...keys.reports, 'day', date], queryFn: () => fetchDay(date || undefined) });
 export const useDayCloses = () => useQuery({ queryKey: [...keys.reports, 'closes'], queryFn: fetchDayCloses });
 export const useCashierReport = (from: string, to: string) =>

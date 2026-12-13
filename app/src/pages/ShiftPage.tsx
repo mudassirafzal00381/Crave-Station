@@ -10,8 +10,11 @@ import {
   addMovement, closeShift, EXPENSE_CATEGORIES, MOVE_LABEL, NOTES, openShift, reverseMovement, setDeviceTill,
   type Movement, type OpenShift, type Shift, type TillState,
 } from '../data/staffcash';
+import { LOCAL_SHIFT } from '../data/local';
+import { useOutbox } from '../data/outbox';
 import { dateTimeText } from '../lib/businessDate';
 import { amountOrNull, readCounts } from '../lib/cashCount';
+import { useOnline } from '../lib/net';
 import { can } from '../lib/roles';
 import { useBrand } from '../state/brand';
 import { ApprovalModal } from '../ui/ApprovalModal';
@@ -213,6 +216,8 @@ export function ShiftPage() {
   const [modal, setModal] = useState<'expense' | 'withdraw' | 'close' | null>(null);
   const [closed, setClosed] = useState<Shift | null>(null);
   const s = q.data?.shift;
+  const online = useOnline();
+  const waiting = useOutbox(o => o.entries.filter(e => e.status !== 'sent').length);
   const done = () => setModal(null);
   let body: ReactNode = null;
   if (q.data && closed) {
@@ -237,11 +242,12 @@ export function ShiftPage() {
             </div>
             <div className="row wrap">
               <Button size="lg" onClick={() => setModal('expense')}>Cash expense</Button>
-              <Button size="lg" onClick={() => setModal('withdraw')}>Take cash out</Button>
-              <Button size="lg" variant="primary" disabled={!s.canClose} onClick={() => setModal('close')}>Close shift</Button>
+              <Button size="lg" disabled={!online || s.id === LOCAL_SHIFT} onClick={() => setModal('withdraw')}>Take cash out</Button>
+              <Button size="lg" variant="primary" disabled={!s.canClose || !online || waiting > 0} onClick={() => setModal('close')}>Close shift</Button>
             </div>
           </div>
-          {!s.canClose && <p className="small muted">Only {s.openedByName} or a manager can close this shift.</p>}
+          {(!online || waiting > 0) && <p className="small muted">{online ? 'Some entries of this device are still being sent.' : 'No internet:'} Cash can be taken out with a manager PIN, and the shift can be closed, when everything has been sent.</p>}
+          {!s.canClose && s.id !== LOCAL_SHIFT && <p className="small muted">Only {s.openedByName} or a manager can close this shift.</p>}
         </section>
         <section className="card stack" aria-label="Cash taken out"><h2>Cash taken out in this shift</h2><MovementList shiftId={s.id} canReverse={can(profile, 'cash_review')} /></section>
       </>

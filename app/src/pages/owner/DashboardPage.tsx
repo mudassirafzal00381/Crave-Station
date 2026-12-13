@@ -22,6 +22,7 @@ import { toastError } from '../../ui/toast';
 const ALERT: Record<AlertKind, { label: string; badge: string }> = {
   cash_shortage: { label: 'Cash short', badge: 'badge-red' }, void: { label: 'Void', badge: 'badge-amber' },
   refund: { label: 'Refund', badge: 'badge-amber' }, large_discount: { label: 'Large discount', badge: 'badge-amber' },
+  offline_price: { label: 'Made without internet', badge: 'badge-amber' }, offline_removed: { label: 'Entry removed', badge: 'badge-red' },
 };
 const hour = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 

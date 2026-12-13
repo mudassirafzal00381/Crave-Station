@@ -88,6 +88,8 @@ export interface Order {
   customerAddress: string;
   /** Set once the order is on a bill (printed or paid). */
   billId: string | null;
+  /** Number for the kitchen when it was taken without internet: A7. */
+  paperNo?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -103,7 +105,12 @@ export type BillStatus = 'open' | 'paid' | 'partially_refunded' | 'refunded' | '
 
 /** A bill never changes after it is made; corrections are adjustments. */
 export interface Bill {
-  id: string; invoiceNo: string; businessDate: string; orderType: OrderType; tableId: number | null; orderIds: string[];
+  id: string;
+  /** Number of the server, without gaps; '' until the bill has arrived there. */
+  invoiceNo: string;
+  /** Number of the device that made it: A-0012. '' on bills from before migration 0024. */
+  deviceNo: string;
+  businessDate: string; orderType: OrderType; tableId: number | null; orderIds: string[];
   lines: OrderLine[]; subtotal: number; discount: number; serviceChargePercent: number; serviceCharge: number;
   taxPercent: number; tax: number; perHead: number; deliveryCharge: number; total: number;
   customerPhone: string; customerAddress: string; cashier: string; createdAt: string;

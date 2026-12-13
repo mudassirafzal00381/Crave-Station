@@ -4,6 +4,9 @@ import { deviceLabel } from '../lib/device';
 import { toPaisa, toRupees } from '../lib/money';
 import { check } from '../lib/supabase';
 import { call, client } from './api';
+import { read } from './cached';
+import { LOCAL_SHIFT, movementsWith, overlay, shiftWith } from './local';
+import { submit } from './outbox';
 import type { Permission, Role } from './types';
 
 const device = () => ({ p_device: deviceLabel() });
@@ -26,7 +29,8 @@ export async function setDeviceTill(tillId: number): Promise<void> {
 export interface OpenShift { id: number; openedBy: string; openedByName: string; openedAt: string; openingCash: number; canClose: boolean }
 /** elsewhere: the own shift that is still open on another till. */
 export interface TillState { tillId: number; till: string; shift: OpenShift | null; elsewhere: string | null }
-export async function fetchShift(): Promise<TillState> {
+export const fetchShift = async (): Promise<TillState> => overlay(await read('shift', loadShift), shiftWith);
+async function loadShift(): Promise<TillState> {
   const r = (await call('current_shift', device())) as Raw;
   const s = r.shift as Raw | null;
   return {
@@ -37,7 +41,7 @@ export async function fetchShift(): Promise<TillState> {
   };
 }
 export async function openShift(a: { key: string; opening: number; note: string }): Promise<void> {
-  await call('open_shift', { p_key: a.key, p_opening: toRupees(a.opening), p_note: a.note, ...device() });
+  await submit('shift', a.key, () => ({ label: 'Opening of the shift', amount: a.opening, data: { opening: toRupees(a.opening), note: a.note } }));
 }
 
 // ── Cash out of the drawer ─────────────────────────────────────────────────
@@ -49,6 +53,9 @@ export interface Movement {
   /** Made by a supplier or salary payment: it is cancelled there. */ fromElsewhere: boolean;
 }
 export async function fetchMovements(shiftId: number): Promise<Movement[]> {
+  return overlay(shiftId === LOCAL_SHIFT ? { value: [], at: Number.MAX_SAFE_INTEGER } : await read(`movements:${shiftId}`, () => loadMovements(shiftId)), movementsWith);
+}
+async function loadMovements(shiftId: number): Promise<Movement[]> {
   const rows = check(await client().from('cash_movements').select('*').eq('cash_session_id', shiftId).order('id', { ascending: false }));
   return rows.map(r => ({
     id: r.id, kind: r.kind as MoveKind, amount: toPaisa(r.amount), category: r.category, reason: r.reason_text, approvedBy: r.approved_by_name, createdBy: r.created_by_name,
@@ -56,9 +63,10 @@ export async function fetchMovements(shiftId: number): Promise<Movement[]> {
   }));
 }
 export async function addMovement(m: { key: string; kind: 'expense' | 'withdrawal' | 'drop'; amount: number; category: string; reason: string }, approvalId?: string): Promise<void> {
-  await call('add_cash_movement', {
-    p_key: m.key, p_approval: approvalId ?? null, p_movement: { kind: m.kind, amount: toRupees(m.amount), category: m.category, reason: m.reason }, ...device(),
-  });
+  // A withdrawal needs the PIN of a manager, and only the server can check it.
+  await submit('cash', m.key, () => ({
+    label: m.category || MOVE_LABEL[m.kind], amount: m.amount, data: { kind: m.kind, amount: toRupees(m.amount), category: m.category, reason: m.reason },
+  }), approvalId);
 }
 export async function reverseMovement(id: number, reason: string): Promise<void> {
   await call('reverse_cash_movement', { p_id: id, p_reason: reason, ...device() });

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { billNumber } from '../data/local';
 import { orderLabel } from '../data/mappers';
 import { useBills } from '../data/queries';
 import { shortTime } from '../lib/businessDate';
@@ -22,7 +23,7 @@ export function BillsPage() {
   const [search, setSearch] = useState('');
   const bills = useBills(date);
   const q = search.trim().toLowerCase();
-  const list = (bills.data ?? []).filter(b => !q || [b.invoiceNo, b.cashier, orderLabel(b), b.customerPhone].some(x => x.toLowerCase().includes(q)));
+  const list = (bills.data ?? []).filter(b => !q || [b.invoiceNo, b.deviceNo, b.cashier, orderLabel(b), b.customerPhone].some(x => x.toLowerCase().includes(q)));
   return (
     <div className="stack">
       <h1>Bill history</h1>
@@ -40,7 +41,7 @@ export function BillsPage() {
               <tbody>
                 {list.map(b => (
                   <tr key={b.id} data-testid="bill-row">
-                    <td><Link className="btn btn-ghost" to={`/bills/${b.id}`}>{b.invoiceNo}</Link></td>
+                    <td><Link className="btn btn-ghost" to={`/bills/${b.id}`}>{billNumber(b)}</Link>{b.deviceNo && <div className="small muted">{b.invoiceNo ? b.deviceNo : 'not sent yet'}</div>}</td>
                     <td>{b.businessDate}<br /><span className="small muted">{b.createdAt && shortTime(new Date(b.createdAt), brand.timezone)}</span></td>
                     <td>{orderLabel(b)}</td>
                     <td>{b.cashier}</td>

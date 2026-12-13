@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchBrandRow } from '../data/api';
 import { useAuth } from '../auth/AuthContext';
 import { applyBrandToDocument, buildDefaults, normalizeBrand, type Brand } from '../lib/brand';
-import { saveSnapshot } from '../lib/localdb';
+import { dayRule } from '../data/outbox';
 
 const defaults = buildDefaults();
 const BrandContext = createContext<Brand>(defaults);
@@ -21,8 +21,8 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   const brand = useMemo(() => (q.data ? normalizeBrand(q.data as Record<string, unknown>, defaults) : defaults), [q.data]);
   useEffect(() => {
     applyBrandToDocument(brand);
-    if (q.data) void saveSnapshot('brand', brand);
-  }, [brand, q.data]);
+    if (signedIn) { dayRule.cutoff = brand.businessDayCutoffHour; dayRule.timezone = brand.timezone; }
+  }, [brand, signedIn]);
   return <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>;
 }
 

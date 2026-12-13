@@ -167,18 +167,17 @@ test('bill made first and paid later; a void bill stays in the history', async (
   await expect(page.getByTestId('bill-row')).toHaveCount(2);
 });
 
-test('connection lost while settling: pressing again makes one bill', async ({ page }) => {
+test('connection lost while settling: the cashier goes on, and it stays one bill', async ({ page }) => {
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   await takeawayOrder(page);
   await nav(page, 'Billing');
   await page.getByTestId('open-bill').click();
-  mock.loseAnswerOf = 'create_bill';
-  const settle = page.getByRole('button', { name: 'Settle & show receipt' });
-  await settle.click();
-  await expect(page.locator('.toast.error')).toBeVisible();
-  await settle.click();
+  mock.loseAnswerOf = 'sync_push';
+  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
+  // The bill did arrive, only its answer got lost: the receipt shows the number of the device, and the same key is sent again.
   await expect(page).toHaveURL(/\/receipt\//);
+  await expect(page.getByTestId('pending')).toHaveCount(0, { timeout: 20_000 });
   expect((await mock.sql('select (select count(*)::int from bills) b, (select count(*)::int from payments) p'))[0]).toEqual({ b: 1, p: 1 });
 });
 

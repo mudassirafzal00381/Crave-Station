@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { groupBills } from '../data/api';
+import { billNumber } from '../data/local';
 import { useKitchenBoard, useOrders, useTables, useUnpaidBills } from '../data/queries';
 import { computeBill } from '../lib/bill';
 import { readyOrders } from '../lib/kitchen';
@@ -77,7 +78,7 @@ export function TablesPage() {
           <div className="stack">
             <Button variant="primary" size="lg" block onClick={() => startOrder(picked)}>+ Add items (add-on order)</Button>
             {byTable.has(picked) && <Button variant="success" size="lg" block onClick={() => navigate(`/billing/${picked}`)}>Bill this table</Button>}
-            {printed.has(picked) && <Button variant="success" size="lg" block onClick={() => navigate(`/bills/${printed.get(picked)!.id}`)}>Take payment (bill {printed.get(picked)!.invoiceNo})</Button>}
+            {printed.has(picked) && <Button variant="success" size="lg" block onClick={() => navigate(`/bills/${printed.get(picked)!.id}`)}>Take payment (bill {billNumber(printed.get(picked)!)})</Button>}
           </div>
         </Modal>
       )}

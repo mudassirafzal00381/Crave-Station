@@ -14,7 +14,7 @@ const str = (v: unknown) => (v == null ? '' : String(v));
 const paisaOrNull = (v: unknown) => (v == null ? null : toPaisa(v));
 const list = (v: unknown) => (Array.isArray(v) ? (v as Raw[]) : []);
 
-export type AlertKind = 'cash_shortage' | 'void' | 'refund' | 'large_discount';
+export type AlertKind = 'cash_shortage' | 'void' | 'refund' | 'large_discount' | 'offline_price' | 'offline_removed';
 export interface DashboardAlert { id: number; kind: AlertKind; message: string; at: string; seen: boolean; billId: string | null; shiftDay: string | null }
 export interface Activity { id: number; at: string; who: string; role: string; action: string; record: string; amount: number | null; details: string }
 export interface Point { key: string; sales: number; bills: number }
