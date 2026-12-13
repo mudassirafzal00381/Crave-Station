@@ -17,14 +17,66 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 6B — Purchase management and stock control** (owner brief 2026-12-12: docs/phases/phase-6b-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0016 and 0017 wait for 0013–0015
 - [x] **Phase 7 (owner brief) — Staff and cash management** (docs/phases/phase-7-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0018 and 0019 wait for 0013–0017
 - [x] **Phase 8 (owner brief) — Kitchen flow** (docs/phases/phase-8-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0020 and 0021 wait for 0013–0019; real printers NOT VERIFIED
+- [x] **Phase 9 (owner brief) — Owner mobile dashboard and reports** (docs/phases/phase-9-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0022 and 0023 wait for 0013–0021; phone messages NOT VERIFIED
 - [ ] Phase 6 — Order taking, kitchen and printing — its whole list was built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes (A9)
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
 - [ ] Phase 9 — Staff and cash — its whole list was built in the owner's Phase 7; owner to decide what this slot becomes (A8)
-- [ ] Phase 10 — Reports and owner mobile dashboard (live dashboard, PDF and Excel reports)
+- [ ] Phase 10 — Reports and owner mobile dashboard — its whole list was built in the owner's Phase 9; owner to decide what this slot becomes (A10)
 - [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 9 (owner brief) — Owner mobile dashboard and reports
+
+**Code finished 2026-12-13** on branch `crave-station` (brief:
+docs/phases/phase-9-brief.md; how to use it: docs/OWNER-DASHBOARD.md). **Not live
+yet:** migrations 0022 and 0023 are tested in memory only; 0013 is still not live
+(checked 2026-12-13). Nothing is pushed.
+
+| Brief item | Done as |
+|---|---|
+| Installable PWA | `/owner` with its own sign-in, manifest and home-screen icon; owner and manager only, checked by the database too |
+| Live dashboard | one call, `owner_dashboard(from, to)`: all figures of the brief, hourly / 14-day / 12-month charts, top items, low stock, dues, open shifts, alerts, activity. Realtime on ten tables, once a minute as a safety net |
+| Date filter | today, week (from Monday), month (from the 1st), custom (up to 800 days) |
+| Reports | 14 reports from one function, `owner_report(name, from, to)`; the screen, the PDF (pdf-lib) and the Excel file (exceljs) are drawn from the same answer |
+| Alerts | void, refund, discount above the approval limit, cash shortage: rows in `owner_alerts`, written by the database |
+| Phone messages | Edge Function push-alerts (written and tested, **not deployed**); the owner sets the keys |
+| Read-only | the dashboard functions are STABLE: Postgres itself refuses any write |
+
+Go-live order: first the lists below up to 0021, then 0022 and 0023, both
+advisors, tests/sql/phase9-dashboard-check.sql must answer "PHASE9 RESULT: PASS",
+regenerate app/src/lib/database.types.ts, and only then push the app. Messages
+are a separate, optional step (docs/OWNER-DASHBOARD.md).
+
+Phase 9 decisions:
+
+- **D65:** Estimated profit = sales − refunds − tax − food cost − expenses, as in
+  the brief. Wasted food is shown beside it and not taken off.
+- **D66:** The food cost of each sold line is kept on the day of the sale
+  (`bill_item_costs`), so later recipe or price changes do not rewrite old months.
+  Every stock movement is rounded to the paisa before adding, so days, months and
+  items give the same total.
+- **D67:** Voids, refunds and large discounts appear only in the dashboard; the red
+  bar on the owner's POS screens stays for cash shortages.
+- **D68:** `bills`, `payments` and other money tables are now in the live channel.
+  Supabase sends a row only to those who may read it; the kitchen gets none.
+- **D69:** The audit report holds at most 5000 rows per file and says so.
+- **D70:** The PDF uses the built-in Latin fonts; Urdu letters become "?". Excel and
+  the screen show Urdu correctly.
+- **A10:** The old list slot Phase 10 is covered by this phase; the owner decides
+  what it becomes.
+
+Tests (2026-12-13): app `npm test` 259 passed (23 files); root `npm test` 67 passed, 6
+skipped (live tests without keys); Playwright 37 passed, the owner screens also against
+the production build with the security headers of vercel.json; lint, typecheck and build
+clean. The dashboard equals tests/sql/phase9-manual-totals.sql for today and for five
+weeks of made-up trading. All 28 report files were opened again by a second program
+(PyMuPDF, openpyxl), and the PDFs looked at. No page is wider than the screen at 380 px.
+
+NOT VERIFIED: the dashboard and Realtime on the live project; installing on a real
+Android phone and iPhone; phone messages end to end (encryption checked against
+the example of RFC 8291, delivery by Google/Apple not tried).
 
 ## Phase 8 (owner brief) — Kitchen flow
 
