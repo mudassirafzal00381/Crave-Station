@@ -11,7 +11,7 @@ export function can(who: Who | null | undefined, permission: Permission): boolea
   return !!who && (who.role === 'owner' || who.permissions.includes(permission));
 }
 
-export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash';
+export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash' | 'owner';
 
 const NEEDS: Record<Screen, Permission | null> = {
   tables: 'orders', order: 'orders', billing: 'orders', bills: 'orders',
@@ -21,10 +21,12 @@ const NEEDS: Record<Screen, Permission | null> = {
   losses: 'losses',
   staff: 'staff', payroll: 'payroll', permissions: 'owner_settings', settings: 'settings',
   shift: 'cash', cash: 'cash_review',
+  owner: 'reports', // and only owner and manager, see canUse
 };
 
 export function canUse(who: Who | null | undefined, screen: Screen): boolean {
   const p = NEEDS[screen];
+  if (screen === 'owner' && who?.role !== 'owner' && who?.role !== 'manager') return false;
   return !!who && (p === null || can(who, p));
 }
 

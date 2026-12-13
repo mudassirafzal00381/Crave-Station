@@ -17,6 +17,7 @@ const LINKS: { to: string; label: string; screen: Screen }[] = [
   { to: '/bills', label: 'Bills', screen: 'bills' },
   { to: '/shift', label: 'Shift', screen: 'shift' },
   { to: '/reports', label: 'Reports', screen: 'reports' },
+  { to: '/owner', label: 'Dashboard', screen: 'owner' },
   { to: '/menu', label: 'Menu', screen: 'menu' },
   { to: '/stock', label: 'Stock', screen: 'stock' },
   { to: '/losses', label: 'Losses', screen: 'losses' },

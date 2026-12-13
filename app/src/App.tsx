@@ -31,6 +31,9 @@ const EmployeesPage = lazy(() => import('./pages/EmployeesPage'));
 const AttendancePage = lazy(() => import('./pages/AttendancePage'));
 const PermissionsPage = lazy(() => import('./pages/PermissionsPage'));
 const CashPage = lazy(() => import('./pages/CashPage'));
+const OwnerLayout = lazy(() => import('./pages/owner/OwnerLayout'));
+const DashboardPage = lazy(() => import('./pages/owner/DashboardPage'));
+const OwnerReportsPage = lazy(() => import('./pages/owner/ReportsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 function Home() {
@@ -53,6 +56,11 @@ export function App() {
       <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/owner/login" element={<LoginPage ownerApp />} />
+          <Route path="/owner" element={<RequireRole screen="owner"><OwnerLayout /></RequireRole>}>
+            <Route index element={<DashboardPage />} />
+            <Route path="reports/:name?" element={<OwnerReportsPage />} />
+          </Route>
           <Route element={<RequireRole><AppShell /></RequireRole>}>
             <Route path="/tables" element={<RequireRole screen="tables"><TablesPage /></RequireRole>} />
             <Route path="/order" element={<RequireRole screen="order"><OrderPage /></RequireRole>} />

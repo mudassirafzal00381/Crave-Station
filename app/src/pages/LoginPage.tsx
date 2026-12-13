@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { homeFor } from '../lib/roles';
+import { swapManifest } from '../lib/ownerApp';
+import { canUse, homeFor } from '../lib/roles';
 import { callAuthFunction } from '../lib/supabase';
 import { useBrand } from '../state/brand';
 import { Button } from '../ui/Button';
@@ -74,10 +75,11 @@ function FirstRunSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function LoginPage() {
+/** ownerApp: the sign-in of the owner app, which goes on to the dashboard. */
+export function LoginPage({ ownerApp = false }: { ownerApp?: boolean }) {
   const { status, profile, endReason, signInOwner, signInPin } = useAuth();
   const brand = useBrand();
-  const [mode, setMode] = useState<'pin' | 'owner'>('pin');
+  const [mode, setMode] = useState<'pin' | 'owner'>(ownerApp ? 'owner' : 'pin');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [email, setEmail] = useState('');
@@ -91,7 +93,9 @@ export function LoginPage() {
     callAuthFunction<{ needsSetup?: boolean }>('setup_status').then(r => setNeedsSetup(!!r.needsSetup)).catch(() => setNeedsSetup(false));
   }, [setupDone]);
 
-  if (status === 'signedIn' && profile) return <Navigate to={homeFor(profile)} replace />;
+  useEffect(() => { swapManifest(ownerApp); }, [ownerApp]);
+
+  if (status === 'signedIn' && profile) return <Navigate to={ownerApp && canUse(profile, 'owner') ? '/owner' : homeFor(profile)} replace />;
 
   const run = async (fn: () => Promise<void>) => {
     setErr(''); setBusy(true);

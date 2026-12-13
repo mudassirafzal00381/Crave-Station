@@ -106,7 +106,7 @@ export async function fetchCashReport(date?: string): Promise<CashReport> {
 
 export interface OwnerAlert { id: number; message: string; at: string; date: string }
 export async function fetchAlerts(): Promise<OwnerAlert[]> {
-  const rows = check(await client().from('owner_alerts').select('id, message, created_at').is('seen_at', null).order('id'));
+  const rows = check(await client().from('owner_alerts').select('id, message, created_at').eq('kind', 'cash_shortage').is('seen_at', null).order('id'));
   return rows.map(r => ({ id: r.id, message: r.message, at: r.created_at, date: /on (\d{4}-\d{2}-\d{2}):/.exec(r.message)?.[1] ?? '' }));
 }
 export async function seenAlert(id: number): Promise<void> {

@@ -1,6 +1,6 @@
 // React Query hooks: one cache for the whole app; screens that change often
 // (tables, orders, open bills) refresh every few seconds so several tablets agree.
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 import {
   fetchActiveOrders, fetchApprovers, fetchBillDetail, fetchBills, fetchCashierReport, fetchDay, fetchDayCloses, fetchMenu,
   fetchOrderItems, fetchTables,
@@ -11,6 +11,7 @@ import {
 } from './purchasing';
 import { fetchCosts, fetchGaps, fetchIngredients, fetchMoves, fetchRecipes } from './stock';
 import { fetchAlerts, fetchAttendance, fetchCashReport, fetchEmployees, fetchMovements, fetchPermissions, fetchShift, fetchStaffPayments, fetchTills } from './staffcash';
+import { fetchDashboard, fetchReport } from './owner';
 import { fetchBoard, fetchPapers, fetchPrintProblems, fetchStations } from './kitchen';
 import { formatQty } from '../lib/units';
 
@@ -27,6 +28,7 @@ export const keys = {
   shift: ['shift'] as const,
   payroll: ['payroll'] as const,
   kitchen: ['kitchen'] as const,
+  owner: ['owner'] as const,
 };
 
 /** After anything that changes orders or money. */
@@ -68,6 +70,12 @@ export const useShift = (enabled = true) => useQuery({ queryKey: [...keys.shift,
 export const useTills = () => useQuery({ queryKey: [...keys.shift, 'tills'], queryFn: fetchTills });
 export const useMovements = (shiftId: number) => useQuery({ queryKey: [...keys.shift, 'moves', shiftId], queryFn: () => fetchMovements(shiftId) });
 export const useCashReport = (date: string) => useQuery({ queryKey: [...keys.shift, 'report', date], queryFn: () => fetchCashReport(date || undefined), refetchInterval: 30_000 });
+/** Realtime asks again at every change; once a minute is for a lost connection and for the next day. */
+export const useDashboard = (from: string, to: string) =>
+  useQuery({ queryKey: [...keys.owner, 'dashboard', from, to], queryFn: () => fetchDashboard(from, to), refetchInterval: 60_000, placeholderData: keepPreviousData });
+/** A report stays still while it is read. */
+export const useReport = (name: string, from: string, to: string) =>
+  useQuery({ queryKey: ['owner-report', name, from, to], queryFn: () => fetchReport(name, from, to), placeholderData: keepPreviousData, refetchOnWindowFocus: false });
 export const useAlerts = () => useQuery({ queryKey: [...keys.shift, 'alerts'], queryFn: fetchAlerts, refetchInterval: 60_000 });
 export const useEmployees = () => useQuery({ queryKey: [...keys.payroll, 'list'], queryFn: fetchEmployees });
 export const useStaffPayments = (month: string) => useQuery({ queryKey: [...keys.payroll, 'payments', month], queryFn: () => fetchStaffPayments({ month }) });

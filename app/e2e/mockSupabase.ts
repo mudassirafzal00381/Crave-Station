@@ -5,6 +5,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import type { Page, Route, WebSocketRoute } from '@playwright/test';
 import { addUser, as, createDb, openShift, type TestUser } from '../db/harness';
+import { seedMonths } from '../db/seedMonths';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
 
@@ -34,8 +35,11 @@ const SEED = `
   -- What Supabase Realtime reads from the write-ahead log.
   create function public.e2e_changed() returns trigger language plpgsql security definer as $$
     begin perform pg_notify('changes', tg_table_name || ' ' || tg_op || ' ' || new.id); return null; end $$;
-  create trigger e2e_changed after insert or update on public.kitchen_tickets for each row execute function public.e2e_changed();
-  create trigger e2e_changed after insert or update on public.kitchen_prints for each row execute function public.e2e_changed();`;
+  do $$ declare t record; begin
+    for t in select tablename from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename in ('kitchen_tickets', 'kitchen_prints', 'bills', 'payments', 'bill_adjustments',
+        'cash_sessions', 'cash_movements', 'expense_ledger', 'owner_alerts', 'goods_receipts', 'supplier_payments', 'stock_losses') loop
+      execute format('create trigger e2e_changed after insert or update on public.%I for each row execute function public.e2e_changed()', t.tablename);
+    end loop; end $$;`;
 
 /** A browser listening to table changes. */
 interface Listener { ws: WebSocketRoute; topic: string; joinRef: string | null; user: TestUser | null; bindings: { id: number; table: string }[] }
@@ -46,6 +50,16 @@ async function makeBase() {
   await db.exec(SEED);
   return { db, users: [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
     await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)] };
+}
+
+/** Five weeks of made-up trading, for the owner's dashboard. */
+let months: ReturnType<typeof makeBase> | null = null;
+async function makeMonths() {
+  const { db, users } = await makeBase();
+  const [ali, sara, boss] = users as [TestUser, TestUser, TestUser];
+  const sana = await addUser(db, 'sana', 'cashier', '6402');
+  await seedMonths(db, { owner: boss, manager: sara, cashiers: [ali, sana] }, { days: 34, billsPerDay: 7, billsToday: 12 });
+  return { db, users: [...users, sana] };
 }
 
 const b64url = (s: string) => Buffer.from(s).toString('base64url');
@@ -79,11 +93,10 @@ export class MockSupabase {
   private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
 
   /** shift: false = the test opens the shift itself. */
-  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean } = {}): Promise<MockSupabase> {
-    base ??= makeBase();
-    const { db, users } = await base;
+  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean } = {}): Promise<MockSupabase> {
+    const { db, users } = await (opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
     const mock = new MockSupabase(await db.clone() as PGlite, users);
-    if (opts.shift !== false) await openShift(mock.db, users[0]!);
+    if (opts.shift !== false && !opts.months) await openShift(mock.db, users[0]!);
     if (opts.realtime !== false) await mock.db.listen('changes', msg => void mock.announce(msg));
     await mock.attach(page);
     return mock;
@@ -126,6 +139,11 @@ export class MockSupabase {
     return (await this.db.query<T>(query, params)).rows;
   }
 
+  /** Calls a database function as this user, like another till would. */
+  async as<T = unknown>(username: string, fn: string, args: Row): Promise<T> {
+    return await this.rpc(this.users.find(u => u.username === username)!, fn, args) as T;
+  }
+
   private async handle(route: Route) {
     const req = route.request();
     const url = new URL(req.url());
@@ -136,6 +154,7 @@ export class MockSupabase {
     const user = this.userFrom(req.headers()['authorization']);
     try {
       if (url.pathname.startsWith('/functions/v1/crave-auth')) return await this.authFunction(user, req.postDataJSON() ?? {}, json);
+      if (url.pathname === '/functions/v1/push-alerts') return await json(200, { key: null });
       if (url.pathname === '/auth/v1/user') {
         return user ? await json(200, { id: user.id, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {} })
           : await json(401, { message: 'invalid token' });

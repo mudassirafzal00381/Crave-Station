@@ -16,6 +16,12 @@ export default defineConfig(({ mode }) => {
   const key = env.CRAVE_SUPABASE_PUBLISHABLE_KEY ?? '';
   if (/service_role|sb_secret_/.test(key)) throw new Error('CRAVE_SUPABASE_PUBLISHABLE_KEY must be the publishable key');
 
+  const ownerManifest = JSON.stringify({
+    id: '/owner', name: `${brand.name} Owner`, short_name: 'Owner', description: `${brand.name} sales, live`, start_url: '/owner', scope: '/owner', display: 'standalone',
+    orientation: 'portrait', theme_color: brand.theme.background, background_color: brand.theme.background,
+    icons: ['any', 'maskable'].map(purpose => ({ src: '/icon.png', sizes: '512x512', type: 'image/png', purpose })),
+  });
+
   return {
     define: {
       __SUPABASE_URL__: JSON.stringify(url),
@@ -28,6 +34,14 @@ export default defineConfig(({ mode }) => {
         name: 'brand-title',
         transformIndexHtml: (html: string) =>
           html.replace('%BRAND_NAME%', String(brand.name).replace(/[<>&"]/g, '')),
+      },
+      {
+        // /owner is installable as an app of its own (src/lib/ownerApp.ts).
+        name: 'owner-manifest',
+        generateBundle() { this.emitFile({ type: 'asset', fileName: 'owner.webmanifest', source: ownerManifest }); },
+        configureServer(server) {
+          server.middlewares.use('/owner.webmanifest', (_req, res) => { res.setHeader('content-type', 'application/manifest+json'); res.end(ownerManifest); });
+        },
       },
       VitePWA({
         registerType: 'autoUpdate',
@@ -47,6 +61,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          importScripts: ['/push-sw.js'], // messages of the owner app
+          globIgnores: ['**/reportPdf-*.js', '**/reportExcel-*.js'], // large, only for the owner, loaded when wanted
           navigateFallback: '/index.html',
           // Never cache Supabase API calls in the service worker: data must be live.
           navigateFallbackDenylist: [/^\/api\//],
