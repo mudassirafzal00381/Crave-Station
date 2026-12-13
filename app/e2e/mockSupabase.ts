@@ -5,7 +5,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import type { Page, Route, WebSocketRoute } from '@playwright/test';
 import { createHmac, randomUUID } from 'node:crypto';
-import { addSession, addUser, as, createDb, openShift, type TestUser } from '../db/harness';
+import { addSession, addUser, as, createDb, openShift, restoredCopy, type TestUser } from '../db/harness';
 import { seedMonths } from '../db/seedMonths';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
@@ -76,6 +76,15 @@ async function makeMonths() {
   return { db, users: [...users, sana] };
 }
 
+/** The same shop, but in a blank database into which a backup of it was restored. */
+let restored: ReturnType<typeof makeBase> | null = null;
+async function makeRestored() {
+  const old = await (months ??= makeMonths());
+  const db = await restoredCopy(old.db);
+  // Sign-ins and authenticator apps are not in a backup.
+  return { db, users: old.users.map(u => ({ ...u, session: undefined })) };
+}
+
 const b64url = (s: string) => Buffer.from(s).toString('base64url');
 function fakeJwt(u: TestUser) {
   const now = Math.floor(Date.now() / 1000);
@@ -114,10 +123,10 @@ export class MockSupabase {
   private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
 
   /** shift: false = the test opens the shift itself. */
-  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean } = {}): Promise<MockSupabase> {
-    const { db, users } = await (opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
+  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean; restored?: boolean } = {}): Promise<MockSupabase> {
+    const { db, users } = await (opts.restored ? (restored ??= makeRestored()) : opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
     const mock = new MockSupabase(await db.clone() as PGlite, users);
-    if (opts.shift !== false && !opts.months) await openShift(mock.db, users[0]!);
+    if (opts.shift !== false && !opts.months && !opts.restored) await openShift(mock.db, users[0]!);
     if (opts.realtime !== false) await mock.db.listen('changes', msg => void mock.announce(msg));
     await mock.attach(page);
     return mock;

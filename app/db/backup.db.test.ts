@@ -7,29 +7,23 @@ import { createHash } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { PGlite } from '@electric-sql/pglite';
-import { pgDump } from '@electric-sql/pglite-tools/pg_dump';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import { addUser, as, createDb, type TestUser } from './harness';
+import { addUser, as, backupLib, createDb, pgClient as client, readBackup, restoredCopy, type TestUser } from './harness';
 import { seedMonths } from './seedMonths';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
-const load = (name: string): Promise<Any> => import(/* @vite-ignore */ new URL(`../../backup/${name}`, import.meta.url).href);
 const PASS = 'made-up passphrase for tests only';
 
 let lib: Any, backup: Any, db: PGlite, owner: TestUser, ali: TestUser, s3: Server, env: Record<string, string>;
 const files = new Map<string, Buffer>();
 
-/** The pg driver sends a text with several statements as it is; PGlite has a function of its own for that. */
-const client = (pg: PGlite) => ({ pg, query: async (sql: string, params?: unknown[]) => (params ? pg.query<Any>(sql, params) : (await pg.exec(sql)).at(-1) ?? { rows: [] }) });
 const blank = async () => client(await PGlite.create({ extensions: { pgcrypto } }));
-/** This pg_dump shares our only connection and leaves its transaction open. */
-const dumpOf = (pg: PGlite) => async (args: string[]) => { const f = await pgDump({ pg, args }); await pg.exec('rollback; reset all'); return f.text(); };
-const read = () => lib.collect(client(db), dumpOf(db), 'abcdefghijklmnopqrst');
+const read = () => readBackup(db);
 const target = async (m: Any) => { const t = await blank(); await lib.imitateSupabase(t, m); return t; };
 
 beforeAll(async () => {
-  lib = await load('lib.mjs'); backup = await load('backup.mjs');
+  lib = await backupLib(); backup = await backupLib('backup.mjs');
   db = await createDb();
   owner = await addUser(db, 'boss', 'owner', null);
   const sara = await addUser(db, 'sara', 'manager', '7391');
@@ -112,13 +106,7 @@ describe('the restored database', () => {
   let bundle: Any, t: Any;
   beforeAll(async () => {
     bundle = await read();
-    t = await target(bundle.manifest);
-    await lib.restore(t, bundle);
-    // The parts of Supabase Auth that a new project has anyway and the accounts sign in with.
-    await t.query(`create type auth.aal_level as enum ('aal1', 'aal2', 'aal3'); create type auth.factor_status as enum ('unverified', 'verified');
-      create table auth.sessions (id uuid primary key, user_id uuid, created_at timestamptz default now(), updated_at timestamptz default now(), factor_id uuid, aal auth.aal_level, not_after timestamptz, refreshed_at timestamp, user_agent text, ip inet);
-      create table auth.mfa_factors (id uuid primary key, user_id uuid, friendly_name text, factor_type text default 'totp', status auth.factor_status, secret text);
-      grant usage on schema auth to authenticated`);
+    t = client(await restoredCopy(db));
   }, 240_000);
 
   it('works: same dashboard, same rights, and the next bill gets the next number', async () => {

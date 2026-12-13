@@ -3,11 +3,20 @@
 // Lets CI prove the billing rules without touching the live database.
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { pgDump } from '@electric-sql/pglite-tools/pg_dump';
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const MIGRATIONS = repo + 'supabase/migrations/';
+
+/** The parts of Supabase Auth that a new project has anyway and that are not in a backup. */
+const SIGN_IN = `create type auth.aal_level as enum ('aal1', 'aal2', 'aal3'); create type auth.factor_status as enum ('unverified', 'verified');
+  create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz default now(), updated_at timestamptz default now(),
+    factor_id uuid, aal auth.aal_level default 'aal1', not_after timestamptz, refreshed_at timestamp, user_agent text, ip inet);
+  create table auth.mfa_factors (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, friendly_name text, factor_type text not null default 'totp',
+    status auth.factor_status not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), secret text);
+`;
 
 const SUPABASE_STUBS = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -16,12 +25,7 @@ const SUPABASE_STUBS = `
   create schema auth;
   create table auth.users (id uuid primary key, email text, encrypted_password text, banned_until timestamptz);
   create table auth.identities (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, provider text, provider_id text);
-  create type auth.aal_level as enum ('aal1', 'aal2', 'aal3'); create type auth.factor_status as enum ('unverified', 'verified');
-  create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz default now(), updated_at timestamptz default now(),
-    factor_id uuid, aal auth.aal_level default 'aal1', not_after timestamptz, refreshed_at timestamp, user_agent text, ip inet);
-  create table auth.mfa_factors (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, friendly_name text, factor_type text not null default 'totp',
-    status auth.factor_status not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), secret text);
-  create function auth.uid() returns uuid language sql stable as $$
+  ${SIGN_IN}  create function auth.uid() returns uuid language sql stable as $$
     select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid $$;
   grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
   create publication supabase_realtime;`;
@@ -43,6 +47,31 @@ export async function createDb(last = Infinity): Promise<PGlite> {
     }
   }
   return db;
+}
+
+/** The code of the daily backup, as GitHub runs it (backup/lib.mjs). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type BackupLib = any;
+export const backupLib = (name = 'lib.mjs'): Promise<BackupLib> => import(/* @vite-ignore */ pathToFileURL(repo + 'backup/' + name).href);
+/** What backup/*.mjs expects of a connection. The pg driver sends several statements at once as they are; PGlite has a function of its own for that. */
+export const pgClient = (pg: PGlite) => ({ pg, query: async (sql: string, params?: unknown[]) => (params ? pg.query<Record<string, unknown>>(sql, params) : (await pg.exec(sql)).at(-1) ?? { rows: [] }) });
+/** This pg_dump shares our only connection and leaves its transaction open. */
+export async function readBackup(db: PGlite): Promise<BackupLib> {
+  return (await backupLib()).collect(pgClient(db), async (args: string[]) => {
+    const f = await pgDump({ pg: db, args });
+    await db.exec('rollback; reset all');
+    return f.text();
+  }, 'abcdefghijklmnopqrst');
+}
+/** Encrypts and decrypts a backup of db and restores it into an empty Postgres. */
+export async function restoredCopy(db: PGlite): Promise<PGlite> {
+  const lib = await backupLib(), pass = 'made-up passphrase for tests only';
+  const bundle = lib.decrypt(lib.encrypt(await readBackup(db), pass), pass);
+  const t = pgClient(await PGlite.create({ extensions: { pgcrypto } }));
+  await lib.imitateSupabase(t, bundle.manifest);
+  await lib.restore(t, bundle);
+  await t.pg.exec(SIGN_IN + 'grant usage on schema auth to authenticated');
+  return t.pg;
 }
 
 /** session and aal: which sign-in as() uses; normally a finished one. */
