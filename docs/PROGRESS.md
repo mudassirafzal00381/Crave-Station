@@ -18,14 +18,74 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 7 (owner brief) — Staff and cash management** (docs/phases/phase-7-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0018 and 0019 wait for 0013–0017
 - [x] **Phase 8 (owner brief) — Kitchen flow** (docs/phases/phase-8-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0020 and 0021 wait for 0013–0019; real printers NOT VERIFIED
 - [x] **Phase 9 (owner brief) — Owner mobile dashboard and reports** (docs/phases/phase-9-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0022 and 0023 wait for 0013–0021; phone messages NOT VERIFIED
+- [x] **Phase 10 (owner brief) — Offline billing with safe sync** (docs/phases/phase-10-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0024 and 0025 wait for 0013–0023; real device in airplane mode NOT VERIFIED
 - [ ] Phase 6 — Order taking, kitchen and printing — its whole list was built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes (A9)
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
 - [ ] Phase 9 — Staff and cash — its whole list was built in the owner's Phase 7; owner to decide what this slot becomes (A8)
 - [ ] Phase 10 — Reports and owner mobile dashboard — its whole list was built in the owner's Phase 9; owner to decide what this slot becomes (A10)
-- [ ] Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- [ ] Phase 11 — Offline mode — its whole list was built in the owner's Phase 10; owner to decide what this slot becomes (A11)
 - [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 10 (owner brief) — Offline billing with safe sync
+
+**Code finished 2026-12-13** on branch `crave-station` (brief:
+docs/phases/phase-10-brief.md; how it works, rules for the staff and the
+airplane-mode test: docs/OFFLINE.md). **Not live yet:** migrations 0024 and 0025
+are tested in memory only. Nothing is pushed.
+
+| Brief item | Done as |
+|---|---|
+| App loads offline | the service worker holds the whole app except the PDF and Excel writers of the reports |
+| Local copy | menu, extras, tables, settings, stations, open orders, bills, shift and the signed-in person's rights in IndexedDB (Dexie); no recipes |
+| Outbox | every order, bill, payment, expense and opened shift, with its own key and device id; written to the device before it is sent, also with internet |
+| Numbers | one letter per device: A-0001; the server adds its own number after the sync |
+| Sync | one function, `sync_push`, in order; `sync_log` with the key as primary key and ON CONFLICT DO NOTHING; bills are never changed |
+| Screens | badge, waiting and not-accepted counters, page "Waiting entries" with reason, details, retry; managers: list of devices and missing numbers |
+| Printing | receipt and one kitchen ticket per station from the device itself |
+| Sign-in | a signed-in person goes on; without internet only with a PIN the server accepted on this device in the last 24 hours |
+
+Go-live order: first the lists below up to 0023, then 0024 and 0025, both
+advisors, tests/sql/phase10-offline-check.sql must answer "PHASE10 RESULT: PASS",
+regenerate app/src/lib/database.types.ts, and only then push the app.
+
+Phase 10 decisions:
+
+- **D71:** One door for every entry, online too. The screen waits for the server's
+  answer; when none comes in time the sale goes on as an offline one, with the same key.
+- **D72:** A bill made without internet keeps its time, its person, its prices and
+  its tax. A difference to the server's price goes to the audit log and to the
+  owner's alerts; the bill is not changed and not refused.
+- **D73:** An entry the server refuses stays on the device with the reason and is
+  tried again every minute. Only a manager can remove one (with the bill and the
+  payment made from it), with a reason, an audit entry and an alert.
+- **D74:** A bill of a shift that was closed meanwhile waits until a shift is open;
+  its cash then counts in that shift. A bill of a closed day goes to the first open
+  day. On one device a shift cannot be closed while something waits.
+- **D75:** Needs internet on purpose: void, refund, cancelling, discounts above the
+  limit, cash withdrawals, closing a shift or day, the owner's sign-in. All of them
+  need a check only the server can do.
+- **D76:** The kitchen ticket is printed on the device that took the order. The
+  order waits up to 60 seconds for that answer before it is sent, so that the
+  kitchen printer does not print it a second time.
+- **D77:** The PIN is never stored. A slow salted hash is (PBKDF2, 600 000 rounds),
+  for at most 24 hours; a clock that was turned back does not make it longer.
+- **A11:** The old list slot Phase 11 is covered by this phase; the owner decides
+  what it becomes.
+
+Tests (2026-12-13): app `npm test` 296 passed (27 files); root `npm test` 67 passed, 6
+skipped (live tests without keys); Playwright: 40 of 41 passed in the full run, the last
+one (a space in the test's own text pattern) after its repair; all 4 offline tests passed
+again together at the end. Lint, typecheck and build clean. app/e2e/offline.spec.ts uses
+the production build in Edge: network off, 20 bills, 1 expense, tab closed and opened,
+the page killed after the 17th of 41 entries was carried out but not answered; afterwards
+exactly 20 bills, 20 payments, one stock deduction each, complete audit log, no missing
+number. All seven check files of tests/sql answer PASS in memory.
+
+NOT VERIFIED: a real phone or PC in airplane mode with the live server and a real
+printer (docs/OFFLINE.md has the exact steps and the expected result); a power cut
+(tried: a crashed browser process, not a switched-off PC).
 
 ## Phase 9 (owner brief) — Owner mobile dashboard and reports
 

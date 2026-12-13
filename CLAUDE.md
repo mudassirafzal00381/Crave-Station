@@ -65,7 +65,7 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
   15 tables plus the billing tables of Phase 5; migrations 0001–0012 are applied (0005 white-label tables, 0006 Crave
-  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired, 0010 staff grants, 0011 billing tables, 0012 billing functions). 0013 closes the old billing path: apply it only together with the go-live of the Phase 5 app. 0014 (inventory tables) and 0015 (inventory functions) are written and tested but not live: apply them after 0013, before the Phase 6A app goes to `main`. 0016 (purchasing tables) and 0017 (purchasing functions) come after 0015, before the Phase 6B app goes to `main`. 0018 (staff and cash tables) and 0019 (staff and cash functions) come after 0017, before the Phase 7 app goes to `main`; from 0019 on orders and payments need an open shift. 0020 (kitchen tables) and 0021 (kitchen functions) come after 0019, with no open order, before the Phase 8 app goes to `main`. 0022 (owner dashboard tables) and 0023 (owner dashboard functions) come after 0021, before the Phase 9 app goes to `main`. Next new migration number is 0024. Inserts into the legacy
+  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired, 0010 staff grants, 0011 billing tables, 0012 billing functions). 0013 closes the old billing path: apply it only together with the go-live of the Phase 5 app. 0014 (inventory tables) and 0015 (inventory functions) are written and tested but not live: apply them after 0013, before the Phase 6A app goes to `main`. 0016 (purchasing tables) and 0017 (purchasing functions) come after 0015, before the Phase 6B app goes to `main`. 0018 (staff and cash tables) and 0019 (staff and cash functions) come after 0017, before the Phase 7 app goes to `main`; from 0019 on orders and payments need an open shift. 0020 (kitchen tables) and 0021 (kitchen functions) come after 0019, with no open order, before the Phase 8 app goes to `main`. 0022 (owner dashboard tables) and 0023 (owner dashboard functions) come after 0021, before the Phase 9 app goes to `main`. 0024 (offline tables) and 0025 (offline functions) come after 0023, before the Phase 10 app goes to `main`. Next new migration number is 0026. Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
@@ -105,12 +105,13 @@ End every phase with exactly these 8 sections:
 - Phase 7 (owner brief 2026-12-12: docs/phases/phase-7-brief.md) — Staff and cash management (code done, not live)
 - Phase 8 (owner brief 2026-12-12: docs/phases/phase-8-brief.md) — Kitchen flow (code done, not live; silent printing: desktop/README.md)
 - Phase 9 (owner brief 2026-12-13: docs/phases/phase-9-brief.md) — Owner mobile dashboard and reports (code done, not live; docs/OWNER-DASHBOARD.md)
+- Phase 10 (owner brief 2026-12-13: docs/phases/phase-10-brief.md) — Offline billing with safe sync (code done, not live; docs/OFFLINE.md)
 - Phase 6 — Order taking, kitchen and printing (built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes, A9)
 - Phase 7 — Billing and anti-fraud (built in Phase 5; owner to decide what this slot becomes, A6)
 - Phase 8 — Purchases (built in Phases 6A and 6B; owner to decide what this slot becomes, A7)
 - Phase 9 — Staff and cash (built in the owner's Phase 7; owner to decide what this slot becomes, A8)
 - Phase 10 — Reports and owner mobile dashboard (built in the owner's Phase 9; owner to decide what this slot becomes, A10)
-- Phase 11 — Offline mode (outbox queue, safe sync, no duplicate bills or stock deduction)
+- Phase 11 — Offline mode (built in the owner's Phase 10; owner to decide what this slot becomes, A11)
 - Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
 - Phase 13 — Testing, training, go-live and ownership handover
 
@@ -127,8 +128,9 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
 - In app/: `npm test` also runs the migrations and billing rules in an in-memory
   Postgres (app/db); `E2E_BROWSER_CHANNEL=msedge npm run test:e2e` runs the
   screens against the same database.
-- tests/sql/phase6a-inventory-check.sql does the same for recipes and stock (after 0014/0015), tests/sql/phase6b-purchasing-check.sql for purchases, losses and stocktakes (after 0016/0017), tests/sql/phase7-staff-cash-check.sql for shifts and permissions (after 0018/0019), tests/sql/phase8-kitchen-check.sql for kitchen tickets and printing (after 0020/0021), tests/sql/phase9-dashboard-check.sql for the owner dashboard (after 0022/0023). app/db/livechecks.db.test.ts runs all six in memory.
+- tests/sql/phase6a-inventory-check.sql does the same for recipes and stock (after 0014/0015), tests/sql/phase6b-purchasing-check.sql for purchases, losses and stocktakes (after 0016/0017), tests/sql/phase7-staff-cash-check.sql for shifts and permissions (after 0018/0019), tests/sql/phase8-kitchen-check.sql for kitchen tickets and printing (after 0020/0021), tests/sql/phase9-dashboard-check.sql for the owner dashboard (after 0022/0023), tests/sql/phase10-offline-check.sql for working without internet (after 0024/0025). app/db/livechecks.db.test.ts runs all seven in memory.
 - app/db/seedMonths.ts makes five weeks of realistic trading (in memory only); tests/sql/phase9-manual-totals.sql counts the dashboard totals by hand. `REPORT_DIR=<folder> npx vitest run db/reportFiles.db.test.ts` keeps every report as PDF and Excel; `SHOTS=<folder>` keeps phone screenshots of app/e2e/owner.spec.ts.
+- app/e2e/offline.spec.ts runs against a production build with its service worker (Playwright project `offline`, port 5175); `mock.down` cuts the network, `mock.hangAfter` kills an answer. Everything a cashier writes goes through app/src/data/outbox.ts and the function `sync_push`.
 - app/e2e/kitchen.spec.ts uses two browsers on one database; mockSupabase.ts imitates the Realtime channel. Never print to the real printers of this PC in a test.
 - tests/sql/phase5-billing-check.sql checks the billing rules on the live project
   in a rolled-back transaction (run via execute_sql).
