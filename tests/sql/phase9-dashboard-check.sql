@@ -26,6 +26,9 @@ begin
   insert into public.profiles (user_id, username, name, role, pin_hash)
   values (v_cashier, v_tag || '-c', 'Test Cashier', 'cashier', public.hash_pin('4321')),
          (v_manager, v_tag || '-m', 'Test Manager', 'manager', public.hash_pin('8765'));
+  -- Since 0027 every sign-in needs its session (here: one per test user, same id).
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+  select p.user_id, p.user_id, now(), now(), 'aal1' from public.profiles p where p.username like v_tag || '-%';
   -- For this check only: no tax, and the manager may see costs and the cash.
   update public.business_settings set tax_percent = 0, service_charge_percent = 0 where id = 1;
   update public.role_permissions set allowed = true where role = 'manager' and permission in ('reports', 'costs', 'cash_review', 'ingredients', 'recipes') and not allowed;
@@ -35,14 +38,14 @@ begin
   insert into public.device_tills (device, till_id) values (v_tag, v_till);
 
   -- The manager looks at the dashboard: first as it is, then after one refunded and one good sale.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
   v_ing := public.save_ingredient(jsonb_build_object('name', v_tag || ' dough', 'unit', 'g', 'category', '', 'min_level', 0, 'avg_cost', 0.5, 'active', true), v_tag);
   perform public.save_recipe('item', v_item, '', jsonb_build_array(jsonb_build_object('ingredient_id', v_ing, 'qty', 200)), v_tag);
   v_before := public.owner_dashboard();
   v_day := (v_before ->> 'today')::date;
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   perform public.open_shift(gen_random_uuid(), 1000, '', v_tag);
   v_order := public.create_order(gen_random_uuid(), jsonb_build_object('order_type', 'Takeaway', 'lines', jsonb_build_array(jsonb_build_object('itemId', v_item, 'qty', 3))), v_tag);
   v_bill := public.create_bill(gen_random_uuid(), jsonb_build_object('order_ids', jsonb_build_array(v_order ->> 'id')), jsonb_build_array(jsonb_build_object('method', 'cash', 'amount', 1500)), null, v_tag);
@@ -56,7 +59,7 @@ begin
   exception when others then v_out := v_out || 'cashier refused'::text;
   end;
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   v_after := public.owner_dashboard();
   -- 3 x 500 sold, 100 back, 50 spent, 600 g x 0.50 used: profit 1050; drawer 1000 + 1500 - 100 - 50
   select string_agg(format('%s %s', k, (v_after ->> k)::numeric::float - (v_before ->> k)::numeric::float), ', ' order by n) into v_got

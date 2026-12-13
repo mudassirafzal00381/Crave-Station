@@ -30,6 +30,9 @@ begin
   values (v_cashier, v_tag || '-c', 'Test Cashier', 'cashier', public.hash_pin('4321')),
          (v_manager, v_tag || '-m', 'Test Manager', 'manager', public.hash_pin('8765')),
          (v_kitchen, v_tag || '-k', 'Test Kitchen', 'kitchen', public.hash_pin('2468'));
+  -- Since 0027 every sign-in needs its session (here: one per test user, same id).
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+  select p.user_id, p.user_id, now(), now(), 'aal1' from public.profiles p where p.username like v_tag || '-%';
   insert into public.menu_categories (id, name, updated_at) values (v_cat, v_tag, null);
   insert into public.menu_items (id, name, cat, price, discount, available, variants, updated_at)
   values (v_item, 'Phase 8 check', v_tag, 500, 0, true, '[]', null);
@@ -40,7 +43,7 @@ begin
   select coalesce(max(id), 0) into v_from from public.kitchen_prints;
 
   -- The cashier sends an order: one ticket at the station, one paper ticket.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
   perform public.open_shift(gen_random_uuid(), 0, '', v_tag);
   begin
@@ -52,7 +55,7 @@ begin
   v_order := public.create_order(gen_random_uuid(), jsonb_build_object('order_type', 'Takeaway',
     'lines', jsonb_build_array(jsonb_build_object('itemId', v_item, 'qty', 2))), v_tag);
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_kitchen, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_kitchen, 'role', 'authenticated', 'session_id', v_kitchen, 'aal', 'aal1')::text, true);
   select count(*), max(id) into v_n, v_ticket from public.kitchen_board
    where order_id = v_order ->> 'id' and station_id = v_station and status = 'new';
   if v_n <> 1 then v_fail := v_fail || format('tickets on the kitchen screen: %s', v_n); else v_out := v_out || 'order is on the kitchen screen'::text; end if;
@@ -79,7 +82,7 @@ begin
   v_out := v_out || 'kitchen reads no price and no sale'::text;
 
   -- One item is cancelled: CANCEL ticket after the order ticket, each given out once.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   v_ok := public.request_approval(v_manager, '8765', 'cancel', v_order ->> 'id', 0);
   perform public.cancel_order_items(gen_random_uuid(), v_order ->> 'id', 'customer_changed', 'live check', (v_ok ->> 'approval_id')::uuid,
     (select jsonb_build_array(jsonb_build_object('order_item_id', i.id, 'qty', 1)) from public.order_items i where i.order_id = v_order ->> 'id'), v_tag);
@@ -90,7 +93,7 @@ begin
   if public.claim_kitchen_prints(v_tag || ' other', v_from) <> '[]'::jsonb then v_fail := v_fail || 'a second PC got the same tickets'::text; end if;
   if (public.reprint_kitchen_ticket(v_ticket, null, true, v_tag) ->> 'duplicate') is distinct from 'true' then v_fail := v_fail || 'a reprint is not marked DUPLICATE'::text; end if;
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_kitchen, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_kitchen, 'role', 'authenticated', 'session_id', v_kitchen, 'aal', 'aal1')::text, true);
   perform public.set_ticket_status(v_ticket, 'ready', v_tag);
   execute 'reset role';
 

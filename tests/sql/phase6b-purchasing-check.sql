@@ -29,8 +29,11 @@ begin
   insert into public.profiles (user_id, username, name, role, pin_hash)
   values (v_cashier, v_tag || '-c', 'Test Cashier', 'cashier', public.hash_pin('4321')),
          (v_manager, v_tag || '-m', 'Test Manager', 'manager', public.hash_pin('8765'));
+  -- Since 0027 every sign-in needs its session (here: one per test user, same id).
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+  select p.user_id, p.user_id, now(), now(), 'aal1' from public.profiles p where p.username like v_tag || '-%';
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
 
   -- 50 kg ordered, 45 kg received (entered twice with the same key).
@@ -53,7 +56,7 @@ begin
   if v_got is distinct from '3000' then v_fail := v_fail || 'wrong balance'::text; end if;
 
   -- The cashier enters wastage and a staff meal, and reads no purchase or cost.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   foreach t in array array['wastage', 'staff_meal'] loop
     v_r := public.record_stock_loss(gen_random_uuid(), jsonb_build_object('kind', t, 'reason_code', 'other', 'reason_text', 'live check', 'lines',
              jsonb_build_array(jsonb_build_object('ingredient_id', v_flour, 'qty', 1000))), null, 'check');
@@ -79,7 +82,7 @@ begin
   end;
 
   -- Stocktake: 43 kg in the system, 42 counted.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   v_take := public.start_stocktake(gen_random_uuid(), jsonb_build_array(v_flour), 'live check', 'check');
   perform public.save_stock_counts(v_take, jsonb_build_array(jsonb_build_object('ingredient_id', v_flour, 'counted', 42000)), 'check');
   v_ok := public.request_approval(v_manager, '8765', 'stocktake', v_take::text, 100);

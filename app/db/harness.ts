@@ -15,6 +15,11 @@ const SUPABASE_STUBS = `
   create schema extensions; create extension pgcrypto with schema extensions;
   create schema auth;
   create table auth.users (id uuid primary key, email text);
+  create type auth.aal_level as enum ('aal1', 'aal2', 'aal3'); create type auth.factor_status as enum ('unverified', 'verified');
+  create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz default now(), updated_at timestamptz default now(),
+    factor_id uuid, aal auth.aal_level default 'aal1', not_after timestamptz, refreshed_at timestamp, user_agent text, ip inet);
+  create table auth.mfa_factors (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, friendly_name text, factor_type text not null default 'totp',
+    status auth.factor_status not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), secret text);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid $$;
   grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
@@ -39,7 +44,18 @@ export async function createDb(last = Infinity): Promise<PGlite> {
   return db;
 }
 
-export interface TestUser { id: string; username: string; role: string; pin: string | null }
+/** session and aal: which sign-in as() uses; normally a finished one. */
+export interface TestUser { id: string; username: string; role: string; pin: string | null; session?: string; aal?: string }
+
+/** A sign-in of this user: aal1 = password or PIN only, aal2 = with a code from the authenticator app. */
+export async function addSession(db: PGlite, user: TestUser, aal: 'aal1' | 'aal2', id: string = crypto.randomUUID()): Promise<TestUser> {
+  await db.query('insert into auth.sessions (id, user_id, aal) values ($1, $2, $3::auth.aal_level)', [id, user.id, aal]);
+  return { ...user, session: id, aal };
+}
+export async function addFactor(db: PGlite, userId: string, status = 'verified', id: string = crypto.randomUUID()): Promise<string> {
+  await db.query('insert into auth.mfa_factors (id, user_id, status) values ($1, $2, $3::auth.factor_status)', [id, userId, status]);
+  return id;
+}
 
 export async function addUser(db: PGlite, username: string, role: string, pin: string | null): Promise<TestUser> {
   const id = crypto.randomUUID();
@@ -48,14 +64,16 @@ export async function addUser(db: PGlite, username: string, role: string, pin: s
     `insert into public.profiles (user_id, username, name, role, pin_hash)
      values ($1, $2, $3, $4, case when $5::text is null then null else public.hash_pin($5) end)`,
     [id, username, username.toUpperCase(), role, pin]);
-  return { id, username, role, pin };
+  // The owner cannot do anything without the second step (migration 0027).
+  if (role === 'owner') await addFactor(db, id);
+  return addSession(db, { id, username, role, pin }, role === 'owner' ? 'aal2' : 'aal1');
 }
 
 /** Runs SQL exactly as the app's database user does: role authenticated + JWT claims. */
 export async function as<T = Record<string, unknown>>(db: PGlite, user: TestUser | null, sql: string, params: unknown[] = []): Promise<T[]> {
   return db.transaction(async tx => {
     await tx.query(`select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)`,
-      [user ? JSON.stringify({ sub: user.id, role: 'authenticated' }) : '', JSON.stringify({ 'user-agent': 'vitest', 'x-forwarded-for': '10.0.0.7' })]);
+      [user ? JSON.stringify({ sub: user.id, role: 'authenticated', session_id: user.session, aal: user.aal }) : '', JSON.stringify({ 'user-agent': 'vitest', 'x-forwarded-for': '10.0.0.7' })]);
     await tx.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
     return (await tx.query<T>(sql, params)).rows;
   });

@@ -29,6 +29,9 @@ begin
   insert into public.profiles (user_id, username, name, role, pin_hash)
   values (v_cashier, v_tag || '-c', 'Test Cashier', 'cashier', public.hash_pin('4321')),
          (v_manager, v_tag || '-m', 'Test Manager', 'manager', public.hash_pin('8765'));
+  -- Since 0027 every sign-in needs its session (here: one per test user, same id).
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+  select p.user_id, p.user_id, now(), now(), 'aal1' from public.profiles p where p.username like v_tag || '-%';
   update public.business_settings set tax_percent = 0, service_charge_percent = 0 where id = 1;
   update public.role_permissions set allowed = true where role = 'manager' and permission in ('cash_review', 'costs', 'ingredients', 'recipes') and not allowed;
   insert into public.menu_items (id, name, cat, price, discount, available, variants, updated_at)
@@ -36,12 +39,12 @@ begin
   insert into public.tills (name) values (v_tag || ' till') returning id into v_till;
   insert into public.device_tills (device, till_id) values (v_tag, v_till);
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
   v_ing := public.save_ingredient(jsonb_build_object('name', v_tag || ' bun', 'unit', 'pcs', 'category', '', 'min_level', 0, 'avg_cost', 10, 'active', true), v_tag);
   perform public.save_recipe('item', v_item, '', jsonb_build_array(jsonb_build_object('ingredient_id', v_ing, 'qty', 1)), v_tag);
 
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   v_reg := public.register_device(v_dev, v_tag);
   v_series := v_reg ->> 'series';
   if v_series !~ '^[A-Z]+$' or (v_reg ->> 'last_no')::int <> 0 then v_fail := v_fail || 'the device got no series'::text; end if;

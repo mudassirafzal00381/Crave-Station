@@ -34,10 +34,13 @@ begin
   insert into public.profiles (user_id, username, name, role, pin_hash)
   values (v_cashier, v_tag || '-c', 'Test Cashier', 'cashier', public.hash_pin('4321')),
          (v_manager, v_tag || '-m', 'Test Manager', 'manager', public.hash_pin('8765'));
+  -- Since 0027 every sign-in needs its session (here: one per test user, same id).
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+  select p.user_id, p.user_id, now(), now(), 'aal1' from public.profiles p where p.username like v_tag || '-%';
 
   ---------------------------------------------------------------------------
   -- (a) As the cashier, through the same path as a direct API call.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
 
   select count(*) into v_n from public.menu_items;
@@ -101,7 +104,7 @@ begin
 
   ---------------------------------------------------------------------------
   -- Positive control: a manager CAN change the price, and it is audited.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
   update public.menu_items set price = v_price + 1 where id = v_item;
   get diagnostics v_n = row_count;

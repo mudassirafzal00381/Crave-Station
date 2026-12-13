@@ -35,6 +35,9 @@ begin
   insert into public.profiles (user_id, username, name, role, pin_hash)
   values (v_cashier, v_tag || '-c', 'Test Cashier', 'cashier', public.hash_pin('4321')),
          (v_manager, v_tag || '-m', 'Test Manager', 'manager', public.hash_pin('8765'));
+  -- Since 0027 every sign-in needs its session (here: one per test user, same id).
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+  select p.user_id, p.user_id, now(), now(), 'aal1' from public.profiles p where p.username like v_tag || '-%';
   insert into public.menu_items (id, name, cat, price, discount, available, variants, updated_at)
   values (v_item, v_tag || ' pizza', v_tag, 0, 0, true, '[{"code":"L","label":"Large","price":1000}]', null);
   insert into public.modifier_groups (name, categories) values (v_tag || ' extras', array[v_tag]) returning id into v_group;
@@ -42,7 +45,7 @@ begin
   insert into public.modifier_option_prices (option_id, size_code, price) values (v_option, 'L', 100);
 
   -- Ingredients and recipes as a manager.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_manager, 'role', 'authenticated', 'session_id', v_manager, 'aal', 'aal1')::text, true);
   execute 'set local role authenticated';
   v_dough  := public.save_ingredient(jsonb_build_object('name', v_tag || ' dough', 'unit', 'g', 'category', '', 'min_level', 0, 'avg_cost', 0.15, 'active', true), 'check');
   v_cheese := public.save_ingredient(jsonb_build_object('name', v_tag || ' mozzarella', 'unit', 'g', 'category', '', 'min_level', 0, 'avg_cost', 2, 'active', true), 'check');
@@ -55,7 +58,7 @@ begin
   execute 'set local role authenticated';
 
   -- A cashier sells one Large with extra cheese; the same request is sent twice.
-  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cashier, 'role', 'authenticated', 'session_id', v_cashier, 'aal', 'aal1')::text, true);
   if to_regprocedure('public.open_shift(uuid,numeric,text,text)') is not null then
     perform public.open_shift(gen_random_uuid(), 0, '', 'check');
   end if;
