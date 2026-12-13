@@ -6,6 +6,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { Page, Route, WebSocketRoute } from '@playwright/test';
 import { createHmac, randomUUID } from 'node:crypto';
 import { addSession, addUser, as, createDb, openShift, restoredCopy, type TestUser } from '../db/harness';
+import { seedDemo } from '../db/demo';
 import { seedMonths } from '../db/seedMonths';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
@@ -43,7 +44,8 @@ const SEED = `
     (9201, 'Zinger Burger', 'Test Burgers', 550, 0, true, '[]', null),
     (9202, 'Fries', 'Test Burgers', 250, 0, true, '[]', null);
   insert into public.deals (id, name, category, price, available, items, updated_at)
-    values (9301, 'Burger Deal', 'Deals', 750, true, '["Zinger Burger", "Fries"]', null);
+    values (9301, 'Burger Deal', 'Deals', 750, true, '["Zinger Burger", "Fries"]', null);`;
+const REALTIME = `
   -- What Supabase Realtime reads from the write-ahead log.
   create function public.e2e_changed() returns trigger language plpgsql security definer as $$
     begin perform pg_notify('changes', tg_table_name || ' ' || tg_op || ' ' || new.id); return null; end $$;
@@ -59,7 +61,7 @@ interface Listener { ws: WebSocketRoute; topic: string; joinRef: string | null; 
 let base: Promise<{ db: PGlite; users: TestUser[] }> | null = null;
 async function makeBase() {
   const db = await createDb();
-  await db.exec(SEED);
+  await db.exec(SEED + REALTIME);
   const users = [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
     await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)];
   await db.query('update auth.mfa_factors set secret = $1', [OWNER.totp]);
@@ -74,6 +76,19 @@ async function makeMonths() {
   const sana = await addUser(db, 'sana', 'cashier', '6402');
   await seedMonths(db, { owner: boss, manager: sara, cashiers: [ali, sana] }, { days: 34, billsPerDay: 7, billsToday: 12 });
   return { db, users: [...users, sana] };
+}
+
+/** The practice shop: the menu of the client with made-up prices, a month of trading and open orders. */
+let demo: ReturnType<typeof makeBase> | null = null;
+async function makeDemo() {
+  const db = await createDb();
+  const ali = await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), sara = await addUser(db, MANAGER.username, 'manager', MANAGER.pin);
+  const boss = await addUser(db, OWNER.username, 'owner', null), kamran = await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin);
+  const sana = await addUser(db, 'sana', 'cashier', '6402');
+  await db.query('update auth.mfa_factors set secret = $1', [OWNER.totp]);
+  await db.exec(REALTIME);
+  await seedDemo(db, { owner: boss, manager: sara, cashiers: [ali, sana], kitchen: kamran });
+  return { db, users: [ali, sara, boss, kamran, sana] };
 }
 
 /** The same shop, but in a blank database into which a backup of it was restored. */
@@ -123,10 +138,10 @@ export class MockSupabase {
   private constructor(db: PGlite, users: TestUser[]) { this.db = db; this.users = users; }
 
   /** shift: false = the test opens the shift itself. */
-  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean; restored?: boolean } = {}): Promise<MockSupabase> {
-    const { db, users } = await (opts.restored ? (restored ??= makeRestored()) : opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
+  static async start(page: Page, opts: { shift?: boolean; realtime?: boolean; months?: boolean; restored?: boolean; demo?: boolean } = {}): Promise<MockSupabase> {
+    const { db, users } = await (opts.demo ? (demo ??= makeDemo()) : opts.restored ? (restored ??= makeRestored()) : opts.months ? (months ??= makeMonths()) : (base ??= makeBase()));
     const mock = new MockSupabase(await db.clone() as PGlite, users);
-    if (opts.shift !== false && !opts.months && !opts.restored) await openShift(mock.db, users[0]!);
+    if (opts.shift !== false && !opts.months && !opts.restored && !opts.demo) await openShift(mock.db, users[0]!);
     if (opts.realtime !== false) await mock.db.listen('changes', msg => void mock.announce(msg));
     await mock.attach(page);
     return mock;
@@ -293,6 +308,13 @@ export class MockSupabase {
     }
     if (body.action === 'update_staff') {
       await this.sql('update profiles set name = $2, role = $3 where user_id = $1', [body.user_id, body.name, body.role]);
+      return json(200, { ok: true });
+    }
+    if (body.action === 'set_active' || body.action === 'reset_pin') {
+      const them = this.users.find(u => u.id === body.user_id);
+      if (!them || !(user?.role === 'owner' ? ['manager', 'cashier', 'kitchen'] : user?.role === 'manager' ? ['cashier', 'kitchen'] : []).includes(them.role)) return json(403, { error: 'Not allowed for your role' });
+      if (body.action === 'set_active') await this.sql('update profiles set active = $2 where user_id = $1', [them.id, body.active]);
+      else await this.sql('update profiles set pin_hash = public.hash_pin($2) where user_id = $1', [them.id, body.pin]);
       return json(200, { ok: true });
     }
     return json(400, { error: `mock: action ${String(body.action)} not supported` });

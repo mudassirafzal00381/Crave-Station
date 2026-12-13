@@ -77,6 +77,11 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}', 'db/**/*.test.ts'],
+      // The screens (pages, ui) are tested in a real browser by Playwright, not here.
+      coverage: {
+        provider: 'v8', reporter: ['text', 'json-summary'], reportsDirectory: 'coverage',
+        include: ['src/lib/**', 'src/data/**', 'src/auth/**', '../backup/lib.mjs'], exclude: ['**/*.test.*', '**/database.types.ts', '**/types.ts'],
+      },
     },
   };
 });

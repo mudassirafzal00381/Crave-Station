@@ -39,8 +39,8 @@ jobs:
         run: npm run lint
       - name: Type-check
         run: npm run typecheck
-      - name: Unit tests (Vitest)
-        run: npm test
+      - name: Unit and database tests (Vitest) with coverage summary
+        run: npm run test:coverage
       - name: Build
         run: npm run build
       - name: Install Playwright Chromium

@@ -4,7 +4,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { pgDump } from '@electric-sql/pglite-tools/pg_dump';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -33,20 +33,40 @@ const SUPABASE_STUBS = `
 export const migrationFiles = () => readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort();
 export const migrationSql = (file: string) => readFileSync(MIGRATIONS + file, 'utf8');
 
-/** All migrations up to and including `last` (a number such as 12), or all of them. */
-export async function createDb(last = Infinity): Promise<PGlite> {
+/** The files with the menu and brand of this client; a new client leaves them out (docs/NEW_CLIENT_SETUP.md). */
+export const CLIENT_ONLY = [6, 8, 9];
+
+/** All migrations up to and including `last` (a number such as 12), or all of them, without those in `skip`. */
+export async function createDb(last = Infinity, skip: number[] = []): Promise<PGlite> {
   const db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(SUPABASE_STUBS);
   await db.exec(readFileSync(repo + 'supabase_schema.sql', 'utf8'));
   for (const f of migrationFiles()) {
     if (Number(f.slice(0, 4)) > last) break;
+    if (skip.includes(Number(f.slice(0, 4)))) continue;
     try {
       await db.exec(migrationSql(f));
     } catch (e) {
       throw new Error(`${f}: ${(e as Error).message}`, { cause: e });
     }
   }
+  if (process.env.SQL_COVERAGE) await countCalls(db, process.env.SQL_COVERAGE);
   return db;
+}
+
+/** SQL_COVERAGE=<folder>: how often each database function ran; scripts/sql-coverage.mjs adds the files up. */
+async function countCalls(db: PGlite, folder: string) {
+  await db.exec(`alter database postgres set track_functions = 'all'; set track_functions = 'all'`);
+  const close = db.close.bind(db);
+  db.close = async () => {
+    await db.exec('rollback; select pg_stat_force_next_flush()').catch(() => undefined);
+    const { rows } = await db.query(`select n.nspname || '.' || p.proname as name, p.prorettype = 'trigger'::regtype as is_trigger, coalesce(s.calls, 0)::int as calls
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace left join pg_stat_user_functions s on s.funcid = p.oid
+      where n.nspname in ('public', 'private')`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${folder}/${crypto.randomUUID()}.json`, JSON.stringify(rows));
+    await close();
+  };
 }
 
 /** The code of the daily backup, as GitHub runs it (backup/lib.mjs). */
