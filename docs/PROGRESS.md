@@ -30,6 +30,12 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## One fast POS screen (owner brief of 2026-12-13)
+
+**Step 0 (audit) done, waiting for the owner's OK; nothing built.** Brief:
+docs/phases/pos-one-screen-brief.md, audit and plan: docs/phases/pos-one-screen-audit.md.
+Measured today: takeaway 14 taps on 4 screens (target 7 on one), dine-in 15 (11), add-on 5 (3).
+
 ## New menu (2026-12-13)
 
 On the owner's request the old menu was retired (72 items, 24 deals; tombstones only, nothing
@@ -48,7 +54,8 @@ freshly installed app to disk); watch it, and do manual check M7 with care.
 Assumptions, owner to confirm:
 
 - **D91:** Soft drinks are not on the paper: the four old ones keep their prices (350 ml 80, 1 l 170,
-  1.5 l 200, 2.25 l 280). Half liter and 2 liter are in deals but have no price, so they are not sold alone.
+  1.5 l 200, 2.25 l 280). Half liter 100 and 2 liter 210: prices from the owner the same day, live with migration 0029
+  (82 items on sale).
 - **D92:** Extra cheese / chicken on a Family pizza costs the Large price (150 / 200); the paper has none.
 - **D93:** Pasta, loaded and zinger fries have two prices: taken as Small and Large.
 - **D94:** Deal 20 (Behari Pizza, no size on the paper) is a Large; "Jumbo" is the 2.25 liter bottle.

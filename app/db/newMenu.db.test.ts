@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Migration 0028: every price of the owner's paper menu, as the till charges it.
+// Migrations 0028 and 0029: every price of the owner's paper menu, as the till charges it.
 // These lists were read from the pictures a second time, not copied from the SQL.
 import type { PGlite } from '@electric-sql/pglite';
 import { addUser, as, createDb, migrationFiles, migrationSql, openShift, type TestUser } from './harness';
@@ -43,7 +43,8 @@ const SINGLE = [
   /* 41 rolls */ 300, 340, 350, 300, 250, 320, 300, 230, 180, 300, 330, 330,
   /* 57 crispy chicken */ 600, 600, 500, 400, 450, 400, 120, 80,
   /* 90 beef, water */ 500, 560, 850, 60, 120,
-  /* 96 sandwiches, 106 dip and slice */ 700, 800, 300, 350, 500, 50, 60];
+  /* 96 sandwiches, 106 dip and slice */ 700, 800, 300, 350, 500, 50, 60,
+  /* half liter, 2 liter: the owner's message of 2026-12-13 */ 100, 210];
 const DEALS = [520, 730, 1050, 870, 1700, 1400, 3300, 1650, 600, 1030, 1450, 2980, 3880, 970, 560, 930, 1130, 2980, 1050, 1700, 2950, 1150, 1980, 2700, 4000, 5200, 3580, 650];
 
 interface Item { id: number; name: string; price: number; variants: { code: string; label: string; price: number }[] }
@@ -75,14 +76,18 @@ async function check(db: PGlite, cashier: TestUser) {
     expect(Number((await order(db, cashier, some))[0]!.o.total)).toBe(some.reduce((a, l) => a + l.price, 0));
   }
   // Without a price nothing is sold, and the old menu is gone.
-  for (const itemId of [1201, 1211, 211]) await expect(order(db, cashier, [{ itemId, qty: 1 }])).rejects.toThrow(/not on the menu/);
+  for (const itemId of [1211, 211]) await expect(order(db, cashier, [{ itemId, qty: 1 }])).rejects.toThrow(/not on the menu/);
 }
+
+const newMenu = async (db: PGlite) => {
+  for (const f of migrationFiles().filter(x => x >= '0028' && x < '003')) await db.exec(`begin; ${migrationSql(f)}; commit;`);
+};
 
 it('on the live database of today (0012), and after all later migrations', async () => {
   const db = await createDb(12);
   const cashier = await addUser(db, 'cashier1', 'cashier', '4822');
   const files = migrationFiles();
-  await db.exec(`begin; ${migrationSql(files.find(f => f.startsWith('0028'))!)}; commit;`);
+  await newMenu(db);
   await check(db, cashier);
   for (const f of files.filter(x => x > '0013' && x < '0028')) await db.exec(`begin; ${migrationSql(f)}; commit;`);
   await openShift(db, cashier);
@@ -91,7 +96,7 @@ it('on the live database of today (0012), and after all later migrations', async
 
 it('on a database that has every other migration already', async () => {
   const db = await createDb(27);
-  await db.exec(`begin; ${migrationSql(migrationFiles().find(f => f.startsWith('0028'))!)}; commit;`);
+  await newMenu(db);
   const cashier = await addUser(db, 'cashier1', 'cashier', '4822');
   await openShift(db, cashier);
   await check(db, cashier);

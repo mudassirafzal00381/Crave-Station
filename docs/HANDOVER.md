@@ -14,7 +14,7 @@ The app, the database and the sign-in function belong together: do all of it in 
       0013 to 0027 ran on a copy with the live order and sale, all checks PASS (`app/db/golive.db.test.ts`)
 - [x] The sign-in function `crave-auth` ran against the migrated database (`app/db/craveAuth.db.test.ts`)
 - [ ] Owner says yes to the go-live and to the push to `main`
-- [x] New menu with all prices live since 2026-12-13 (0028): 80 items and 28 deals on sale, none at Rs. 0
+- [x] New menu with all prices live since 2026-12-13 (0028, 0029): 82 items and 28 deals on sale, none at Rs. 0
 - [ ] Owner has answered the open menu questions (docs/PROGRESS.md, "New menu")
 - [ ] No open order in the old app (one is open: takeaway of 12 December, Special Pizza, Rs. 0); everybody signed out
 - [ ] Copy of the live data made before starting

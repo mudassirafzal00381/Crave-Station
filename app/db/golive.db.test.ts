@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Rehearsal of the go-live: the live project stood at 0012 with one open order
-// without a price and one sale. The new menu (0028) goes live first. Every later migration runs on such data, and the
+// without a price and one sale. The new menu (0028, 0029) goes live first. Every later migration runs on such data, and the
 // check files for the live project pass on the way. GOLIVE_OUT=<file> keeps the
 // fingerprint after each migration (tests/sql/fingerprint.sql).
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ it('the live data of before the go-live survives every migration, and each check
   await db.query(`insert into sales_ledger (id,tax,date,items,total,closed,waiter,payment,discount,per_head,table_id,created_at,invoice_no,order_type,closeout_id,service_charge,delivery_charge,updated_at)
     values ('SL1797079084179360',0,'2026-12-12',$1::jsonb,450,0,'W','Cash',50,0,1,'2026-12-12T12:38:37Z','SL1797079084179360','Dine-in','',0,100,null)`, [burger]);
   await db.query(`insert into unpaid_bills (time,items,bill_key,order_id,deleted_at,updated_at) values ('05:36 pm',$1::jsonb,'ORD1797078999706','ORD1797078999706',null,null)`, [pizza]);
-  for (const f of [...migrationFiles().filter(x => x.startsWith('0028')), ...migrationFiles().filter(x => x > '0013' && x < '0028')]) {
+  for (const f of [...migrationFiles().filter(x => x >= '0028' && x < '003'), ...migrationFiles().filter(x => x > '0013' && x < '0028')]) {
     await db.exec(`begin; ${migrationSql(f)}; commit;`);
     await print(f.slice(0, 4));
     const n = Number(f.slice(0, 4));
