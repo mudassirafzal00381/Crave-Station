@@ -212,6 +212,7 @@ table.list .right { text-align: right; } table.list .center { text-align: center
 .plain-list { list-style: none; margin: 0; padding: 0; } .plain-list li { padding: 10px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
 .plain-list li:first-child { border-top: 0; padding-top: 0; } .plain-list li.seen { opacity: .65; }
 .plain-list li.card, .plain-list li.card:first-child { padding: 16px; border: 1px solid var(--border); }
+.plain-list.card { padding: 16px; }
 .scroll-list { max-height: 420px; overflow-y: auto; }
 .text-button { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); text-decoration: underline; cursor: pointer; }
 .loud { color: var(--amber); }

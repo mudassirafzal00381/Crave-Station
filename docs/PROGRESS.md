@@ -19,14 +19,74 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 8 (owner brief) — Kitchen flow** (docs/phases/phase-8-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0020 and 0021 wait for 0013–0019; real printers NOT VERIFIED
 - [x] **Phase 9 (owner brief) — Owner mobile dashboard and reports** (docs/phases/phase-9-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0022 and 0023 wait for 0013–0021; phone messages NOT VERIFIED
 - [x] **Phase 10 (owner brief) — Offline billing with safe sync** (docs/phases/phase-10-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0024 and 0025 wait for 0013–0023; real device in airplane mode NOT VERIFIED
+- [x] **Phase 11 (owner brief) — Backup, 2FA and hardening** (docs/phases/phase-11-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0026 and 0027 wait for 0013–0025; restore into a real blank Supabase project NOT VERIFIED (needs a second project, owner asked)
 - [ ] Phase 6 — Order taking, kitchen and printing — its whole list was built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes (A9)
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
 - [ ] Phase 9 — Staff and cash — its whole list was built in the owner's Phase 7; owner to decide what this slot becomes (A8)
 - [ ] Phase 10 — Reports and owner mobile dashboard — its whole list was built in the owner's Phase 9; owner to decide what this slot becomes (A10)
 - [ ] Phase 11 — Offline mode — its whole list was built in the owner's Phase 10; owner to decide what this slot becomes (A11)
-- [ ] Phase 12 — Backup, 2FA and security hardening (daily encrypted backup, owner TOTP 2FA)
+- [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover
+
+## Phase 11 (owner brief) — Backup, 2FA and hardening
+
+**Code finished 2026-12-13** on branch `crave-station` (brief:
+docs/phases/phase-11-brief.md; backup and restore: docs/RESTORE.md; sign-in and
+limits: docs/SECURITY.md). **Not live yet:** migrations 0026 and 0027 are tested in
+memory only, the backup workflow has never run on GitHub. Nothing is pushed.
+
+| Brief item | Done as |
+|---|---|
+| Owner 2FA | TOTP of Supabase; the database gives an owner session without it nothing (restrictive rule on every table, check in every function) |
+| Managers | can switch it on themselves; the owner switches it off when a phone is lost |
+| Recovery codes | 10, shown once, stored as hashes; a used one removes the old authenticator and signs out all other devices |
+| Devices | page Security: person, device, address, last use; sign-out counts in the database at once |
+| Backup | GitHub Action every night: pg_dump → AES-256-GCM → S3 storage → read back → test restore → delete after 30 days |
+| Restore | `backup/restore.mjs`: only into a blank project, all or nothing, compares every table, row, rule and right |
+| Dashboard | "Last backup", red after 26 hours; a failed backup is an alert |
+| Exports | 12 lists as CSV or Excel, or everything in one Excel file; owner only, audited |
+| Hardening | HTTPS and headers checked on the live site; app packages 0 known holes (8 before); all 622 files of the git history scanned, no secret; password, PIN and recovery code lock after 5 wrong tries; alert to the owner |
+
+Go-live order: first the lists below up to 0025, then in one go 0026, 0027, the
+function `crave-auth` and the push of the app (the old app has no screen for the
+code, so the owner cannot get in with it). Both advisors;
+tests/sql/phase11-security-check.sql must answer "PHASE11 RESULT: PASS"; regenerate
+app/src/lib/database.types.ts. The owner sets up two steps right after. Then the six
+secrets of docs/RESTORE.md and the first run by hand.
+
+Phase 11 decisions:
+
+- **D78:** The code is checked in the database, not in the app: a half sign-in reads
+  empty tables and is refused by every function, also without our screens.
+- **D79:** Remote sign-out works through the list of sessions in Supabase Auth, which
+  the database asks on every request, not only when the token runs out.
+- **D80:** The owner's password goes through `crave-auth`, so that wrong ones are
+  counted and reported. Asking Supabase directly avoids that list, but gives nothing
+  without the code.
+- **D81:** Somebody with two steps cannot sign in without internet.
+- **D82:** S3 storage instead of Google Drive: a key for one bucket that does not
+  expire. Encrypted before it leaves GitHub; the storage company cannot read it.
+- **D83:** Every backup is restored for a test on the same night. The dashboard says so.
+- **D84:** Authenticator apps and sessions are not in a backup; the owner sets up two
+  steps again after a restore.
+- **D85:** The newest 7 files always stay, also when the backup has stopped working.
+- **D86:** Not fixed: 14 known holes in the old app's packages and 12 in desktop/
+  (Electron 33 of the old app and the installer builder). They are not in the web app.
+  The old app should be retired, not upgraded.
+- **A12:** The old list slot Phase 12 is covered by this phase; the owner decides
+  what it becomes.
+
+Tests (2026-12-13): app `npm test` 339 passed (32 files); root `npm test` 67 passed, 6
+skipped (live tests without keys); Playwright 47 of 48 passed in the full run, the last
+one (a test that did not wait for the saving) twice after its repair. Lint, typecheck
+and build clean. Backup: five weeks of trading, 75 tables, 9172 rows, restored and
+compared equal; `restore.mjs` run as a command over a network connection; the app signs
+in, shows old bills and makes the next bill on the restored database.
+
+NOT VERIFIED: restore into a real blank Supabase project; the workflow on GitHub with
+the real pg_dump and real storage; a real authenticator app with the live project
+(tried: the same code calculation, against a stand-in for Supabase Auth).
 
 ## Phase 10 (owner brief) — Offline billing with safe sync
 

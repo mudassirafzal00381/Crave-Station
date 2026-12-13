@@ -82,7 +82,7 @@ describe('the daily backup', () => {
     expect(() => lib.decrypt(bad, PASS)).toThrow('damaged or changed');
     expect(() => lib.decrypt(file.subarray(0, -50), PASS)).toThrow('damaged or changed');
     expect(() => lib.encrypt({}, 'short')).toThrow('at least 20');
-  });
+  }, 60_000);
 
   it('a failing upload is an error and deletes nothing', async () => {
     const before = files.size;

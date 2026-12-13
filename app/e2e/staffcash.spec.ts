@@ -236,5 +236,5 @@ test('the kitchen has no shift and sees no reminder; two tills have two shifts',
   await page.getByLabel('Opening cash (Rs.)').fill('0');
   await page.getByRole('button', { name: 'Open shift' }).click();
   await expect(page.getByRole('heading', { name: /Second counter/ })).toBeVisible();
-  expect(await mock.sql('select t.name from cash_sessions s join tills t on t.id = s.till_id')).toEqual([{ name: 'Second counter' }]);
+  await expect.poll(() => mock.sql('select t.name from cash_sessions s join tills t on t.id = s.till_id')).toEqual([{ name: 'Second counter' }]);
 });

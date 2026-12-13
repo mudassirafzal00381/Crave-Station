@@ -18,7 +18,7 @@ jobs:
   app:
     name: New app (lint, types, tests, e2e)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: app
@@ -30,6 +30,11 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      - name: Packages of the daily backup (its tests run with ours)
+        run: npm ci --ignore-scripts
+        working-directory: backup
+      - name: Known security holes in what customers get
+        run: npm audit --omit=dev --audit-level=high && npm audit --audit-level=high --prefix ../backup
       - name: Lint
         run: npm run lint
       - name: Type-check

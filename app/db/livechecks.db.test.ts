@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createDb } from './harness';
 
 const file = (f: string) => readFileSync(fileURLToPath(new URL(`../../tests/sql/${f}`, import.meta.url)), 'utf8');
-const AUTH_COLUMNS = `alter table auth.users add column instance_id uuid, add column aud text, add column role text, add column encrypted_password text,
+const AUTH_COLUMNS = `alter table auth.users add column instance_id uuid, add column aud text, add column role text, add column if not exists encrypted_password text,
   add column email_confirmed_at timestamptz, add column created_at timestamptz, add column updated_at timestamptz, add column raw_app_meta_data jsonb, add column raw_user_meta_data jsonb`;
 
 async function run(last: number, files: string[]) {
