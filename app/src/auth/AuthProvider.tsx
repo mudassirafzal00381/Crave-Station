@@ -1,5 +1,8 @@
 // Session, profile and idle logout on top of the Phase 2 backend:
-//  * Owner: Supabase Auth email + password.
+//  * Owner: email + password through crave-auth (which counts wrong ones), then
+//    always the code of the authenticator app; managers may switch that on too.
+//    The database gives no rights before that (migration 0027); my_session says
+//    which step is missing, and also when another device has ended this session.
 //  * Staff: username + PIN through the crave-auth Edge Function (bcrypt,
 //    lockout after 5 wrong PINs), which returns a session.
 //  * Without internet: whoever is signed in stays signed in, also after a
@@ -12,14 +15,17 @@ import type { Session } from '@supabase/supabase-js';
 import { fetchProfile, fetchSecuritySettings } from '../data/api';
 import { refreshBilling } from '../data/queries';
 import { onSynced, registerDevice, setOutboxUser, startOutbox, sync } from '../data/outbox';
+import { fetchMySession, type SessionState } from '../data/security';
 import type { Profile } from '../data/types';
 import { isNoInternet, setNeedsSignIn, useNet } from '../lib/net';
 import { createIdleTimer, idleMinutesFor, isValidPin } from '../lib/roles';
-import { callAuthFunction, forgetSession, onSessionEnded, storedSession, supabase } from '../lib/supabase';
+import { callAuthFunction, forgetSession, fullSession, onSessionEnded, storedSession, supabase } from '../lib/supabase';
 import { useCart } from '../state/cart';
 import { AuthContext, type AuthStatus, type AuthValue } from './AuthContext';
-import { checkPin, cleanStaff, offlineSession, rememberPin, updateStaff } from './offlineLogin';
+import { checkPin, cleanStaff, forgetStaff, offlineSession, rememberPin, updateStaff } from './offlineLogin';
 
+/** How soon a device notices that it was signed out from elsewhere (the database refuses it at once). */
+const LOOK_MS = 60_000;
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -43,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 'local': only this device. The default signs the same account out everywhere.
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     forgetSession(); // without internet Supabase leaves it
+    fullSession.forget();
     setProfile(null);
     setStatus('signedOut');
     qc.clear();
@@ -69,6 +76,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loadedFor.current === session.user.id) return;
     loadedFor.current = session.user.id;
     try {
+      let state: SessionState;
+      try {
+        state = (await fetchMySession()).state;
+      } catch (e) {
+        if (!isNoInternet(e)) throw e;
+        // Without internet only a sign-in that was complete before goes on.
+        if (!fullSession.is(session)) { loadedFor.current = null; setEndReason('internet'); setStatus('signedOut'); return; }
+        state = 'ok';
+      }
+      if (state === 'ended') { await signOut('expired'); return; }
+      if (state !== 'ok') {
+        // From now on this account needs the code, and that needs the internet.
+        void forgetStaff(session.user.id).catch(() => undefined);
+        setOutboxUser(null);
+        setProfile(null);
+        setEndReason(null);
+        setStatus(state === 'setup_needed' ? 'setup' : 'code');
+        return;
+      }
+      fullSession.remember(session);
+      // The live connection still has the token from before the code, which may read nothing.
+      await supabase.realtime.setAuth().catch(() => undefined);
       const p = await fetchProfile(session.user.id);
       if (!p || !p.active) {
         await signOut('inactive');
@@ -83,6 +112,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('signedOut');
     }
   }, [signOut, enter]);
+
+  const recheck = useCallback(async () => {
+    loadedFor.current = null;
+    const { data } = await supabase.auth.getSession();
+    await loadSession(data.session);
+  }, [loadSession]);
 
   // Sends what waits, for as long as the app is open.
   useEffect(() => startOutbox(), []);
@@ -104,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // The server no longer knows this session: show the login screen, not a dead page.
   useEffect(() => {
-    onSessionEnded(() => { void signOut('expired'); });
+    onSessionEnded(reason => { void signOut(reason); });
     return () => onSessionEnded(null);
   }, [signOut]);
 
@@ -128,8 +163,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [status, profile, signOut]);
 
   const signInOwner = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Wrong email or password' : error.message);
+    const res = await callAuthFunction<{ session?: { access_token: string; refresh_token: string } }>('owner_login', { email: email.trim().toLowerCase(), password });
+    if (!res.session) throw new Error('Login unavailable');
+    const { error } = await supabase.auth.setSession(res.session);
+    if (error) throw new Error(error.message);
   }, []);
 
   /** The server checks the PIN and gives a session. */
@@ -147,7 +184,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message);
     offlineSession.set(null);
     setNeedsSignIn(false);
-    const p = data.user && await fetchProfile(data.user.id).catch(() => null);
+    // With a second step switched on, the PIN alone is not enough, also not offline.
+    if (!data.user || (await fetchMySession().catch(() => null))?.state !== 'ok') return;
+    const p = await fetchProfile(data.user.id).catch(() => null);
     if (p?.active) await rememberPin(p, pin).catch(() => undefined);
   }, []);
 
@@ -191,9 +230,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (online && !wasOnline.current) void qc.invalidateQueries();
     wasOnline.current = online;
   }, [online, qc]);
+  // Signed out from another device, or the owner now asks for a code?
+  useEffect(() => {
+    if (status !== 'signedIn' || !online) return;
+    const look = () => {
+      if (document.visibilityState === 'hidden') return;
+      fetchMySession().then(s => {
+        if (s.state === 'ended') void signOut('remote');
+        else if (s.state !== 'ok') void recheck();
+      }).catch(() => undefined);
+    };
+    const timer = setInterval(look, LOOK_MS);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', look); };
+  }, [status, online, signOut, recheck]);
   useEffect(() => { onSynced(() => void refreshBilling(qc)); return () => onSynced(null); }, [qc]);
 
-  const value = useMemo<AuthValue>(() => ({ status, profile, endReason, signInOwner, signInPin, signOut, confirmPin }),
-    [status, profile, endReason, signInOwner, signInPin, signOut, confirmPin]);
+  const value = useMemo<AuthValue>(() => ({ status, profile, endReason, signInOwner, signInPin, signOut, confirmPin, recheck }),
+    [status, profile, endReason, signInOwner, signInPin, signOut, confirmPin, recheck]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -13,7 +13,7 @@ export interface Deps {
   send?: typeof fetch;
 }
 
-const TITLE: Record<string, string> = { cash_shortage: "Cash shortage", void: "Bill voided", refund: "Refund", large_discount: "Large discount", offline_price: "Made without internet", offline_removed: "Entry removed", test: "Test" };
+const TITLE: Record<string, string> = { cash_shortage: "Cash shortage", void: "Bill voided", refund: "Refund", large_discount: "Large discount", offline_price: "Made without internet", offline_removed: "Entry removed", failed_login: "Wrong sign-ins", recovery_code: "Recovery code used", backup_failed: "Backup failed", test: "Test" };
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",

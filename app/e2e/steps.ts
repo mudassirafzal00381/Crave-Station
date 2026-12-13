@@ -1,6 +1,6 @@
 // Steps shared by the screen tests.
 import { expect, type Page } from '@playwright/test';
-import { MANAGER, OWNER } from './mockSupabase';
+import { MANAGER, OWNER, totp } from './mockSupabase';
 
 export async function pinLogin(page: Page, who: { username: string }, pin: string) {
   await page.goto('/login');
@@ -23,12 +23,23 @@ export async function managerApproves(page: Page, confirm: string, pin = MANAGER
   await box.getByRole('button', { name: confirm }).click();
 }
 
-export async function ownerSignIn(page: Page) {
+/** E-mail and password only: the second step is still missing. */
+export async function ownerPassword(page: Page, password = OWNER.password) {
   await page.goto('/login');
   await page.getByRole('button', { name: /owner/i }).click();
   await page.getByLabel(/e-?mail/i).fill(OWNER.email);
-  await page.getByLabel(/password/i).fill(OWNER.password);
+  await page.getByLabel(/password/i).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+export async function ownerCode(page: Page, code = totp(OWNER.totp)) {
+  await page.getByLabel('Code from the app').fill(code);
+  await page.getByRole('button', { name: 'Continue' }).click();
+}
+
+export async function ownerSignIn(page: Page) {
+  await ownerPassword(page);
+  await ownerCode(page);
   await expect(page).toHaveURL(/\/tables$/);
 }
 

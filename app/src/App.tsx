@@ -35,6 +35,8 @@ const CashPage = lazy(() => import('./pages/CashPage'));
 const OwnerLayout = lazy(() => import('./pages/owner/OwnerLayout'));
 const DashboardPage = lazy(() => import('./pages/owner/DashboardPage'));
 const OwnerReportsPage = lazy(() => import('./pages/owner/ReportsPage'));
+const SecurityPage = lazy(() => import('./pages/SecurityPage'));
+const ExportPage = lazy(() => import('./pages/owner/ExportPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 function Home() {
@@ -61,6 +63,8 @@ export function App() {
           <Route path="/owner" element={<RequireRole screen="owner"><OwnerLayout /></RequireRole>}>
             <Route index element={<DashboardPage />} />
             <Route path="reports/:name?" element={<OwnerReportsPage />} />
+            <Route path="data" element={<ExportPage />} />
+            <Route path="security" element={<SecurityPage />} />
           </Route>
           <Route element={<RequireRole><AppShell /></RequireRole>}>
             <Route path="/tables" element={<RequireRole screen="tables"><TablesPage /></RequireRole>} />
@@ -85,6 +89,7 @@ export function App() {
             <Route path="/shift" element={<RequireRole screen="shift"><ShiftPage /></RequireRole>} />
             <Route path="/shift/summary" element={<RequireRole screen="cash"><CashPage /></RequireRole>} />
             <Route path="/sync" element={<RequireRole screen="sync"><SyncPage /></RequireRole>} />
+            <Route path="/security" element={<RequireRole screen="security"><SecurityPage /></RequireRole>} />
             <Route path="/settings" element={<RequireRole screen="settings"><SettingsPage /></RequireRole>} />
           </Route>
           <Route path="*" element={<Home />} />

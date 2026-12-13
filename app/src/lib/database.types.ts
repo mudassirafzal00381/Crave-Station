@@ -3111,6 +3111,15 @@ export type Database = {
       set_ticket_status: { Args: { p_device?: string; p_status: string; p_ticket_id: number }; Returns: undefined }
       add_cash_movement: { Args: { p_approval?: string; p_device?: string; p_key: string; p_movement: Json }; Returns: number }
       owner_dashboard: { Args: { p_from?: string; p_to?: string }; Returns: Json }
+      my_session: { Args: { p_device?: string }; Returns: Json }
+      new_recovery_codes: { Args: never; Returns: string[] }
+      use_recovery_code: { Args: { p_code: string }; Returns: Json }
+      turn_off_two_factor: { Args: { p_user?: string }; Returns: undefined }
+      list_sessions: { Args: never; Returns: Json }
+      end_session: { Args: { p_session?: string }; Returns: number }
+      wrong_code: { Args: never; Returns: undefined }
+      backup_status: { Args: never; Returns: Json }
+      owner_export: { Args: { p_from: string; p_to: string; p_what: string }; Returns: Json }
       owner_report: { Args: { p_from: string; p_report: string; p_to: string }; Returns: Json }
       save_push_subscription: { Args: { p_device?: string; p_subscription: Json }; Returns: undefined }
       remove_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }

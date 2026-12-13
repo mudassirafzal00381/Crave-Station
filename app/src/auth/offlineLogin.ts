@@ -26,6 +26,9 @@ export async function rememberPin(profile: Profile, pin: string, now = Date.now(
 /** New rights or a new name; keeps the time of the last sign-in. */
 export const updateStaff = (profile: Profile) => localDb.staff.update(profile.userId, { profile, username: profile.username });
 
+/** This person needs a code from now on: no sign-in without internet any more. */
+export const forgetStaff = (userId: string) => localDb.staff.delete(userId);
+
 /** Deletes what is older than 24 hours, or from a future that a changed clock has made. */
 export async function cleanStaff(now = Date.now()): Promise<void> {
   await localDb.staff.filter(s => !fresh(s.pinAt, now)).delete();

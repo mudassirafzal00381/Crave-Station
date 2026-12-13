@@ -26,6 +26,7 @@ const LINKS: { to: string; label: string; screen: Screen }[] = [
   { to: '/losses', label: 'Losses', screen: 'losses' },
   { to: '/staff', label: 'Staff', screen: 'staff' },
   { to: '/settings', label: 'Business', screen: 'settings' },
+  { to: '/security', label: 'Security', screen: 'security' },
 ];
 
 export function AppShell() {

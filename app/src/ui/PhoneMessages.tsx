@@ -7,8 +7,8 @@ import { Button } from './Button';
 import { toast, toastError } from './toast';
 
 const TEXT: Record<PushState, string> = {
-  on: 'This device gets a message for every void, refund, large discount and cash shortage.',
-  off: 'Get a message for every void, refund, large discount and cash shortage, even when this page is closed.',
+  on: 'This device gets a message for every void, refund, large discount, cash shortage, wrong sign-in series and failed backup.',
+  off: 'Get a message for every void, refund, large discount, cash shortage, wrong sign-in series and failed backup, even when this page is closed.',
   blocked: 'Messages are blocked for this site in the settings of the browser or phone.',
   not_set_up: 'Messages are not switched on on the server yet. The alerts above work without them.',
   install: 'On an iPhone, messages work only after the app is added to the home screen.',

@@ -1,13 +1,16 @@
-// crave-auth — login and user administration for Crave Station (Phase 2).
+// crave-auth — login and user administration for Crave Station (Phases 2 and 11).
 //
 // Deployed with verify_jwt = false: the public actions (setup_status,
-// setup_owner, pin_login) must work before anyone is signed in; every other
-// action checks the caller's access token itself (requireCaller).
+// setup_owner, pin_login, owner_login) must work before anyone is signed in;
+// every other action checks the caller's access token itself (requireCaller),
+// and that the session has passed the second step (migration 0027).
 //
 // Actions (POST JSON { action, ... }):
 //   setup_status                        → { needsSetup }
 //   setup_owner   { owner, business }   → first-run only; creates the Owner
 //   pin_login     { username, pin }     → { session } for staff (not owner)
+//   owner_login   { email, password }   → { session }; gives no rights before the
+//                                         code of the authenticator app
 //   create_staff  { username, name, role, pin }        (owner, manager)
 //   update_staff  { user_id, name?, role? }            (owner, manager)
 //   set_active    { user_id, active }                  (owner, manager)
@@ -61,8 +64,9 @@ function publicClient(): SupabaseClient {
 }
 
 function clientIp(req: Request): string {
+  // Set by Cloudflare in front of Supabase; the other header can be made up.
   const fwd = req.headers.get("x-forwarded-for") || "";
-  return (fwd.split(",")[0] || req.headers.get("cf-connecting-ip") || "").trim().slice(0, 64);
+  return (req.headers.get("cf-connecting-ip") || fwd.split(",")[0] || "").trim().slice(0, 64);
 }
 
 function str(v: unknown, max = 200): string {
@@ -86,6 +90,14 @@ async function audit(db: SupabaseClient, actorId: string | null, action: string,
 
 type Caller = { id: string; role: string; username: string; email: string };
 
+function tokenClaims(token: string): { session_id?: string; aal?: string } {
+  try {
+    return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  } catch {
+    throw new HttpError(401, "Session expired, please sign in again");
+  }
+}
+
 async function requireCaller(req: Request, db: SupabaseClient): Promise<Caller> {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) throw new HttpError(401, "Not signed in");
@@ -94,6 +106,14 @@ async function requireCaller(req: Request, db: SupabaseClient): Promise<Caller> 
   const { data: prof } = await db.from("profiles").select("role, active, username")
     .eq("user_id", data.user.id).maybeSingle();
   if (!prof || !prof.active) throw new HttpError(403, "Account is not active");
+  // getUser has confirmed the token, so what it says about itself is true.
+  const claims = tokenClaims(token);
+  const { data: state, error: stateErr } = await db.rpc("session_state_of", {
+    p_user: data.user.id, p_session: claims.session_id ?? null, p_aal: claims.aal ?? "",
+  });
+  if (stateErr) throw new HttpError(500, "Login unavailable");
+  if (state === "ended") throw new HttpError(401, "You were signed out. Please sign in again.");
+  if (state !== "ok") throw new HttpError(403, "The code from your authenticator app is needed");
   return { id: data.user.id, role: prof.role, username: prof.username, email: data.user.email || "" };
 }
 
@@ -184,6 +204,28 @@ async function pinLogin(db: SupabaseClient, body: Record<string, any>, ip: strin
   });
   if (otpErr || !verified?.session) throw new HttpError(500, "Login unavailable");
   const s = verified.session;
+  return { session: { access_token: s.access_token, refresh_token: s.refresh_token } };
+}
+
+/** Checks the owner's password. Wrong ones are counted and reported to the owner (0027). */
+async function passwordSession(db: SupabaseClient, email: string, password: string, ip: string, wrong: string) {
+  const { data: lockedUntil, error: startErr } = await db.rpc("password_login_start", { p_email: email, p_ip: ip });
+  if (startErr) throw new HttpError(500, "Login unavailable");
+  if (lockedUntil) throw new HttpError(429, "Too many wrong passwords. Try again in 15 minutes.");
+  const { data, error } = await publicClient().auth.signInWithPassword({ email, password });
+  // Only a refused password counts as a wrong one, not a server that is down.
+  if (error && error.status !== 400) throw new HttpError(error.status === 429 ? 429 : 500, error.status === 429 ? "Too many tries. Wait a few minutes." : "Login unavailable");
+  const { error: doneErr } = await db.rpc("password_login_done", { p_email: email, p_ok: !error, p_ip: ip });
+  if (doneErr) console.error("password_login_done", doneErr.message);
+  if (error || !data.session) throw new HttpError(401, wrong);
+  return data.session;
+}
+
+async function ownerLogin(db: SupabaseClient, body: Record<string, any>, ip: string) {
+  const email = str(body.email, 254).toLowerCase();
+  const password = typeof body.password === "string" ? body.password.slice(0, 500) : "";
+  if (!email || !password) throw new HttpError(400, "Email and password are needed");
+  const s = await passwordSession(db, email, password, ip, "Wrong email or password");
   return { session: { access_token: s.access_token, refresh_token: s.refresh_token } };
 }
 
@@ -298,11 +340,14 @@ async function changeOwnPassword(db: SupabaseClient, caller: Caller, body: Recor
   const next = typeof body.new_password === "string" ? body.new_password : "";
   if (next.length < MIN_PASSWORD) throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters`);
   if (next === current) throw new HttpError(400, "New password must be different");
-  const { error: signErr } = await publicClient().auth.signInWithPassword({ email: caller.email, password: current });
-  if (signErr) {
-    await audit(db, caller.id, "password_change_failed", caller.id, {}, ip);
-    throw new HttpError(401, "Current password is wrong");
+  let probe;
+  try {
+    probe = await passwordSession(db, caller.email, current, ip, "Current password is wrong");
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 401) await audit(db, caller.id, "password_change_failed", caller.id, {}, ip);
+    throw err;
   }
+  await db.auth.admin.signOut(probe.access_token, "local"); // it was only for the check
   const { error } = await db.auth.admin.updateUserById(caller.id, { password: next });
   if (error) throw new HttpError(400, error.message);
   await audit(db, caller.id, "password_changed", caller.id, {}, ip);
@@ -328,6 +373,7 @@ Deno.serve(async (req: Request) => {
         const r = await pinLogin(db, body, ip);
         return r instanceof Response ? r : json(200, r);
       }
+      case "owner_login": return json(200, await ownerLogin(db, body, ip));
     }
     const caller = await requireCaller(req, db);
     switch (body?.action) {

@@ -14,6 +14,7 @@ import { fetchAlerts, fetchAttendance, fetchCashReport, fetchEmployees, fetchMov
 import { fetchDashboard, fetchReport } from './owner';
 import { fetchBoard, fetchPapers, fetchPrintProblems, fetchStations } from './kitchen';
 import { fetchDevices } from './devices';
+import { fetchBackupStatus, fetchMySession, fetchSecurity } from './security';
 import { formatQty } from '../lib/units';
 
 export const LIVE_MS = 5_000;
@@ -30,6 +31,7 @@ export const keys = {
   payroll: ['payroll'] as const,
   kitchen: ['kitchen'] as const,
   owner: ['owner'] as const,
+  security: ['security'] as const,
 };
 
 /** After anything that changes orders or money. */
@@ -77,6 +79,9 @@ export const useDashboard = (from: string, to: string) =>
 /** A report stays still while it is read. */
 export const useReport = (name: string, from: string, to: string) =>
   useQuery({ queryKey: ['owner-report', name, from, to], queryFn: () => fetchReport(name, from, to), placeholderData: keepPreviousData, refetchOnWindowFocus: false });
+export const useBackupStatus = () => useQuery({ queryKey: [...keys.security, 'backup'], queryFn: fetchBackupStatus, refetchInterval: 5 * 60_000 });
+export const useMySession = () => useQuery({ queryKey: [...keys.security, 'me'], queryFn: fetchMySession });
+export const useSecurity = () => useQuery({ queryKey: [...keys.security, 'devices'], queryFn: fetchSecurity });
 export const useAlerts = () => useQuery({ queryKey: [...keys.shift, 'alerts'], queryFn: fetchAlerts, refetchInterval: 60_000 });
 export const useEmployees = () => useQuery({ queryKey: [...keys.payroll, 'list'], queryFn: fetchEmployees });
 export const useStaffPayments = (month: string) => useQuery({ queryKey: [...keys.payroll, 'payments', month], queryFn: () => fetchStaffPayments({ month }) });

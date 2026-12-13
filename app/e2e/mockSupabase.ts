@@ -4,7 +4,8 @@
 // are tested against the real billing rules without touching the live project.
 import type { PGlite } from '@electric-sql/pglite';
 import type { Page, Route, WebSocketRoute } from '@playwright/test';
-import { addUser, as, createDb, openShift, type TestUser } from '../db/harness';
+import { createHmac, randomUUID } from 'node:crypto';
+import { addSession, addUser, as, createDb, openShift, type TestUser } from '../db/harness';
 import { seedMonths } from '../db/seedMonths';
 
 export const MOCK_SUPABASE_URL = 'https://e2e-mock.supabase.test';
@@ -14,7 +15,18 @@ export const CASHIER = { username: 'ali', pin: '4826', name: 'ALI' };
 export const MANAGER = { username: 'sara', pin: '7391', name: 'SARA' };
 export const KITCHEN = { username: 'kamran', pin: '5180', name: 'KAMRAN' };
 /** Signs in with e-mail and password; has no PIN at first. */
-export const OWNER = { username: 'boss', email: 'boss@test.invalid', password: 'e2e-only-password', name: 'BOSS' };
+export const OWNER = { username: 'boss', email: 'boss@test.invalid', password: 'e2e-only-password', name: 'BOSS', totp: 'JBSWY3DPEHPK3PXP' };
+
+/** The code an authenticator app shows for this key (RFC 6238); steps: so many half minutes later. */
+export function totp(secret: string, steps = 0): string {
+  let bits = '';
+  for (const c of secret) bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map(b => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + steps));
+  const h = createHmac('sha1', key).update(counter).digest();
+  return String((h.readUInt32BE(h[19]! & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
 
 type Row = Record<string, unknown>;
 type Json = (status: number, body: unknown) => Promise<void>;
@@ -48,8 +60,10 @@ let base: Promise<{ db: PGlite; users: TestUser[] }> | null = null;
 async function makeBase() {
   const db = await createDb();
   await db.exec(SEED);
-  return { db, users: [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
-    await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)] };
+  const users = [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
+    await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)];
+  await db.query('update auth.mfa_factors set secret = $1', [OWNER.totp]);
+  return { db, users };
 }
 
 /** Five weeks of made-up trading, for the owner's dashboard. */
@@ -63,11 +77,11 @@ async function makeMonths() {
 }
 
 const b64url = (s: string) => Buffer.from(s).toString('base64url');
-function fakeJwt(sub: string) {
+function fakeJwt(u: TestUser) {
   const now = Math.floor(Date.now() / 1000);
   return [
     b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' })),
-    b64url(JSON.stringify({ sub, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 3600 })),
+    b64url(JSON.stringify({ sub: u.id, session_id: u.session, aal: u.aal, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 3600 })),
     b64url('e2e-signature'),
   ].join('.');
 }
@@ -163,23 +177,16 @@ export class MockSupabase {
     try {
       if (url.pathname.startsWith('/functions/v1/crave-auth')) return await this.authFunction(user, req.postDataJSON() ?? {}, json);
       if (url.pathname === '/functions/v1/push-alerts') return await json(200, { key: null });
-      if (url.pathname === '/auth/v1/user') {
-        return user ? await json(200, { id: user.id, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {} })
-          : await json(401, { message: 'invalid token' });
+      if (url.pathname === '/auth/v1/user' || url.pathname.startsWith('/auth/v1/factors')) {
+        const alive = user && (await this.sql('select 1 from auth.sessions where id = $1', [user.session])).length > 0;
+        if (!alive) return await json(403, { code: 'session_not_found', message: 'Session from session_id claim in JWT does not exist' });
+        return await (url.pathname === '/auth/v1/user' ? json(200, await this.authUser(user)) : this.factors(user, req.method(), url.pathname.split('/').slice(4), (req.postDataJSON() ?? {}) as Row, json));
       }
       if (url.pathname === '/auth/v1/health') return await json(200, { name: 'GoTrue' });
       if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') return await json(400, { code: 'refresh_token_not_found', message: 'mock: not supported' });
-      if (url.pathname === '/auth/v1/token') {
-        const b = (req.postDataJSON() ?? {}) as Row;
-        const boss = this.users.find(u => u.username === OWNER.username)!;
-        if (b.email !== OWNER.email || b.password !== OWNER.password) return await json(400, { code: 'invalid_credentials', message: 'Invalid login credentials' });
-        return await json(200, {
-          access_token: fakeJwt(boss.id), refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600,
-          user: { id: boss.id, aud: 'authenticated', role: 'authenticated', email: OWNER.email, app_metadata: {}, user_metadata: {} },
-        });
-      }
       if (url.pathname === '/auth/v1/logout') {
         this.logoutScopes.push(url.searchParams.get('scope'));
+        if (user) await this.sql('delete from auth.sessions where id = $1', [user.session]);
         return await route.fulfill({ status: 204, headers: cors });
       }
       if (url.pathname.startsWith('/rest/v1/rpc/')) {
@@ -205,9 +212,45 @@ export class MockSupabase {
 
   private userFrom(header?: string): TestUser | null {
     try {
-      const sub = JSON.parse(Buffer.from(header!.split('.')[1]!, 'base64url').toString()).sub;
-      return this.users.find(u => u.id === sub) ?? null;
+      const claims = JSON.parse(Buffer.from(header!.split('.')[1]!, 'base64url').toString());
+      const u = this.users.find(x => x.id === claims.sub);
+      return u ? { ...u, session: claims.session_id, aal: claims.aal } : null;
     } catch { return null; }
+  }
+
+  // ── The parts of Supabase Auth behind the second step ──
+  private tokens(u: TestUser) {
+    return { access_token: fakeJwt(u), refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600 };
+  }
+  private async authUser(u: TestUser) {
+    const factors = await this.sql(`select id, friendly_name, factor_type, status, created_at, updated_at from auth.mfa_factors where user_id = $1`, [u.id]);
+    return { id: u.id, aud: 'authenticated', role: 'authenticated', email: '', app_metadata: {}, user_metadata: {}, factors };
+  }
+  private async factors(user: TestUser, method: string, [id, what]: string[], body: Row, json: Json) {
+    if (method === 'POST' && !id) {
+      const has = await this.sql(`select 1 from auth.mfa_factors where user_id = $1 and status = 'verified'`, [user.id]);
+      if (has.length && user.aal !== 'aal2') return json(403, { code: 'insufficient_aal', message: 'AAL2 required to enroll a new factor' });
+      const secret = Array.from({ length: 32 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[Math.floor(Math.random() * 32)]).join('');
+      const fid = randomUUID();
+      await this.sql(`insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) values ($1, $2, $3, 'totp', 'unverified', now(), now(), $4)`, [fid, user.id, body.friendly_name, secret]);
+      return json(200, { id: fid, type: 'totp', friendly_name: body.friendly_name, totp: {
+        qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#000" d="M0 0h3v3H0zM5 0h3v3H5zM0 5h3v3H0zM4 4h2v2H4z"/></svg>',
+        secret, uri: `otpauth://totp/${encodeURIComponent(String(body.issuer))}:owner?secret=${secret}&issuer=${encodeURIComponent(String(body.issuer))}` } });
+    }
+    const [f] = await this.sql<{ id: string; status: string; secret: string }>('select id, status::text, secret from auth.mfa_factors where id = $1 and user_id = $2', [id, user.id]);
+    if (!f) return json(404, { code: 'mfa_factor_not_found', message: 'Factor not found' });
+    if (method === 'DELETE') {
+      if (f.status === 'verified' && user.aal !== 'aal2') return json(403, { code: 'insufficient_aal', message: 'AAL2 required to unenroll verified factor' });
+      await this.sql('delete from auth.mfa_factors where id = $1', [id]);
+      return json(200, { id });
+    }
+    if (what === 'challenge') return json(200, { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
+    if (![-1, 0, 1].some(s => totp(f.secret, s) === body.code)) return json(422, { code: 'mfa_verification_failed', message: 'Invalid TOTP code entered' });
+    await this.sql(`update auth.mfa_factors set status = 'verified' where id = $1`, [id]);
+    await this.sql(`update auth.sessions set aal = 'aal2', factor_id = $2 where id = $1`, [user.session, id]);
+    // Like Supabase: a new factor ends the sessions that have not passed it.
+    if (f.status !== 'verified') await this.sql(`delete from auth.sessions where user_id = $1 and id <> $2 and aal = 'aal1'`, [user.id, user.session]);
+    return json(200, { ...this.tokens({ ...user, aal: 'aal2' }), user: await this.authUser(user) });
   }
 
   private async authFunction(user: TestUser | null, body: Row, json: Json) {
@@ -217,11 +260,21 @@ export class MockSupabase {
       const u = this.users.find(x => x.id === r?.user_id);
       if (r?.status !== 'ok' || !u) return json(401, { error: 'Wrong username or PIN' });
       return json(200, {
-        session: { access_token: fakeJwt(u.id), refresh_token: 'e2e-refresh', token_type: 'bearer', expires_in: 3600 },
+        session: this.tokens(await addSession(this.db, u, 'aal1')),
         profile: { username: u.username, name: u.username, role: u.role },
       });
     }
+    if (body.action === 'owner_login') {
+      const [l] = await this.sql<{ until: string | null }>('select public.password_login_start($1, $2) as until', [body.email, '192.0.2.7']);
+      if (l?.until) return json(429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
+      const ok = body.email === OWNER.email && body.password === OWNER.password;
+      await this.sql('select public.password_login_done($1, $2, $3)', [body.email, ok, '192.0.2.7']);
+      if (!ok) return json(401, { error: 'Wrong email or password' });
+      return json(200, { session: this.tokens(await addSession(this.db, this.users.find(u => u.username === OWNER.username)!, 'aal1')) });
+    }
     if (this.sessionEnded) return json(401, { error: 'Session expired, please sign in again' });
+    const [st] = await this.sql<{ s: string }>('select public.session_state_of($1, $2, $3) as s', [user?.id, user?.session, user?.aal]);
+    if (st?.s !== 'ok') return json(st?.s === 'ended' ? 401 : 403, { error: st?.s === 'ended' ? 'You were signed out. Please sign in again.' : 'The code from your authenticator app is needed' });
     if (body.action === 'create_staff') {
       if (user?.role !== 'owner' && user?.role !== 'manager') return json(403, { error: 'Not allowed for your role' });
       const u = await addUser(this.db, String(body.username), String(body.role), String(body.pin));

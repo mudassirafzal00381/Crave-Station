@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import ExcelJS from 'exceljs';
 import { MANUAL_CHECK } from '../db/manualCheck';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { signIn } from './steps';
+import { ownerCode, signIn } from './steps';
 
 test.use({ viewport: { width: 380, height: 800 }, hasTouch: true, acceptDownloads: true });
 test.setTimeout(180_000);
@@ -17,6 +17,7 @@ async function ownerApp(page: Page) {
   await page.getByLabel(/e-?mail/i).fill(OWNER.email);
   await page.getByLabel(/password/i).fill(OWNER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await ownerCode(page);
   await expect(page).toHaveURL(/\/owner$/);
   await expect(page.getByTestId('live')).toHaveText('Live');
 }
@@ -125,6 +126,7 @@ test('every report shows, fits a phone, and gives a PDF and an Excel file that o
   await fitsPhone(page, 'list');
   await shot(page, 'reports');
   const names = await page.getByRole('navigation', { name: 'Reports' }).getByRole('link').evaluateAll(a => a.map(x => (x as HTMLAnchorElement).pathname.split('/').pop()!));
+  expect(names.pop()).toBe('data');   // the files with plain data: security.spec.ts
   expect(names).toHaveLength(14);
   for (const name of names) {
     await page.locator(`a[href="/owner/reports/${name}"]`).click();

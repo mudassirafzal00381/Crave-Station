@@ -82,6 +82,7 @@ export default function ReportsPage() {
       <h1>Reports</h1>
       <nav className="report-list" aria-label="Reports">
         {allowed.map(x => <Link key={x.name} to={`/owner/reports/${x.name}`}><strong>{x.title}</strong><span className="small muted">{x.about}</span></Link>)}
+        {profile?.role === 'owner' && <Link to="/owner/data"><strong>Download data</strong><span className="small muted">Bills, payments, stock and more as CSV or Excel</span></Link>}
       </nav>
     </div>
   );

@@ -11,6 +11,7 @@ import { dayText, monthText, rangeText, timeText } from '../../lib/report';
 import { formatQty } from '../../lib/units';
 import { useBrand } from '../../state/brand';
 import { BarList, ColumnChart, type BarPoint } from '../../ui/BarChart';
+import { BackupCard } from '../../ui/BackupCard';
 import { Button } from '../../ui/Button';
 import { PhoneMessages } from '../../ui/PhoneMessages';
 import { QueryState } from '../../ui/QueryState';
@@ -23,6 +24,7 @@ const ALERT: Record<AlertKind, { label: string; badge: string }> = {
   cash_shortage: { label: 'Cash short', badge: 'badge-red' }, void: { label: 'Void', badge: 'badge-amber' },
   refund: { label: 'Refund', badge: 'badge-amber' }, large_discount: { label: 'Large discount', badge: 'badge-amber' },
   offline_price: { label: 'Made without internet', badge: 'badge-amber' }, offline_removed: { label: 'Entry removed', badge: 'badge-red' },
+  failed_login: { label: 'Wrong sign-ins', badge: 'badge-red' }, recovery_code: { label: 'Recovery code used', badge: 'badge-red' }, backup_failed: { label: 'Backup failed', badge: 'badge-red' },
 };
 const hour = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 
@@ -39,7 +41,7 @@ function Alerts({ d }: { d: Dashboard }) {
   return (
     <section className="card stack" aria-label="Alerts">
       <h2>Alerts {fresh > 0 && <span className="badge badge-red">{fresh} new</span>}</h2>
-      {d.alerts.length === 0 && <p className="muted small">No voids, refunds, large discounts or cash shortages in these days.</p>}
+      {d.alerts.length === 0 && <p className="muted small">No voids, refunds, large discounts, cash shortages or wrong sign-ins in these days.</p>}
       <ul className="plain-list scroll-list">
         {d.alerts.map(a => (
           <li key={a.id} className={a.seen ? 'seen' : ''} data-testid="alert">
@@ -78,6 +80,7 @@ function Activity({ d }: { d: Dashboard }) {
 export default function DashboardPage() {
   const brand = useBrand();
   const money = useMoney();
+  const { profile } = useAuth();
   const r = useRange('today');
   const q = useDashboard(r.range === 'today' ? '' : r.from, r.range === 'today' ? '' : r.to);
   const d = q.data;
@@ -121,6 +124,7 @@ export default function DashboardPage() {
             )}
             {d.noRecipe > 0 && <div className="banner small">{d.noRecipe} sold line{d.noRecipe === 1 ? ' has' : 's have'} no recipe: the real food cost is higher and the profit lower.</div>}
 
+            {profile?.role === 'owner' && <BackupCard />}
             <Alerts d={d} />
 
             <section className="card stack" aria-label="Open shifts">

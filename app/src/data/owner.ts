@@ -14,7 +14,7 @@ const str = (v: unknown) => (v == null ? '' : String(v));
 const paisaOrNull = (v: unknown) => (v == null ? null : toPaisa(v));
 const list = (v: unknown) => (Array.isArray(v) ? (v as Raw[]) : []);
 
-export type AlertKind = 'cash_shortage' | 'void' | 'refund' | 'large_discount' | 'offline_price' | 'offline_removed';
+export type AlertKind = 'cash_shortage' | 'void' | 'refund' | 'large_discount' | 'offline_price' | 'offline_removed' | 'failed_login' | 'recovery_code' | 'backup_failed';
 export interface DashboardAlert { id: number; kind: AlertKind; message: string; at: string; seen: boolean; billId: string | null; shiftDay: string | null }
 export interface Activity { id: number; at: string; who: string; role: string; action: string; record: string; amount: number | null; details: string }
 export interface Point { key: string; sales: number; bills: number }
@@ -55,6 +55,11 @@ export async function fetchDashboard(from: string, to: string): Promise<Dashboar
 
 export async function fetchReport(name: string, from: string, to: string): Promise<Report> {
   return (await call('owner_report', { p_report: name, p_from: from, p_to: to })) as Report;
+}
+
+/** Plain data for a file; only the owner, and written to the audit log. */
+export async function fetchExport(name: string, from: string, to: string): Promise<Report> {
+  return (await call('owner_export', { p_what: name, p_from: from, p_to: to })) as Report;
 }
 
 const LIVE_TABLES = ['bills', 'payments', 'bill_adjustments', 'cash_sessions', 'cash_movements', 'expense_ledger', 'owner_alerts', 'goods_receipts', 'supplier_payments', 'stock_losses'];

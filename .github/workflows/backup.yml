@@ -1,0 +1,57 @@
+# Every night: an encrypted copy of the whole database in external storage,
+# restored into an empty Postgres in the same run to prove that it works.
+# Runs only from the default branch (main). Secrets and what to do when it
+# fails: docs/RESTORE.md.
+name: Daily backup
+
+on:
+  schedule:
+    - cron: '23 1 * * *' # 06:23 in Pakistan, after the business day has ended
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      empty: # the daily restore goes here and is thrown away
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backup
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pg_dump 17 (the version of the database)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-17
+      - run: npm ci --ignore-scripts
+      - name: Back up, upload, restore for a test
+        run: node backup.mjs
+        env:
+          PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+          BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
+          BACKUP_TEST_DB_URL: postgresql://postgres@127.0.0.1:5432/postgres

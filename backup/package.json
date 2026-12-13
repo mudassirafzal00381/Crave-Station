@@ -1,0 +1,15 @@
+{
+  "name": "crave-station-backup",
+  "private": true,
+  "type": "module",
+  "description": "Daily encrypted database backup and its restore (docs/RESTORE.md)",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "backup": "node backup.mjs",
+    "restore": "node restore.mjs"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20",
+    "pg": "^8.16.3"
+  }
+}

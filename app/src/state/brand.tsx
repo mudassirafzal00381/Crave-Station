@@ -16,7 +16,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     queryKey: ['brand', signedIn],
     queryFn: () => fetchBrandRow(signedIn),
     staleTime: 60_000,
-    enabled: status !== 'loading',
+    enabled: status === 'signedIn' || status === 'signedOut',
   });
   const brand = useMemo(() => (q.data ? normalizeBrand(q.data as Record<string, unknown>, defaults) : defaults), [q.data]);
   useEffect(() => {

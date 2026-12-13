@@ -234,3 +234,11 @@ table.list .right { text-align: right; } table.list .center { text-align: center
 .report-table th { color: var(--text-2); font-size: .8rem; vertical-align: bottom; } .report-table tfoot td { font-weight: 800; background: var(--surface-2); border-bottom: 0; }
 .report-table :is(th, td):first-child { position: sticky; left: 0; background: var(--surface); padding-left: 16px; max-width: 150px; } .report-table tfoot td:first-child { background: var(--surface-2); }
 .report-table td { max-width: 260px; overflow-wrap: break-word; }
+
+/* Two-step sign-in */
+.code-input { font-size: 1.6rem; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+.qr { align-self: center; background: #fff; padding: 10px; border-radius: var(--radius-sm); box-sizing: content-box; }
+.steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.secret { display: block; margin-top: 6px; font-size: 1.05rem; overflow-wrap: anywhere; user-select: all; }
+.code-list { margin: 0; padding-left: 1.8em; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 18px; }
+.code-list code { font-size: 1.1rem; }

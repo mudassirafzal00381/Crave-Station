@@ -14,7 +14,8 @@ const SUPABASE_STUBS = `
   grant usage on schema public to anon, authenticated, service_role;
   create schema extensions; create extension pgcrypto with schema extensions;
   create schema auth;
-  create table auth.users (id uuid primary key, email text);
+  create table auth.users (id uuid primary key, email text, encrypted_password text, banned_until timestamptz);
+  create table auth.identities (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, provider text, provider_id text);
   create type auth.aal_level as enum ('aal1', 'aal2', 'aal3'); create type auth.factor_status as enum ('unverified', 'verified');
   create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, created_at timestamptz default now(), updated_at timestamptz default now(),
     factor_id uuid, aal auth.aal_level default 'aal1', not_after timestamptz, refreshed_at timestamp, user_agent text, ip inet);

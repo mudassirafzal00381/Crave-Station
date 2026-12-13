@@ -7,10 +7,13 @@ import { callAuthFunction } from '../lib/supabase';
 import { useBrand } from '../state/brand';
 import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
+import { TwoStep } from '../ui/TwoStep';
 
 const END_TEXT: Record<string, string> = {
   idle: 'You were signed out after a period of no activity.',
   expired: 'Your sign-in has ended. Please sign in again.',
+  remote: 'This device was signed out from another device. Please sign in again.',
+  internet: 'No internet connection. This sign-in was not finished; finish it when the internet is back.',
   inactive: 'This account is switched off. Ask the manager.',
 };
 
@@ -112,7 +115,7 @@ export function LoginPage({ ownerApp = false }: { ownerApp?: boolean }) {
         </div>
         {endReason && END_TEXT[endReason] && <div className="banner small">{END_TEXT[endReason]}</div>}
         {setupDone && <div className="banner small">Owner account created. Sign in with your email and password.</div>}
-        {needsSetup ? (
+        {status === 'code' || status === 'setup' ? <TwoStep setup={status === 'setup'} /> : needsSetup ? (
           <FirstRunSetup onDone={() => { setNeedsSetup(false); setSetupDone(true); setMode('owner'); }} />
         ) : (
           <>

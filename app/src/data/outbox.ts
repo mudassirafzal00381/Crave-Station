@@ -11,7 +11,7 @@ import { getBusinessDate } from '../lib/businessDate';
 import { deviceLabel } from '../lib/device';
 import { localDb, type DeviceRow } from '../lib/localdb';
 import { isNoInternet, isOnline } from '../lib/net';
-import { probe, storedSession } from '../lib/supabase';
+import { isSessionRefused, probe, storedSession } from '../lib/supabase';
 import { call } from './api';
 import type { BillDetail, Order, Payment, Profile } from './types';
 
@@ -276,7 +276,7 @@ async function sendAll(): Promise<void> {
       } catch (err) {
         if (isNoInternet(err)) { await localDb.outbox.update(e.seq!, { offline: true, status: e.status === 'failed' ? 'failed' : 'waiting' }); return; }
         const code = (err as { code?: string }).code ?? '';
-        if (code.startsWith('PGRST3') || (err as Error).message.startsWith('permission denied')) { useOutbox.setState({ signIn: true }); return; }
+        if (code.startsWith('PGRST3') || (err as Error).message.startsWith('permission denied') || isSessionRefused(err)) { useOutbox.setState({ signIn: true }); return; }
         await localDb.outbox.update(e.seq!, { offline: true, status: 'failed', error: (err as Error).message, tries: e.tries + 1 });
       }
     }

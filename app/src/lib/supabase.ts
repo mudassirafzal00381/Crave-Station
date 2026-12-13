@@ -60,6 +60,18 @@ export function storedSession(): Session | null {
 /** Without internet Supabase cannot be told; the session is simply forgotten here. */
 export const forgetSession = () => { try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage blocked */ } };
 
+/** The number of the session inside an access token. */
+function sessionId(s: Session | null): string {
+  try { return String((JSON.parse(atob(s!.access_token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { session_id?: string }).session_id ?? ''); } catch { return ''; }
+}
+const FULL_KEY = 'crave-full-session';
+/** Remembers on this device that a session has passed every step, for a start without internet. */
+export const fullSession = {
+  remember: (s: Session) => { try { localStorage.setItem(FULL_KEY, sessionId(s)); } catch { /* storage blocked */ } },
+  is: (s: Session) => { try { const id = sessionId(s); return id !== '' && localStorage.getItem(FULL_KEY) === id; } catch { return false; } },
+  forget: () => { try { localStorage.removeItem(FULL_KEY); } catch { /* storage blocked */ } },
+};
+
 // Supabase first renews an old token, and without internet it keeps trying for
 // half a minute. Nobody waits for that: the device goes on with what it has.
 const getSession = supabase.auth.getSession.bind(supabase.auth);
@@ -71,10 +83,15 @@ supabase.auth.getSession = (async () => {
 
 type PgError = { message: string; code?: string } | null;
 
+/** What the database says (0027) when the session was ended elsewhere, or the code is missing. */
+const SESSION_REFUSED = ['You were signed out', 'The code from your authenticator app is needed'];
+export const isSessionRefused = (e: unknown) => e instanceof Error && SESSION_REFUSED.some(t => e.message.startsWith(t));
+
 function raise(error: NonNullable<PgError>): never {
   if (error.message.includes('No internet connection')) throw new NoInternetError();
   const e = new Error(error.message) as Error & { code?: string };
   e.code = error.code;
+  if (e.message.startsWith(SESSION_REFUSED[0]!)) sessionEndedHandler?.('remote');
   throw e;
 }
 
@@ -93,10 +110,10 @@ export function checkMaybe<R extends { data: unknown; error: PgError }>(res: R):
 
 // The exact 401 texts crave-auth uses for an ended session. Other 401s (wrong
 // PIN, wrong current password) must not sign the user out.
-const SESSION_ENDED = new Set(['Not signed in', 'Session expired, please sign in again']);
-let sessionEndedHandler: (() => void) | null = null;
+const SESSION_ENDED = new Set(['Not signed in', 'Session expired, please sign in again', 'You were signed out. Please sign in again.']);
+let sessionEndedHandler: ((reason: 'expired' | 'remote') => void) | null = null;
 /** AuthProvider registers what to do when the server says the session is over. */
-export function onSessionEnded(fn: (() => void) | null) { sessionEndedHandler = fn; }
+export function onSessionEnded(fn: typeof sessionEndedHandler) { sessionEndedHandler = fn; }
 
 /** POST to the crave-auth Edge Function; rejects with its error text. */
 export async function callAuthFunction<T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
@@ -117,6 +134,6 @@ export async function callAuthFunction<T = Record<string, unknown>>(action: stri
   } catch (e) { if (isNoInternet(e)) throw new NoInternetError(); /* otherwise keep the generic message */ }
   const err = new Error(message) as Error & { status?: number };
   err.status = status;
-  if (status === 401 && SESSION_ENDED.has(message)) sessionEndedHandler?.();
+  if (status === 401 && SESSION_ENDED.has(message)) sessionEndedHandler?.('expired');
   throw err;
 }
