@@ -1,0 +1,12 @@
+-- Fingerprint of the database structure (read only). During the go-live, run it
+-- on the live project after each migration and compare it with the one that
+-- app/db/golive.db.test.ts writes for the same migration.
+select json_build_object(
+ 'cols', (select md5(string_agg(table_name||'.'||column_name||':'||data_type||':'||is_nullable||':'||coalesce(column_default,''), ',' order by table_name collate "C", column_name collate "C")) from information_schema.columns where table_schema in ('public','private')),
+ 'funcs', (select md5(string_agg(n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')'||p.prosecdef||regexp_replace(p.prosrc, '\s+', '', 'g'), ',' order by n.nspname collate "C", p.proname collate "C", pg_get_function_identity_arguments(p.oid) collate "C")) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')),
+ 'policies', (select md5(string_agg(tablename||policyname||cmd||roles::text||coalesce(qual,'')||coalesce(with_check,''), ',' order by tablename collate "C", policyname collate "C")) from pg_policies where schemaname='public'),
+ 'triggers', (select md5(string_agg(c.relname||t.tgname||t.tgtype, ',' order by c.relname collate "C", t.tgname collate "C")) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and not t.tgisinternal),
+ 'checks', (select md5(string_agg(k.conrelid::regclass::text||k.conname||pg_get_constraintdef(k.oid), ',' order by k.conrelid::regclass::text collate "C", k.conname collate "C")) from pg_constraint k join pg_namespace n on n.oid=k.connamespace where n.nspname in ('public','private') and contype<>'n'),
+ 'indexes', (select md5(string_agg(indexdef, ',' order by indexdef collate "C")) from pg_indexes where schemaname in ('public','private')),
+ 'rls', (select md5(string_agg(c.relname||c.relrowsecurity, ',' order by c.relname collate "C")) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'),
+ 'app_grants', (select md5(string_agg(table_schema||table_name||privilege_type, ',' order by table_schema collate "C", table_name collate "C", privilege_type collate "C")) from information_schema.role_table_grants where grantee='authenticated' and table_schema in ('public','private') and privilege_type in ('SELECT','INSERT','UPDATE','DELETE'))) as r

@@ -135,6 +135,7 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
 - app/db/seedMonths.ts makes five weeks of realistic trading (in memory only); tests/sql/phase9-manual-totals.sql counts the dashboard totals by hand. `REPORT_DIR=<folder> npx vitest run db/reportFiles.db.test.ts` keeps every report as PDF and Excel; `SHOTS=<folder>` keeps phone screenshots of app/e2e/owner.spec.ts.
 - app/e2e/offline.spec.ts runs against a production build with its service worker (Playwright project `offline`, port 5175); `mock.down` cuts the network, `mock.hangAfter` kills an answer. Everything a cashier writes goes through app/src/data/outbox.ts and the function `sync_push`.
 - `npm run test:coverage` (app/): TypeScript lines and database functions that ran. `npm run demo` (app/): practice shop in memory (app/db/demo.ts), also used by app/e2e/whole-day.spec.ts; `node scripts/demo.mjs --check` only tests the start.
+- app/db/golive.db.test.ts rehearses 0013–0027 on the live data of before the go-live (GOLIVE_OUT=<file> keeps the fingerprints to compare with tests/sql/fingerprint.sql on the live project); app/db/craveAuth.db.test.ts runs the real Edge Function code.
 - tests/uat-docs.test.js: every automatic tick in docs/UAT-CHECKLIST.md must name a test that exists; renaming a test means changing it there.
 - app/e2e/kitchen.spec.ts uses two browsers on one database; mockSupabase.ts imitates the Realtime channel. Never print to the real printers of this PC in a test.
 - tests/sql/phase5-billing-check.sql checks the billing rules on the live project

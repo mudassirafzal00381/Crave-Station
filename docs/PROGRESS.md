@@ -30,6 +30,15 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## Go-live — preparation (2026-12-13)
+
+Owner asked to start the go-live. Only read from the live project so far; **nothing live was
+changed, nothing pushed.** Live stands at 0012, structure identical to the repository. Rehearsal on
+a copy with the live order and sale: 0013 to 0027 run, all eight checks PASS, the old sale of
+Rs. 450 becomes a bill. `crave-auth` (Phase 11 version) now tested with its real code. Open before
+the evening: prices (23 items and 8 extras at Rs. 0), one open order, the owner's yes, the owner present
+with a phone. Steps: docs/HANDOVER.md part 1.
+
 ## Phase 12 (owner brief) — Testing, training and handover
 
 **Finished 2026-12-13** on branch `crave-station` (brief: docs/phases/phase-12-brief.md),
@@ -82,7 +91,7 @@ Tests (2026-12-13):
 | `lib` + `data` + `auth` together | 54% of the lines; the rest is only run by the browser tests, which are not in this figure |
 
 NOT VERIFIED: M1 to M10 of docs/UAT-CHECKLIST.md; the Edge Function `crave-auth` with its
-Phase 11 changes (never run, no Deno here); the go-live itself; the transfers. The Urdu text was
+Phase 11 changes on Supabase's own servers (its code is tested here since the go-live preparation); the go-live itself; the transfers. The Urdu text was
 not read by a native speaker yet.
 
 ## Phase 11 (owner brief) — Backup, 2FA and hardening
