@@ -1,6 +1,6 @@
 # Go-live, ownership and sign-off
 
-State on 2026-12-13: **[x] = done and checked. [ ] = open.** Nothing in parts 1 to 6 can be
+State on 2026-12-14 (the software is live): **[x] = done and checked. [ ] = open.** Nothing in parts 1 to 6 can be
 done by tests; most of it needs the owner's sign-in. The handover is complete when no
 [ ] is left.
 
@@ -13,17 +13,18 @@ The app, the database and the sign-in function belong together: do all of it in 
 - [x] Rehearsal 2026-12-13: the live database is exactly what the repository expects (10 fingerprints);
       0013 to 0027 (and 0030) ran on a copy with the live order and sale, all checks PASS (`app/db/golive.db.test.ts`)
 - [x] The sign-in function `crave-auth` ran against the migrated database (`app/db/craveAuth.db.test.ts`)
-- [ ] Owner says yes to the go-live and to the push to `main`
+- [x] Owner said yes to the go-live and to the push to `main` (2026-12-14)
 - [x] New menu with all prices live since 2026-12-13 (0028, 0029): 82 items and 28 deals on sale, none at Rs. 0
 - [ ] Owner has answered the open menu questions (docs/PROGRESS.md, "New menu")
-- [ ] No open order in the old app (one is open: takeaway of 12 December, Special Pizza, Rs. 0); everybody signed out
-- [ ] Copy of the live data made before starting
-- [ ] Migrations 0013 to 0027 on the live project, one after the other. After each pair the
+- [ ] Bill or cancel the four old open orders in the new app: takeaway of 12 December (Rs. 0), and of
+      14 December a takeaway of Rs. 950 and two of table 1 (Rs. 1,050 and Rs. 1,030)
+- [x] Copy of the live data made before starting (schema `golive_backup_20261214`, 30 tables; remove it later with the owner's yes)
+- [x] Migrations 0013 to 0027 on the live project, one after the other. After each pair the
       fingerprint (`tests/sql/fingerprint.sql`) must equal the one of the rehearsal and the
       check in `tests/sql/` must say PASS; both Supabase advisors without errors
-- [ ] Migration 0030 (favourites, structure only) after 0027
-- [ ] Function `crave-auth` deployed (without it nobody gets in after 0026)
-- [ ] `app/src/lib/database.types.ts` regenerated, app pushed to `main`, Vercel deployment green
+- [x] Migration 0030 (favourites, structure only) after 0027
+- [x] Function `crave-auth` deployed (without it nobody gets in after 0026)
+- [x] `app/src/lib/database.types.ts` regenerated, app pushed to `main`, Vercel deployment green
 - [ ] Owner signs in at once, sets up the authenticator, writes down the recovery codes
 - [ ] Test sale of Rs. 1 item: order, kitchen, bill, refund, shift closed
 - [ ] Every till opened once with internet; printers tested (M1, M2, M4)

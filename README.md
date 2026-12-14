@@ -5,9 +5,9 @@ kitchen screen, bills, stock by recipe, purchases, staff, cash shifts, and a liv
 dashboard on the owner's phone. It goes on selling without internet and can be
 re-branded for another restaurant.
 
-> **State (2026-12-13):** finished and tested, **not live**. The live site still runs
-> an older version and the live database has migrations 0001–0012 only. The order of
-> the go-live is in [docs/HANDOVER.md](docs/HANDOVER.md).
+> **State (2026-12-14):** live on https://crave-station.vercel.app with migrations
+> 0001–0030. What the owner still has to do and sign off is in
+> [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## Documents
 

@@ -12,15 +12,15 @@ Phase Report format: see CLAUDE.md.
 - [x] **Phase 2 — Security and login** (Supabase Auth, owner email login, staff PIN via Edge Function with lockout, profiles and roles, role-based RLS, protected server.js, .env, idle logout, security headers) — brief: docs/phases/phase-2-brief.md; live checks passed 2026-12-12
 - [x] **Phase 3 — Rebrand to Crave Station and make the app white-label** (owner brief 2026-12-12; replaced the planned "Database foundation" phase, see A4)
 - [x] **Phase 4 — New app foundation** (owner brief 2026-12-12: Vite + React + TypeScript PWA in /app, login and role guards, core screens ported, Vitest + Playwright + CI, Vercel deploys the new app) — brief: docs/phases/phase-4-brief.md; took the Phase 4 slot, see A5
-- [x] **Phase 5 — Tamper-proof billing core** (owner brief 2026-12-12: docs/phases/phase-5-brief.md) — code and tests finished 2026-12-12; **not live yet**: migration 0013 and the push to `main` wait for the owner's yes. Covers the planned "Database foundation" phase, see A6
-- [x] **Phase 6A — Recipes and automatic inventory** (owner brief 2026-12-12: docs/phases/phase-6a-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0014 and 0015 wait for 0013
-- [x] **Phase 6B — Purchase management and stock control** (owner brief 2026-12-12: docs/phases/phase-6b-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0016 and 0017 wait for 0013–0015
-- [x] **Phase 7 (owner brief) — Staff and cash management** (docs/phases/phase-7-brief.md) — code and tests finished 2026-12-12; **not live yet**: migrations 0018 and 0019 wait for 0013–0017
-- [x] **Phase 8 (owner brief) — Kitchen flow** (docs/phases/phase-8-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0020 and 0021 wait for 0013–0019; real printers NOT VERIFIED
-- [x] **Phase 9 (owner brief) — Owner mobile dashboard and reports** (docs/phases/phase-9-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0022 and 0023 wait for 0013–0021; phone messages NOT VERIFIED
-- [x] **Phase 10 (owner brief) — Offline billing with safe sync** (docs/phases/phase-10-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0024 and 0025 wait for 0013–0023; real device in airplane mode NOT VERIFIED
-- [x] **Phase 11 (owner brief) — Backup, 2FA and hardening** (docs/phases/phase-11-brief.md) — code and tests finished 2026-12-13; **not live yet**: migrations 0026 and 0027 wait for 0013–0025; restore into a real blank Supabase project NOT VERIFIED (needs a second project, owner asked)
-- [x] **Phase 12 (owner brief) — Testing, training and handover** (docs/phases/phase-12-brief.md) — tests, practice shop and documents finished 2026-12-13; **open:** go-live, transfers, manual checks M1–M10 (docs/HANDOVER.md, docs/UAT-CHECKLIST.md)
+- [x] **Phase 5 — Tamper-proof billing core** (owner brief 2026-12-12: docs/phases/phase-5-brief.md) — code and tests finished 2026-12-12; **live since 2026-12-14**. Covers the planned "Database foundation" phase, see A6
+- [x] **Phase 6A — Recipes and automatic inventory** (owner brief 2026-12-12: docs/phases/phase-6a-brief.md) — code and tests finished 2026-12-12; **live since 2026-12-14** (migrations 0014 and 0015)
+- [x] **Phase 6B — Purchase management and stock control** (owner brief 2026-12-12: docs/phases/phase-6b-brief.md) — code and tests finished 2026-12-12; **live since 2026-12-14** (migrations 0016 and 0017)
+- [x] **Phase 7 (owner brief) — Staff and cash management** (docs/phases/phase-7-brief.md) — code and tests finished 2026-12-12; **live since 2026-12-14** (migrations 0018 and 0019)
+- [x] **Phase 8 (owner brief) — Kitchen flow** (docs/phases/phase-8-brief.md) — code and tests finished 2026-12-13; **live since 2026-12-14** (migrations 0020 and 0021); real printers NOT VERIFIED
+- [x] **Phase 9 (owner brief) — Owner mobile dashboard and reports** (docs/phases/phase-9-brief.md) — code and tests finished 2026-12-13; **live since 2026-12-14** (migrations 0022 and 0023); phone messages NOT VERIFIED
+- [x] **Phase 10 (owner brief) — Offline billing with safe sync** (docs/phases/phase-10-brief.md) — code and tests finished 2026-12-13; **live since 2026-12-14** (migrations 0024 and 0025); real device in airplane mode NOT VERIFIED
+- [x] **Phase 11 (owner brief) — Backup, 2FA and hardening** (docs/phases/phase-11-brief.md) — code and tests finished 2026-12-13; **live since 2026-12-14** (migrations 0026 and 0027); restore into a real blank Supabase project NOT VERIFIED (needs a second project, owner asked)
+- [x] **Phase 12 (owner brief) — Testing, training and handover** (docs/phases/phase-12-brief.md) — tests, practice shop and documents finished 2026-12-13; **live since 2026-12-14; open:** transfers, manual checks M1–M11 (docs/HANDOVER.md, docs/UAT-CHECKLIST.md)
 - [ ] Phase 6 — Order taking, kitchen and printing — its whole list was built in Phase 4 and the owner's Phase 8; owner to decide what this slot becomes (A9)
 - [ ] Phase 7 — Billing and anti-fraud — its list (immutable bills, void/refund/discount with approval and reason, split payments) was built in Phase 5; owner to decide what this slot becomes (A6)
 - [ ] Phase 8 — Purchases — its whole list was built in Phases 6A and 6B; owner to decide what this slot becomes (A7)
@@ -30,11 +30,30 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## Go-live — done (2026-12-14)
+
+The owner said "make everything live". Older sections below that say "not live" describe the day they were written.
+
+- **Before:** copy of the 30 live tables in the schema `golive_backup_20261214` (no access for app users).
+  It is in the same database, so it does not replace the daily backup (M8).
+- **Database:** 0013 to 0027 and 0030 applied. The structure equals the rehearsal at each of the ten points compared.
+  Row counts as before; as planned, the one old sale (Rs. 450, discount 50) became a bill.
+- **Checks on the live database, all rolled back:** the eight files phase5 to phase11 in tests/sql: 8 of 8 PASS.
+  Afterwards no test user, item, shift or bill was left.
+- **Advisors:** no RLS warning. Security: 2 INFO (private tables without access, on purpose) and 1 WARN (check for leaked
+  passwords is off, a Supabase setting). Performance: INFO only (indexes not used yet, copy tables without a key).
+- **Sign-in function:** `crave-auth` version 2; refuses wrong and missing sign-ins as it should.
+- **App:** `main` = ed75eec, deployed by Vercel. In a real Edge the sign-in page opens, the service worker
+  installs (31 files) and the page opens again without internet.
+- **NOT VERIFIED:** a real sign-in with password and authenticator, a real sale, printers, tablets and phones (M1–M11).
+- **Open for the owner:** docs/HANDOVER.md part 1, first of all the sign-in with the authenticator and the four
+  old open orders.
+
 ## One fast POS screen (owner brief of 2026-12-13)
 
-**Code, tests and documents finished 2026-12-14; not live yet.** Brief: docs/phases/pos-one-screen-brief.md,
-audit and plan: docs/phases/pos-one-screen-audit.md. It goes live with the go-live; migration 0030
-(favourites, structure only) comes after 0027. Rules for every screen: "UI RULES" in CLAUDE.md.
+**Live since 2026-12-14.** Brief: docs/phases/pos-one-screen-brief.md,
+audit and plan: docs/phases/pos-one-screen-audit.md. It went live with the go-live; migration 0030
+(favourites, structure only) came after 0027. Rules for every screen: "UI RULES" in CLAUDE.md.
 
 - The cashier works on /pos only: groups, items, order; Tables, Kitchen and Pay open on top of it.
   The pages Tables, Order, Billing, Bill and Receipt are gone. Money rules in the database did not change.
