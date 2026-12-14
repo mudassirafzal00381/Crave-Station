@@ -21,9 +21,7 @@ const STYLE = `
   .brand { font-size: 20px; font-weight: 900; letter-spacing: 1px; line-height: 1.15; }
   .small { font-size: 10px; } .tiny { font-size: 9px; }
   .dup { border: 3px solid #000; font-size: 18px; font-weight: 900; letter-spacing: 4px; text-align: center; padding: 2px; margin: 4px 0; }
-  .item { margin: 3px 0; } .item .row { font-size: 12px; font-weight: 800; }
   .mod { font-size: 11px; font-weight: 600; padding-left: 12px; display: flex; justify-content: space-between; }
-  .total { font-size: 16px; font-weight: 900; border-top: 2px solid #000; margin-top: 4px; padding-top: 4px; }
   .kot-big { font-size: 22px; font-weight: 900; letter-spacing: 1px; text-align: center; margin: 4px 0; }
   .kot-no { font-size: 34px; font-weight: 900; text-align: center; line-height: 1.1; }
   .cancel { background: #000; color: #fff; font-size: 26px; font-weight: 900; text-align: center; padding: 6px 0; margin-bottom: 4px; }
@@ -32,6 +30,31 @@ const STYLE = `
   .kot-mod { font-size: 13px; font-weight: 800; padding-left: 36px; }
   .note { border: 2px solid #000; padding: 4px 6px; margin-top: 6px; font-size: 12px; }
   img.logo { max-height: 70px; max-width: 60mm; display: block; margin: 0 auto 4px; }`;
+
+/** Only black and white: a thermal printer has no grey and no colours. */
+const RECEIPT_STYLE = `
+  img.logo { max-height: 100px; max-width: 64mm; margin-bottom: 5px; } .brand { font-size: 26px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pill { display: inline-block; background: #000; color: #fff; border-radius: 99px; padding: 2px 14px 3px; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  .addr { font-size: 11px; margin-top: 5px; } .call { font-size: 18px; font-weight: 900; letter-spacing: 1px; margin-top: 2px; } .call svg { width: 15px; height: 15px; vertical-align: -1px; }
+  .wave { display: block; width: 100%; height: 7px; margin: 7px 0; }
+  .ticket { display: flex; border: 2px solid #000; border-radius: 10px; overflow: hidden; margin-bottom: 6px; }
+  .ticket > div { flex: 1; min-width: 0; padding: 5px 10px 6px; } .ticket small { display: block; font-size: 9px; font-weight: 800; letter-spacing: .5px; } .ticket b { display: block; font-size: 19px; font-weight: 900; line-height: 1.15; }
+  .ticket > .no { flex: none; max-width: 50%; background: #000; color: #fff; text-align: center; overflow-wrap: anywhere; } .ticket .no b { font-size: 24px; line-height: 1; }
+  .meta { font-size: 11px; } .meta > span:last-child { font-weight: 800; } .to { border-left: 4px solid #000; padding: 2px 0 2px 7px; margin-top: 4px; font-size: 12px; overflow-wrap: anywhere; }
+  .bar { display: flex; justify-content: space-between; background: #000; color: #fff; border-radius: 6px; padding: 3px 9px; margin: 8px 0 2px; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+  .line { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px dotted #000; break-inside: avoid; } .line .what { flex: 1; min-width: 0; }
+  .qty { flex: none; align-self: flex-start; min-width: 32px; text-align: center; border: 2px solid #000; border-radius: 7px; font-size: 13px; font-weight: 900; line-height: 20px; padding: 0 3px; white-space: nowrap; }
+  .name { font-size: 13px; font-weight: 800; padding-top: 2px; } .name > span:first-child { min-width: 0; overflow-wrap: anywhere; } .what .mod { padding-left: 0; }
+  .sums { padding: 6px 0 4px; }
+  .grand { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #000; color: #fff; border-radius: 10px; padding: 7px 11px; margin-bottom: 5px; font-weight: 900; }
+  .grand span:first-child { font-size: 15px; letter-spacing: 2px; } .grand span:last-child { font-size: 23px; line-height: 1.1; white-space: nowrap; }
+  .thanks { text-align: center; font-size: 13px; font-weight: 800; padding: 0 4mm; margin-bottom: 5px; }
+  .dev { text-align: center; font-size: 10px; border-top: 1px dotted #000; padding-top: 5px; margin-top: 5px; }`;
+const WAVE = `<svg class="wave" viewBox="0 0 240 7" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1${' l5 5 l5 -5'.repeat(24)}" fill="none" stroke="#000" stroke-width="1.6"/></svg>`;
+const PHONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+/** Who made the software; small at the bottom of every receipt (owner, 2026-12-14). */
+const DEVELOPER = { name: 'Mudassir Afzal', phone: '03255775600' };
 
 export function orderTypeLabel(type: OrderType | string | undefined, table?: number | string | null): string {
   const t = type || 'Dine-in';
@@ -74,57 +97,60 @@ export function buildReceiptHtml(opts: {
   const invoice = opts.kind === 'invoice';
   const m = (p: number) => esc(formatMoney(p, sym));
 
-  const itemsHtml = t.lines.map((i, idx) => {
+  const itemsHtml = t.lines.map(i => {
     const mods = (i.modifiers ?? []).map(md =>
-      `<div class="mod"><span>+ ${esc(md.name)}</span><span>${md.price ? m(md.price) : ''}</span></div>`).join('');
-    return `<div class="item">
-      <div class="row"><span>${idx + 1}. ${esc(i.qty)} × ${esc(i.name)}</span><span>${m(lineTotal(i))}</span></div>
+      `<div class="mod"><span>+ ${esc(md.name)}</span> <span>${md.price ? m(md.price) : ''}</span></div>`).join('');
+    return `<div class="line">
+      <span class="qty">${esc(i.qty)} ×</span>
+      <div class="what"><div class="row name"><span>${esc(i.name)}</span> <span>${m(lineTotal(i))}</span></div>
       ${mods}
-      ${i.desc ? `<div class="mod"><span>↳ ${esc(i.desc)}</span><span></span></div>` : ''}
-      ${i.qty !== 1 ? `<div class="mod tiny"><span>@ ${m(i.price)} each</span><span></span></div>` : ''}
+      ${i.desc ? `<div class="mod"><span>↳ ${esc(i.desc)}</span></div>` : ''}
+      ${i.qty !== 1 ? `<div class="mod"><span>${m(i.price)} each</span></div>` : ''}</div>
     </div>`;
   }).join('');
+  const pieces = t.lines.reduce((n, l) => n + l.qty, 0);
+  const row = (label: string, value: string, cls = '') => `<div class="row ${cls}"><span>${label}</span> <span>${value}</span></div>`;
 
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>${esc((invoice ? 'Invoice ' : 'Receipt ') + (bill.invoiceNo || ''))}</title>
-<style>${STYLE}</style></head><body>
+<style>${STYLE}${RECEIPT_STYLE}</style></head><body>
   ${opts.duplicate ? '<div class="dup">DUPLICATE</div>' : ''}
   ${opts.mark ? `<div class="dup">${esc(opts.mark)}</div>` : ''}
   <div class="c">
-    ${opts.logoUrl ? `<img class="logo" src="${esc(opts.logoUrl)}" alt="">` : ''}
-    <div class="brand">${esc(brand.name)}</div>
-    ${brand.tagline ? `<div class="small">${esc(brand.tagline)}</div>` : ''}
-    ${brand.address ? `<div class="small">${esc(brand.address)}</div>` : ''}
-    ${brand.phone ? `<div class="small">Tel: ${esc(brand.phone)}</div>` : ''}
+    ${opts.logoUrl ? `<img class="logo" src="${esc(opts.logoUrl)}" alt="${esc(brand.name)}">` : `<div class="brand">${esc(brand.name)}</div>`}
+    ${brand.tagline ? `<div><span class="pill">${esc(brand.tagline)}</span></div>` : ''}
+    ${brand.address ? `<div class="addr">${esc(brand.address)}</div>` : ''}
+    ${brand.phone ? `<div class="call">${PHONE_ICON} <span class="sr">Tel:</span> ${esc(brand.phone)}</div>` : ''}
   </div>
-  <div class="hr2"></div>
-  <div class="c b">${invoice ? 'CUSTOMER INVOICE (UNPAID)' : 'SALES RECEIPT'}</div>
-  <div class="row small"><span>Invoice #</span><span class="b">${esc(bill.invoiceNo)}</span></div>
-  ${bill.deviceNo ? `<div class="row tiny"><span>Device no.</span><span>${esc(bill.deviceNo)}</span></div>` : ''}
-  <div class="row small"><span>Date</span><span>${esc(bill.dateText)}</span></div>
-  <div class="row small"><span>Order type</span><span class="b">${esc(orderTypeLabel(bill.orderType, bill.table))}</span></div>
-  ${bill.orderNo ? `<div class="row"><span>Order no.</span><span class="b">${esc(bill.orderNo)}</span></div>` : ''}
-  <div class="row small"><span>Cashier</span><span>${esc(bill.cashier)}</span></div>
-  ${bill.customerPhone ? `<div class="row small"><span>Customer</span><span>${esc(bill.customerPhone)}</span></div>` : ''}
-  ${bill.customerAddress ? `<div class="small">${esc(bill.customerAddress)}</div>` : ''}
-  <div class="hr"></div>
+  ${WAVE}
+  <div class="ticket">
+    <div><small>${invoice ? 'CUSTOMER INVOICE (UNPAID)' : 'SALES RECEIPT'}</small> <b>${esc(orderTypeLabel(bill.orderType, bill.table))}</b></div>
+    ${bill.orderNo ? `<div class="no"><small>Order no.</small> <b>${esc(bill.orderNo)}</b></div>` : ''}
+  </div>
+  ${row('Invoice #', esc(bill.invoiceNo), 'meta')}
+  ${bill.deviceNo ? row('Device no.', esc(bill.deviceNo), 'meta') : ''}
+  ${row('Date', esc(bill.dateText), 'meta')}
+  ${row('Cashier', esc(bill.cashier), 'meta')}
+  ${bill.customerPhone ? row('Customer', esc(bill.customerPhone), 'meta') : ''}
+  ${bill.customerAddress ? `<div class="to"><b>Deliver to:</b> ${esc(bill.customerAddress)}</div>` : ''}
+  <div class="bar"><span>${pieces} ITEM${pieces === 1 ? '' : 'S'}</span> <span>AMOUNT</span></div>
   ${itemsHtml}
-  <div class="hr"></div>
-  <div class="row"><span>Subtotal</span><span>${m(t.sub)}</span></div>
-  ${t.discount ? `<div class="row"><span>Discount</span><span>-${m(t.discount)}</span></div>` : ''}
-  ${(rec ? t.service : scPct) ? `<div class="row"><span>${scLabel}</span><span>${m(t.service)}</span></div>` : ''}
-  <div class="row"><span>${taxLabel}</span><span>${m(t.tax)}</span></div>
-  ${t.perHead ? `<div class="row"><span>Per head</span><span>${m(t.perHead)}</span></div>` : ''}
-  ${t.delivery ? `<div class="row"><span>Delivery charges</span><span>${m(t.delivery)}</span></div>` : ''}
-  <div class="row total"><span>TOTAL</span><span>${m(t.total)}</span></div>
-  ${invoice ? '' : (bill.payments ?? []).map(p => `<div class="row small"><span>Paid by ${esc(p.label)}</span><span class="b">${m(p.amount)}</span></div>`).join('')}
-  ${!invoice && t.cash ? `<div class="row small"><span>Cash received</span><span>${m(t.cash)}</span></div>
-     <div class="row small b"><span>${t.change >= 0 ? 'Change' : 'Balance due'}</span><span>${m(Math.abs(t.change))}</span></div>` : ''}
-  ${bill.refunded ? `<div class="row small b"><span>Refunded</span><span>-${m(bill.refunded)}</span></div>` : ''}
-  <div class="hr2"></div>
-  ${brand.receiptFooter ? `<div class="c small b">${esc(brand.receiptFooter)}</div>` : ''}
-  ${opts.duplicate ? `<div class="c tiny" style="margin-top:3px">Reprinted ${esc(opts.reprintedAt ?? '')}</div>` : ''}
-  <div class="c tiny" style="margin-top:3px">Computer generated ${invoice ? 'invoice' : 'receipt'}</div>
+  <div class="sums">
+  ${row('Subtotal', m(t.sub))}
+  ${t.discount ? row('Discount', `-${m(t.discount)}`) : ''}
+  ${(rec ? t.service : scPct) ? row(scLabel, m(t.service)) : ''}
+  ${t.tax || (!rec && taxPct) ? row(taxLabel, m(t.tax)) : ''}
+  ${t.perHead ? row('Per head', m(t.perHead)) : ''}
+  ${t.delivery ? row('Delivery charges', m(t.delivery)) : ''}
+  </div>
+  <div class="grand"><span>TOTAL</span> <span>${m(t.total)}</span></div>
+  ${invoice ? '' : (bill.payments ?? []).map(p => row(`✓ Paid by ${esc(p.label)}`, m(p.amount), 'b')).join('')}
+  ${!invoice && t.cash ? row('Cash received', m(t.cash)) + row(t.change >= 0 ? 'Change' : 'Balance due', m(Math.abs(t.change)), 'b') : ''}
+  ${bill.refunded ? row('Refunded', `-${m(bill.refunded)}`, 'b') : ''}
+  ${WAVE}
+  ${brand.receiptFooter ? `<div class="thanks">${esc(brand.receiptFooter)}</div>` : ''}
+  ${opts.duplicate ? `<div class="c tiny">Reprinted ${esc(opts.reprintedAt ?? '')}</div>` : ''}
+  <div class="dev">Software by <b>${esc(DEVELOPER.name)}: ${esc(DEVELOPER.phone)}</b></div>
 </body></html>`;
 }
 

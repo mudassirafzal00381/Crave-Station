@@ -80,9 +80,9 @@ export async function send(page: Page) {
   await expect(page.getByTestId('last-done')).toContainText('Sent');
 }
 
-/** Opens a table or an open order from the table map. */
+/** Opens a table, or an open takeaway or delivery order, from its window. */
 export async function table(page: Page, name: string | RegExp) {
-  await page.getByRole('button', { name: /^Tables/ }).click();
+  await page.getByRole('button', { name: /^Table /.test(String(name)) ? /^Tables/ : /^Takeaway & Delivery/ }).click();
   await page.getByRole('dialog').getByRole('button', { name }).click();
 }
 

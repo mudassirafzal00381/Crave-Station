@@ -19,6 +19,7 @@ Practise the automatic ones yourself with `npm run demo` (docs/TRAINING-PLAN.md)
 | [x] | Wrong PIN | refused | `cashier-flow.spec.ts › wrong PIN is refused` |
 | [x] | Five wrong passwords | locked, the owner is told | `security.spec.ts › wrong passwords are locked after five` |
 | [x] | Owner with two-step sign-in on | the password opens nothing; the code opens | `security.spec.ts › owner with two steps switched on: the password alone opens nothing` |
+| [x] | Windows Tables, and Takeaway and delivery | apart; every order shows its items, a delivery also phone and address | `screens.spec.ts › tables have a window` |
 | [x] | Sign-in page | no scrolling at any size, logo on it | `screens.spec.ts › the sign-in page never scrolls` |
 | [x] | Lost phone | a recovery code works once | `security.spec.ts › owner: username and password are enough` |
 | [x] | Sign out another device | it is out at once | `security.spec.ts › the owner sees every device` |
@@ -39,6 +40,7 @@ Practise the automatic ones yourself with `npm run demo` (docs/TRAINING-PLAN.md)
 | | Check | Expected | Proof |
 |---|---|---|---|
 | [x] | Order for a table | table is occupied, kitchen has it | `cashier-flow.spec.ts › dine-in → kitchen` |
+| [x] | More tables | typed in Business, on the order screen at once; one in use stays | `cashier-flow.spec.ts › more tables` |
 | [x] | Delivery without phone or address | cannot be sent | `kitchen.spec.ts › delivery needs phone and address` |
 | [x] | Every screen on 5 sizes (PC, big screen, tablet, phone) | nothing moves sideways, buttons at least 48 x 48, text at least 16 px | `screens.spec.ts › every window of the order screen` |
 | [x] | Presses for one order | takeaway 5 to the kitchen, 7 with payment; dine-in 11; one item more 3 | `rush.spec.ts › tap count` |

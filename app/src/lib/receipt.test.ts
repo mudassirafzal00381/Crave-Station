@@ -21,11 +21,16 @@ describe('receipt', () => {
   it('has every required part for Large Pepperoni + Extra Cheese', () => {
     const t = text(buildReceiptHtml({ brand, bill }));
     for (const part of ['Crave Station', 'Pizza & Fast Food', 'Sohail Petrol Pump', 'Tel: 0300-0000000', 'Invoice # SL1765500000000123',
-      'DINE-IN · TABLE 4', 'Cashier Ali', '1 × Pepperoni Pizza (Large 12")', '+ Extra Cheese Rs 250', 'Subtotal Rs 2,050',
-      'Tax (16%) Rs 328', 'TOTAL Rs 2,378', 'Paid by Cash Rs 2,378', 'Cash received Rs 3,000', 'Change Rs 622', 'Thank you for choosing']) {
+      'SALES RECEIPT DINE-IN · TABLE 4', '1 ITEM', 'Cashier Ali', '1 × Pepperoni Pizza (Large 12")', '+ Extra Cheese Rs 250', 'Subtotal Rs 2,050',
+      'Tax (16%) Rs 328', 'TOTAL Rs 2,378', 'Paid by Cash Rs 2,378', 'Cash received Rs 3,000', 'Change Rs 622', 'Thank you for choosing', 'Software by Mudassir Afzal: 03255775600']) {
       expect(t).toContain(part);
     }
     expect(t).not.toContain('DUPLICATE');
+  });
+  it('no tax: no line about tax; the customer sees the order number and the address', () => {
+    const t = text(buildReceiptHtml({ brand: { ...brand, taxPercent: 0 }, bill: { ...bill, orderType: 'Delivery', table: null, orderNo: '#14', customerAddress: 'House 1' } }));
+    expect(t).not.toContain('Tax');
+    for (const part of ['DELIVERY', 'Order no. #14', 'Deliver to: House 1']) expect(t).toContain(part);
   });
   it('shows discount and delivery lines', () => {
     const t = text(buildReceiptHtml({ brand, bill: { ...bill, orderType: 'Takeaway', discount: 5000, deliveryCharge: 10000 } }));

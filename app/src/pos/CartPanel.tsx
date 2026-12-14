@@ -24,7 +24,9 @@ export interface CartPanelProps {
   problem: string | null; canSend: boolean; canPay: boolean; sending: boolean;
   onSend: () => void; onPay: () => void; onPayBill: (b: Bill) => void; onPayLast: () => void; onPrintAgain: (billId: string) => void;
   /** Open orders, one tap away while the order on the screen is empty. */
-  openNow: { key: string; name: string; total: number; ready: boolean; onOpen: () => void }[];
+  /** Phone and address of a delivery, once they are known. */
+  onCustomer: () => void;
+  openNow: { key: string; name: string; about: string; total: number; ready: boolean; onOpen: () => void }[];
   onAgain: (lines: OrderLine[]) => void; onEdit: (index: number) => void; onNew: () => void; onClear: () => void;
 }
 
@@ -78,10 +80,10 @@ export function CartPanel(p: CartPanelProps) {
         {cart.lines.length > 0 ? <Button variant="ghost" onClick={p.onClear}>Clear</Button> : atPlace && <Button variant="ghost" onClick={p.onNew}>New order</Button>}
       </div>
       <div className="cart-lines">
-        {cart.orderType === 'Delivery' && !cart.billKey && (
-          <div className="stack customer">
-            <Field label="Customer phone"><Input inputMode="tel" value={cart.customerPhone} onChange={e => cart.setField('customerPhone', e.target.value)} /></Field>
-            <Field label="Address"><Input value={cart.customerAddress} onChange={e => cart.setField('customerAddress', e.target.value)} /></Field>
+        {cart.orderType === 'Delivery' && !cart.billKey && cart.customerPhone && cart.customerAddress && (
+          <div className="row between customer">
+            <span className="grow" dir="auto">Deliver to: <strong>{cart.customerPhone}</strong> · {cart.customerAddress}</span>
+            <Button onClick={p.onCustomer}>Change</Button>
           </div>
         )}
         {p.bill && (
@@ -123,6 +125,7 @@ export function CartPanel(p: CartPanelProps) {
             {p.openNow.map(o => (
               <button key={o.key} type="button" className="open-order" data-testid="open-now" onClick={o.onOpen}>
                 <strong>{o.name}</strong>{o.ready && <span className="badge badge-green">Food ready</span>}<strong className="right">{money(o.total)}</strong>
+                <span className="about muted" dir="auto">{o.about}</span>
               </button>
             ))}
           </section>

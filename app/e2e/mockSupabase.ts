@@ -250,6 +250,15 @@ export class MockSupabase {
         return await json(200, await as(this.db, user, `update public.business_settings b set ${set}
           from jsonb_populate_record(null::public.business_settings, $1) r where b.id = 1 returning b.id`, [JSON.stringify(body)]));
       }
+      if (url.pathname === '/rest/v1/tables' && (req.method() === 'POST' || req.method() === 'PATCH')) {
+        const body = req.postDataJSON() as Row | Row[];
+        const names = Object.keys(Array.isArray(body) ? body[0]! : body).map(ident);
+        if (Array.isArray(body)) return await json(201, await as(this.db, user, `insert into public.tables (${names.join(', ')})
+          select ${names.map(n => `r.${n}`).join(', ')} from jsonb_populate_recordset(null::public.tables, $1) r returning id`, [JSON.stringify(body)]));
+        const ids = (url.searchParams.get('id') ?? '').match(/\d+/g) ?? [];
+        return await json(200, await as(this.db, user, `update public.tables t set ${names.map(n => `${n} = r.${n}`).join(', ')}
+          from jsonb_populate_record(null::public.tables, $1) r where t.id = any(string_to_array($2, ',')::bigint[]) returning t.id`, [JSON.stringify(body), ids.join(',')]));
+      }
       if (/^\/rest\/v1\/(menu_items|deals)$/.test(url.pathname) && req.method() === 'PATCH') {
         const { favourite } = req.postDataJSON() as { favourite: boolean };
         return await json(200, await as(this.db, user, `update public.${ident(url.pathname.slice(9))} set favourite = $1 where id = $2 returning id`, [favourite, Number(url.searchParams.get('id')!.slice(3))]));

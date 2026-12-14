@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
-import { saveBrandRow, setApprovalPin } from '../data/api';
+import { saveBrandRow, setApprovalPin, setTableCount } from '../data/api';
 import { keys, useApprovers } from '../data/queries';
 import { brandToRow, normalizeBrand, type Brand } from '../lib/brand';
 import { deviceLabel, setDeviceLabel } from '../lib/device';
@@ -60,8 +60,11 @@ export default function SettingsPage() {
   const [err, setErr] = useState('');
   const isOwner = profile?.role === 'owner';
   const save = useMutation({
-    mutationFn: () => saveBrandRow(brandToRow(f)),
-    onSuccess: () => { toast('Business settings saved ✓'); void qc.invalidateQueries({ queryKey: ['brand'] }); },
+    mutationFn: async () => {
+      if (f.tableCount !== brand.tableCount) await setTableCount(f.tableCount);
+      await saveBrandRow(brandToRow(f));
+    },
+    onSuccess: () => { toast('Business settings saved ✓'); void qc.invalidateQueries({ queryKey: ['brand'] }); void qc.invalidateQueries({ queryKey: keys.tables }); },
     onError: toastError,
   });
   const text = (k: keyof Brand, label: string, max: number) => (
@@ -112,7 +115,7 @@ export default function SettingsPage() {
       </div>
       <div className="card row"><img src={preview.logo} alt="" style={{ height: 48 }} /><strong>{preview.name}</strong><span className="muted">{preview.tagline}</span></div>
       {err && <div className="error-box" role="alert">{err}</div>}
-      <p className="small muted">Changing the number of tables only changes the label here for now; adding or retiring table rows stays in the old app until the next phase.</p>
+      <p className="small muted">More tables: type the new number in “Number of dine-in tables” and press Save. They are on the order screen at once. A smaller number takes the last tables away, if nobody sits there.</p>
       <Button variant="primary" size="lg" busy={save.isPending} onClick={submit}>Save</Button>
       <section className="card row wrap" aria-label="This device" style={{ alignItems: 'end' }}>
         <div className="grow"><Field label="Name of this device (shown in the audit log)"><Input value={device} maxLength={60} onChange={e => setDevice(e.target.value)} /></Field></div>

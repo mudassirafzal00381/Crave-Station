@@ -30,6 +30,19 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## New receipt, takeaway and delivery first (2026-12-14)
+
+- **Receipt:** new look in `app/src/lib/receipt.ts` (logo, order type and number in a box, black TOTAL bar; only
+  black and white for thermal printers). Shop number 03093451000 (live in business_settings, default in
+  brand.config.json); the developer's name and number stand at the bottom of every receipt and bill.
+- **Two windows:** **Takeaway & Delivery** (F6) with the items, phone and address of every open order, and
+  **Tables** (F3) with small tiles for dine-in only. The list beside the menu shows the items too.
+- **Delivery:** phone and address are no longer in the order panel; a window asks for both at **Send to
+  kitchen** or **Pay**, and nothing goes out before both are there.
+- **More tables:** Business → "Number of dine-in tables" now really adds tables; a smaller number hides the last
+  ones (never deleted), not while one is in use. No migration.
+- **NOT VERIFIED:** the new receipt on the real printer (M4).
+
 ## Logo, sign-in page, owner password, English only (2026-12-14)
 
 - **Logo:** the owner's logo without background on every screen, in the old app and as app icon. White paper

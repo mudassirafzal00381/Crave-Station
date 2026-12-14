@@ -109,6 +109,38 @@ test('the screens of the cashier fit every size', async ({ page }) => {
   expect(found).toEqual([]);
 });
 
+test('tables have a window, takeaway and delivery have their own with what was ordered', async ({ page }) => {
+  await MockSupabase.start(page, { demo: true });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signIn(page, CASHIER);
+  const found: string[] = [];
+  const box = page.getByRole('dialog');
+  await page.getByRole('button', { name: /^Takeaway & Delivery/ }).click();
+  await expect(box.getByRole('region', { name: 'Takeaway orders' }).getByTestId('open-order').first()).toContainText(/Takeaway #\d+.*Rs.*\d× /s);
+  await expect(box.getByRole('region', { name: 'Delivery orders' }).getByTestId('open-order').first()).toContainText(/Delivery #\d+.*Phone: 0300.*Address: .*\d× /s);
+  await expect(box.getByRole('button', { name: /^Table / })).toHaveCount(0);
+  await check(page, 'takeaway and delivery', found);
+  // On a phone one tap brings the deliveries into view.
+  await page.setViewportSize({ width: 380, height: 800 });
+  await box.getByRole('button', { name: /^Show Delivery/ }).click();
+  await expect(box.getByRole('heading', { name: /^Delivery/ })).toBeInViewport();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Dine-in' }).click();
+  await expect(box.getByRole('button', { name: /^Table 3, occupied/ })).toBeVisible();
+  await expect(box.getByTestId('open-order')).toHaveCount(0);
+  await check(page, 'tables', found);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Delivery', exact: true }).click();
+  await page.getByLabel('Search menu').fill('Zinger Burger');
+  await page.locator('.menu-tile:enabled').first().click();
+  await page.keyboard.press('F8');
+  await expect(box.getByLabel('Address')).toBeVisible();
+  await check(page, 'delivery customer', found);
+  expect(found).toEqual([]);
+});
+
 test('the kitchen screen fits every size', async ({ page }) => {
   test.setTimeout(240_000);
   await MockSupabase.start(page, { demo: true });

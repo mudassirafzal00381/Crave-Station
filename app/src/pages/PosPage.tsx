@@ -11,6 +11,7 @@ import { isArrow } from '../lib/arrows';
 import { computeBill } from '../lib/bill';
 import { dealChoices, type DealChoice } from '../lib/menuRules';
 import { printBill } from '../lib/printBill';
+import { AwayOrders } from '../pos/AwayOrders';
 import { CartPanel, type CartPanelProps, type LastDone } from '../pos/CartPanel';
 import { DealWindow } from '../pos/DealWindow';
 import { ItemWindow } from '../pos/ItemWindow';
@@ -18,7 +19,7 @@ import { KitchenDrawer } from '../pos/KitchenDrawer';
 import { MenuPanel } from '../pos/MenuPanel';
 import { PayWindow, type Paid, type Payable } from '../pos/PayWindow';
 import { bestSellers, dealLine, itemLine, needsWindow, sameAgain, totalsOf, typedQty, type Tile } from '../pos/posLogic';
-import { HelpWindow, MoveWindow, NoteWindow } from '../pos/SmallWindows';
+import { CustomerWindow, type CustomerNext, HelpWindow, MoveWindow, NoteWindow } from '../pos/SmallWindows';
 import { TableMap } from '../pos/TableMap';
 import { useOpenOrders } from '../pos/useOpenOrders';
 import { useBrand } from '../state/brand';
@@ -34,7 +35,7 @@ import { layerOpen } from '../ui/useLayer';
 import { hasMouse, useWide } from '../ui/useWide';
 
 type Window =
-  | { is: 'tables' } | { is: 'kitchen' } | { is: 'help' }
+  | { is: 'tables' } | { is: 'away' } | { is: 'customer'; then: CustomerNext } | { is: 'kitchen' } | { is: 'help' }
   | { is: 'item'; item: MenuItem; index?: number }
   | { is: 'note'; index: number }
   | { is: 'deal'; deal: Deal; choices: DealChoice[] }
@@ -154,11 +155,13 @@ export function PosPage() {
 
   // ── Send and pay ─────────────────────────────────────────────────────────
   const noShift = !!shift.data && !shift.data.shift;
-  const problem = noShift ? 'Open the shift first.' : cart.lines.length ? validateNewOrder(cart) : null;
-  const toSend = (): { order: NewOrder; key: string } => ({
-    order: { orderType: cart.orderType, tableId: cart.tableId, lines: cart.lines, note: cart.note, customerPhone: cart.customerPhone, customerAddress: cart.customerAddress },
-    key: cart.key,
-  });
+  // Asked in a window when the order goes out, not while it is being typed.
+  const needsCustomer = cart.orderType === 'Delivery' && cart.lines.length > 0 && !(cart.customerPhone.trim() && cart.customerAddress.trim());
+  const problem = noShift ? 'Open the shift first.' : cart.lines.length && !needsCustomer ? validateNewOrder(cart) : null;
+  const toSend = (): { order: NewOrder; key: string } => {
+    const { orderType, tableId, lines, note, customerPhone, customerAddress, key } = useCart.getState();
+    return { order: { orderType, tableId, lines, note, customerPhone, customerAddress }, key };
+  };
   const onSent = (o: Order, key: string) => {
     dropUndo();
     if (o.paperNo) useOfflineTickets.getState().add(key, o);
@@ -184,7 +187,13 @@ export function PosPage() {
     toastError(problem);
     return true;
   };
-  const sendNow = () => { if (cart.lines.length && !send.isPending && !noShift && !stopped()) send.mutate(toSend()); };
+  const sendNow = () => { if (cart.lines.length && !send.isPending && !noShift && !stopped()) { if (needsCustomer) setWin({ is: 'customer', then: 'send' }); else send.mutate(toSend()); } };
+  const payOrder = () => setWin({ is: 'pay', what: { title, orders: group?.orders ?? [], unsent: toSend() } });
+  const customerDone = (then: CustomerNext) => {
+    if (then === 'pay') return payOrder();
+    setWin(null);
+    if (then === 'send' && !send.isPending) send.mutate(toSend());
+  };
   const payBillNow = (b: Bill) => { if (noShift) toastError(problem); else setWin({ is: 'pay', what: { title: open.title(b), orders: [], bill: b } }); };
   const payLast = async () => {
     if (last?.kind !== 'sent') return;
@@ -197,12 +206,12 @@ export function PosPage() {
       if (layerOpen() || useCart.getState().lines.length) return; // something else was begun meanwhile
       g = find();
     }
-    if (!g) return toastError('This order is not open any more. Look at the tables and open orders.');
+    if (!g) return toastError('This order is not open any more. Look at Tables or at Takeaway and delivery.');
     setWin({ is: 'pay', what: { title: newest.current.title({ orderType: g.orderType, tableId: g.tableId, orderIds: g.orders.map(o => o.id) }), orders: g.orders } });
   };
   const payNow = () => {
     if (send.isPending || noShift) return;
-    if (cart.lines.length) { if (!stopped()) setWin({ is: 'pay', what: { title, orders: group?.orders ?? [], unsent: toSend() } }); }
+    if (cart.lines.length) { if (!stopped()) { if (needsCustomer) setWin({ is: 'customer', then: 'pay' }); else payOrder(); } }
     else if (group) setWin({ is: 'pay', what: { title, orders: group.orders } });
     else if (bill) payBillNow(bill);
     else if (last?.kind === 'sent') void payLast();
@@ -223,7 +232,7 @@ export function PosPage() {
   const onKey = (e: KeyboardEvent) => {
     const act: Record<string, () => void> = {
       F1: newOrder, F2: () => { setSheet(false); searchBox.current?.focus(); searchBox.current?.select(); },
-      F3: () => setWin({ is: 'tables' }), F4: payNow, F8: sendNow, F9: () => setWin({ is: 'kitchen' }),
+      F3: () => setWin({ is: 'tables' }), F4: payNow, F6: () => setWin({ is: 'away' }), F8: sendNow, F9: () => setWin({ is: 'kitchen' }),
     };
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (act[e.key]) {
@@ -258,13 +267,18 @@ export function PosPage() {
   const count = cart.lines.reduce((a, l) => a + l.qty, 0);
   const canPay = !noShift && (cart.lines.length > 0 || !!group || !!bill || last?.kind === 'sent');
   const canSend = cart.lines.length > 0 && !noShift;
-  const openCount = open.groups.length + open.bills.length;
+  const isOpen = [...open.groups, ...open.bills];
+  const tablesOpen = new Set(isOpen.filter(o => o.orderType === 'Dine-in').map(o => o.tableId)).size;
+  const awayOpen = isOpen.filter(o => o.orderType !== 'Dine-in').length;
   const readyIds = new Set(open.ready.map(t => t.orderId));
-  const openNow = open.groups.map(g => ({
+  // Takeaway and delivery first: most of the business is there.
+  const openNow = [...open.groups].sort((a, b) => Number(a.orderType === 'Dine-in') - Number(b.orderType === 'Dine-in')).map(g => ({
     key: g.billKey, name: open.title({ orderType: g.orderType, tableId: g.tableId, orderIds: g.orders.map(o => o.id) }), total: computeBill({ lines: g.lines }).sub,
+    about: [g.orders[0]?.customerPhone, g.lines.map(l => `${l.qty}× ${l.name}`).join(', ')].filter(Boolean).join(' · '),
     ready: g.orders.some(o => readyIds.has(o.id)), onOpen: () => goOrAsk({ orderType: g.orderType, tableId: g.tableId, billKey: g.tableId == null ? g.billKey : null }),
   }));
   const panel: CartPanelProps = {
+    onCustomer: () => setWin({ is: 'customer', then: 'change' }),
     openNow,
     menu, title, group, bill, last, problem, canSend, canPay, sending: send.isPending,
     onSend: sendNow, onPay: payNow, onPayBill: payBillNow, onPayLast: () => void payLast(), onPrintAgain: id => print(id, true), onAgain: again, onEdit: edit, onNew: newOrder, onClear: clear,
@@ -279,7 +293,8 @@ export function PosPage() {
           {ORDER_TYPES.map(t => <Button key={t} selected={cart.orderType === t} onClick={() => chooseType(t)}>{t}</Button>)}
         </div>
         <div className="pos-tools">
-          <Button onClick={() => setWin({ is: 'tables' })}>Tables{openCount > 0 && <span className="badge badge-blue">{openCount} open</span>}</Button>
+          <Button onClick={() => setWin({ is: 'away' })}>Takeaway &amp; Delivery{awayOpen > 0 && <span className="badge badge-blue">{awayOpen} open</span>}</Button>
+          <Button onClick={() => setWin({ is: 'tables' })}>Tables{tablesOpen > 0 && <span className="badge badge-blue">{tablesOpen} open</span>}</Button>
           <Button onClick={() => setWin({ is: 'kitchen' })}>Kitchen{open.ready.length > 0 && <span className="badge badge-ready" data-testid="ready-count">{open.ready.length} ready</span>}</Button>
           <Button className="hide-narrow" onClick={newOrder}>New (F1)</Button>
           <Button className="hide-narrow" onClick={() => setWin({ is: 'help' })}>? Keys</Button>
@@ -303,7 +318,9 @@ export function PosPage() {
       )}
 
       {sheet && !wide && <Drawer title="Current order" side="bottom" onClose={() => setSheet(false)}><CartPanel {...panel} /></Drawer>}
-      {win?.is === 'tables' && <TableMap open={open} onPick={goOrAsk} onPayBill={payBillNow} onClose={close} />}
+      {win?.is === 'tables' && <TableMap open={open} onPick={goOrAsk} onClose={close} />}
+      {win?.is === 'away' && <AwayOrders open={open} onPick={goOrAsk} onPayBill={payBillNow} onClose={close} />}
+      {win?.is === 'customer' && <CustomerWindow then={win.then} onDone={() => customerDone(win.then)} onClose={close} />}
       {win?.is === 'kitchen' && <KitchenDrawer open={open} onClose={close} />}
       {win?.is === 'help' && <HelpWindow onClose={close} />}
       {win?.is === 'item' && menu && (

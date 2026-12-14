@@ -218,6 +218,25 @@ export async function fetchTables(): Promise<DiningTable[]> {
     check(await db.from('tables').select('*').is('deleted_at', null).order('id')).map(tableFromRow)), tablesWith);
 }
 
+/**
+ * As many tables as the settings say. New numbers are added, extra ones are
+ * only hidden (rule 3), and never while somebody sits there.
+ */
+export async function setTableCount(count: number): Promise<void> {
+  const rows = check(await db.from('tables').select('id, status, deleted_at').order('id'));
+  const byId = new Map(rows.map(r => [Number(r.id), r]));
+  const extra = rows.filter(r => Number(r.id) > count && !r.deleted_at);
+  const taken = new Set([...await fetchActiveOrders(), ...await fetchBills({ status: 'open' })].map(o => o.tableId));
+  const busy = extra.filter(r => (r.status ?? 'available') !== 'available' || taken.has(Number(r.id)));
+  if (busy.length) throw new Error(`Table ${busy.map(r => r.id).join(', ')} is in use. Finish the order first, then remove the table.`);
+  const numbers = Array.from({ length: count }, (_, i) => i + 1);
+  const fresh = numbers.filter(n => !byId.has(n));
+  const back = numbers.filter(n => byId.get(n)?.deleted_at);
+  if (fresh.length) check(await db.from('tables').insert(fresh.map(id => ({ id, status: 'available', persons: 0, seats: 4, updated_at: null }))).select('id'));
+  if (back.length) check(await db.from('tables').update({ deleted_at: null, status: 'available' }).in('id', back).select('id'));
+  if (extra.length) check(await db.from('tables').update({ deleted_at: new Date().toISOString() }).in('id', extra.map(r => Number(r.id))).select('id'));
+}
+
 export async function fetchActiveOrders(): Promise<Order[]> {
   return overlay(await read('orders', async () =>
     check(await db.from('orders').select('*').is('deleted_at', null).neq('status', 'completed').order('created_at', { ascending: true })).map(orderFromRow)), ordersWith);

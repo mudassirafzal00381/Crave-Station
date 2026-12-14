@@ -250,3 +250,29 @@ test('owner sets an approval PIN and the discount limit', async ({ page }) => {
   await paid(page);
   expect((await mock.sql('select approved_by_name from bill_adjustments'))[0]!.approved_by_name).toBe(OWNER.name);
 });
+
+test('more tables: the manager types the number; a table in use stays', async ({ page }) => {
+  const mock = await MockSupabase.start(page);
+  await signIn(page, MANAGER);
+  const before = Number((await mock.sql('select count(*)::int n from tables where deleted_at is null'))[0]!.n);
+  const save = async (n: number) => {
+    await nav(page, 'Business');
+    await page.getByLabel('Number of dine-in tables').fill(String(n));
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+  };
+  await save(before + 5);
+  await expect(page.getByText('Business settings saved ✓')).toBeVisible();
+  await nav(page, 'Order screen');
+  await table(page, `Table ${before + 5}, free`);
+  await group(page, 'Test Burgers');
+  await tap(page, /Fries/);
+  await send(page);
+  await save(before);
+  await expect(page.getByText(`Table ${before + 5} is in use`)).toBeVisible();
+  await nav(page, 'Order screen');
+  await table(page, `Table ${before + 5}, occupied`);
+  await payCash(page);
+  await save(before);
+  await expect(page.getByText('Business settings saved ✓')).toBeVisible();
+  expect(await mock.sql('select count(*)::int n, max(id)::int m from tables where deleted_at is null')).toEqual([{ n: before, m: before }]);
+});

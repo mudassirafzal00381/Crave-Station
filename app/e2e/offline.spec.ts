@@ -97,7 +97,7 @@ test('20 bills without internet, the page dies while they are sent: exactly 20 b
   const out = await papers(page);
   expect(out).toHaveLength(40);
   expect(out[0]).toContain('KITCHEN ORDER TICKET #A1');
-  expect(out[39]).toMatch(/SALES RECEIPT Invoice # ?A-0020 .*Order no\. ?A20 /);
+  expect(out[39]).toMatch(/SALES RECEIPT .*Order no\. ?A20 .*Invoice # ?A-0020 /);
   await expect(page.getByTestId('pending')).toHaveText('Waiting 41');
   expect(await count(mock, 'bills')).toBe(0);
 

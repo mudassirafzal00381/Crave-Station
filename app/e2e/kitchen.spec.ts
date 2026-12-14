@@ -158,12 +158,38 @@ test('delivery needs phone and address, and the kitchen gets both', async ({ pag
   await page.getByRole('button', { name: 'Delivery', exact: true }).click();
   await group(page, 'Test Burgers');
   await tap(page, /Fries/);
-  await page.getByLabel('Customer phone').fill('0300-0000000');
-  await expect(page.getByTestId('cart')).toContainText('Enter the delivery address');
+  // Nothing to type beside the order; Send and Pay both ask, and nothing goes out before both are known.
+  await expect(page.getByLabel('Customer phone')).toHaveCount(0);
+  const box = page.getByRole('dialog', { name: 'Delivery: phone and address' });
+  await openPay(page);
+  await box.getByRole('button', { name: 'Save and go to payment' }).click();
+  await expect(box).toContainText('Enter the phone number of the customer');
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Send to kitchen' }).click();
+  await box.getByLabel('Customer phone').fill('0300-0000000');
+  await box.getByRole('button', { name: 'Save and send' }).click();
+  await expect(box).toContainText('Enter the delivery address');
   expect(await mock.sql('select 1 from orders')).toEqual([]);
-  await page.getByLabel('Address').fill('House 1, Test Street');
-  await send(page);
+  await box.getByLabel('Address').fill('House 1, Test Street');
+  await box.getByRole('button', { name: 'Save and send' }).click();
+  await expect(page.getByTestId('last-done')).toContainText('Sent');
+  // The window of the open orders shows whose it is.
+  await page.getByRole('button', { name: /^Takeaway & Delivery/ }).click();
+  for (const part of ['0300-0000000', 'House 1, Test Street', '1× Fries']) await expect(page.getByTestId('open-order')).toContainText(part);
+  await page.keyboard.press('Escape');
+  // Paid at once: asked, then straight on to the money.
+  await page.getByRole('button', { name: 'Delivery', exact: true }).click();
+  await tap(page, /Fries/);
+  await openPay(page);
+  await box.getByLabel('Customer phone').fill('0300-1111111');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('House 2');
+  await page.keyboard.press('Enter');
+  await confirm(page);
+  await paid(page);
+  expect(await mock.sql('select customer_phone, customer_address from orders order by created_at')).toEqual([
+    { customer_phone: '0300-0000000', customer_address: 'House 1, Test Street' }, { customer_phone: '0300-1111111', customer_address: 'House 2' }]);
+  await mock.sql("update kitchen_tickets set status = 'served' where order_id in (select id from orders where customer_address = 'House 2')");
   await nav(page, 'Kitchen');
   await expect(page.getByTestId('kitchen-ticket')).toContainText('0300-0000000 · House 1, Test Street');
   // Late after the minutes the manager chose.

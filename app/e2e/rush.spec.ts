@@ -257,7 +257,7 @@ test('a whole sale with the keyboard only', async ({ page }) => {
   await paid(page);
   await expect(page.getByTestId('last-change')).toHaveText('Rs. 350');
   // Every window opens with its key and Escape closes only the one on top.
-  for (const [k, name] of [['F3', 'Tables and open orders'], ['F9', 'Kitchen'], ['?', /keys/i]] as const) {
+  for (const [k, name] of [['F3', 'Tables'], ['F6', 'Takeaway and delivery'], ['F9', 'Kitchen'], ['?', /keys/i]] as const) {
     await key(k);
     await expect(page.getByRole('dialog', { name })).toBeVisible();
     await key('Escape');

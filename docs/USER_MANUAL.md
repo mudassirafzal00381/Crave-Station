@@ -23,11 +23,11 @@ Names of buttons are written exactly as on the screen, like **Send to kitchen**.
 Everything happens on **one screen**: menu groups on the left, items in the middle, the order on the
 right. On a phone the order is the bar at the bottom: press it to open it.
 
-1. A new order is a **Takeaway**. For a table press **Tables** and choose one; for **Delivery** type phone and address.
+1. A new order is a **Takeaway**. For a table press **Tables** and choose one; for **Delivery** the till asks for phone and address when you press **Send to kitchen** or **Pay**; without both the order does not go.
 2. Press an item: it is in the order at once. For a pizza first press the extras, then the **size**: the size adds it. Or type the name in the search and press Enter.
 3. In the order: **+** and **−** for the quantity, **✎** for extras or a note, **Remove** (then **Undo** brings it back).
 4. Press **Send to kitchen**. The screen is empty and ready for the next customer.
-5. The customer wants more? Press the table under **Open orders** or in **Tables**, press the item, **Send to kitchen**.
+5. The customer wants more? Press the table under **Open orders** or in **Tables** (takeaway and delivery have their own window, **Takeaway & Delivery**), press the item, **Send to kitchen**.
 6. **↻ Repeat last order** and **Same again** put the same items in once more.
 
 An order you did not send is kept, also when the browser is closed. When you change to another
@@ -39,7 +39,7 @@ When food is ready there is a sound, and **Kitchen** shows "1 ready". Open it, h
 2. Press how it is paid. Cash: press **Exact**, **500**, **1,000**, **5,000** or type the amount. The screen shows the change.
 3. Two ways together: **Split payment**.
 4. Press **Confirm ✓**. The receipt prints by itself and the screen is empty again. The change stays on the screen until the next order.
-5. The customer wants the bill first and pays later: **Print bill, pay later**. Later: **Tables** → press the table or bill → **Take payment**.
+5. The customer wants the bill first and pays later: **Print bill, pay later**. Later: **Tables** → press the table → **Take payment**, or **Takeaway & Delivery** → press the bill.
 
 ### Discount, cancel, refund
 - **Discount:** **Pay** → **% Discount** → amount and reason. A big discount needs the manager: the manager types their own PIN on your screen.
@@ -48,7 +48,7 @@ When food is ready there is a sound, and **Kitchen** shows "1 ready". Open it, h
 - Nothing can be deleted. Everything keeps your name, the time and the reason.
 
 ### Keys on the PC
-F1 new order · F2 search · F3 tables · F4 pay · F8 send to kitchen · F9 kitchen · 1–99 quantity of the
+F1 new order · F2 search · F3 tables · F4 pay · F6 takeaway and delivery · F8 send to kitchen · F9 kitchen · 1–99 quantity of the
 last item · arrows move · Enter adds or confirms · Esc closes · **?** shows this list.
 
 ### Cash during the shift
@@ -81,7 +81,7 @@ Keep selling. The top says **Offline** and shows how many entries wait. They are
 ### آرڈر لینا
 سارا کام **ایک ہی سکرین** پر ہے: بائیں طرف قسمیں، درمیان میں چیزیں، دائیں طرف آرڈر۔ فون پر آرڈر نیچے والی پٹی میں ہے، اسے دبانے سے کھلتا ہے۔
 
-1. نیا آرڈر **Takeaway** ہوتا ہے۔ ٹیبل کے لیے **Tables** دبا کر ٹیبل چنیں۔ **Delivery** کے لیے فون اور پتہ لکھیں۔
+1. نیا آرڈر **Takeaway** ہوتا ہے۔ ٹیبل کے لیے **Tables** دبا کر ٹیبل چنیں۔ **Delivery** میں **Send to kitchen** یا **Pay** دبانے پر فون اور پتہ پوچھا جاتا ہے؛ دونوں کے بغیر آرڈر نہیں جاتا۔
 2. چیز دبائیں، وہ فوراً آرڈر میں آ جائے گی۔ پیزا کے لیے پہلے اضافی چیزیں دبائیں، پھر **سائز**۔ سائز دباتے ہی پیزا آرڈر میں آ جاتا ہے۔ نام لکھ کر Enter بھی دبا سکتے ہیں۔
 3. آرڈر میں **+** اور **−** سے تعداد، **✎** سے اضافی چیز یا نوٹ، اور **Remove** سے چیز نکلتی ہے۔ **Undo** سے واپس آ جاتی ہے۔
 4. **Send to kitchen** دبائیں۔ سکرین اگلے گاہک کے لیے خالی ہو جائے گی۔
@@ -96,7 +96,7 @@ Keep selling. The top says **Offline** and shows how many entries wait. They are
 2. ادائیگی کا طریقہ دبائیں۔ نقد میں **Exact**، **500**، **1,000** یا **5,000** دبائیں یا رقم لکھیں۔ بقایا سکرین پر آ جائے گا۔
 3. دو طریقوں سے ادائیگی ہو تو **Split payment** دبائیں۔
 4. **Confirm ✓** دبائیں۔ رسید خود پرنٹ ہو گی اور سکرین خالی ہو جائے گی۔ بقایا رقم اگلے آرڈر تک نظر آتی رہے گی۔
-5. گاہک پہلے بل مانگے اور پیسے بعد میں دے تو **Print bill, pay later** دبائیں۔ بعد میں **Tables** میں وہ ٹیبل یا بل دبا کر **Take payment** دبائیں۔
+5. گاہک پہلے بل مانگے اور پیسے بعد میں دے تو **Print bill, pay later** دبائیں۔ بعد میں **Tables** میں وہ ٹیبل، یا **Takeaway & Delivery** میں وہ بل دبا کر **Take payment** دبائیں۔
 
 ### رعایت، کینسل اور واپسی
 - **رعایت:** **Pay** میں **% Discount** دبائیں، رقم لکھیں اور وجہ چنیں۔ بڑی رعایت پر مینیجر آپ کی سکرین پر اپنا PIN لکھے گا۔
@@ -105,7 +105,7 @@ Keep selling. The top says **Offline** and shows how many entries wait. They are
 - کوئی چیز مٹائی نہیں جا سکتی۔ ہر کام آپ کے نام، وقت اور وجہ کے ساتھ محفوظ رہتا ہے۔
 
 ### کمپیوٹر کے بٹن
-F1 نیا آرڈر · F2 تلاش · F3 ٹیبلز · F4 ادائیگی · F8 کچن کو بھیجیں · F9 کچن · 1 سے 99 آخری چیز کی تعداد · Esc بند کریں · **?** یہ فہرست
+F1 نیا آرڈر · F2 تلاش · F3 ٹیبلز · F4 ادائیگی · F6 ٹیک اوے اور ڈیلیوری · F8 کچن کو بھیجیں · F9 کچن · 1 سے 99 آخری چیز کی تعداد · Esc بند کریں · **?** یہ فہرست
 
 ### شفٹ کے دوران نقد رقم
 - دراز سے گیس یا صابن کے پیسے دیے ہوں: **Shift** میں **Cash expense**، پھر رقم، قسم اور وجہ۔

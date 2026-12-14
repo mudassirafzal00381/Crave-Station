@@ -3,7 +3,7 @@ window.CRAVE_BRAND_DEFAULTS = {
   "name": "Crave Station",
   "tagline": "Pizza & Fast Food",
   "address": "Sohail Petrol Pump, Opposite Liberty Plaza",
-  "phone": "",
+  "phone": "03093451000",
   "logo": "assets/brand/logo.png",
   "icon": "assets/brand/icon.png",
   "currency": "PKR",
