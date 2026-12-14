@@ -16,7 +16,7 @@
 
   const FALLBACK = {
     name: 'Restaurant', tagline: '', address: '', phone: '',
-    logo: 'assets/brand/logo.svg', icon: 'assets/brand/icon.png',
+    logo: 'assets/brand/logo.png', icon: 'assets/brand/icon.png',
     currency: 'PKR', currencySymbol: 'Rs', taxPercent: 0, serviceChargePercent: 0,
     receiptFooter: 'Thank you! Please visit again.', timezone: 'Asia/Karachi',
     businessDayCutoffHour: 5, tableCount: 10,

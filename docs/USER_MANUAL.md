@@ -166,7 +166,7 @@ You do not see prices or sales. If the screen says **Offline**, work with the pa
 ## 5. Owner and manager (English)
 
 ### Sign in
-- **Owner:** **Owner** → e-mail and password → the 6 digits from the authenticator app. The first time you set this up and get 10 recovery codes. **Write them on paper.** More: [SECURITY.md](SECURITY.md).
+- **Owner:** **Owner** → username and password. Tell the password to nobody. Safer: switch on the code from your phone in **Security**. More: [SECURITY.md](SECURITY.md).
 - **Manager:** username and PIN, like the staff.
 
 ### On the phone, every day (5 minutes)
@@ -209,7 +209,7 @@ The business day ends at 05:00, not at midnight.
 <div dir="rtl">
 
 ### Sign in
-- **مالک:** **Owner** دبائیں، ای میل اور پاس ورڈ لکھیں، پھر authenticator ایپ کے 6 ہندسے۔ پہلی بار یہ سیٹ کرنا ہوتا ہے اور 10 recovery codes ملتے ہیں۔ **انہیں کاغذ پر لکھ کر محفوظ رکھیں۔**
+- **مالک:** **Owner** دبائیں، username اور پاس ورڈ لکھیں۔ پاس ورڈ کسی کو نہ بتائیں۔ زیادہ حفاظت کے لیے **Security** میں فون والا کوڈ آن کر سکتے ہیں۔
 - **مینیجر:** سٹاف کی طرح username اور PIN۔
 
 ### روزانہ فون پر (5 منٹ)
@@ -260,5 +260,5 @@ The business day ends at 05:00, not at midnight.
 | The receipt does not print | Paper, cable, power. Then Bills → the bill → **Receipt copy**. | کاغذ، تار اور بجلی دیکھیں۔ پھر Bills میں بل کھول کر **Receipt copy**۔ |
 | The kitchen ticket does not print | Kitchen → **Paper tickets** → **Print again**. The kitchen screen works meanwhile. | Kitchen میں **Paper tickets** اور **Print again**۔ اتنے میں کچن کی سکرین سے کام چلائیں۔ |
 | "The bill changed on another device" | Open the bill again; somebody added or cancelled something. | بل دوبارہ کھولیں، کسی نے کچھ بدلا ہے۔ |
-| Owner: no phone | "I do not have my phone" → one recovery code. | "I do not have my phone" دبائیں اور ایک recovery code لکھیں۔ |
+| Owner with phone code on: no phone | "I do not have my phone" → one recovery code. | "I do not have my phone" دبائیں اور ایک recovery code لکھیں۔ |
 | The white screen says something went wrong | Press **Try again**. Waiting entries stay on the device. | **Try again** دبائیں۔ جو چیزیں باقی تھیں وہ محفوظ ہیں۔ |

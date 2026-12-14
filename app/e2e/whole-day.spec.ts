@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MANUAL_CHECK } from '../db/manualCheck';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { confirm, group, managerApproves, nav, openPay, ownerCode, paid, papers, send, signOut, table, tap } from './steps';
+import { confirm, group, managerApproves, nav, openPay, paid, papers, send, signOut, table, tap } from './steps';
 
 test.setTimeout(240_000);
 
@@ -87,10 +87,9 @@ test('order, kitchen, bill, refund, stock, closed shift and the owner who sees i
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await mock.attach(phone);
   await phone.goto('/owner/login');
-  await phone.getByLabel(/e-?mail/i).fill(OWNER.email);
+  await phone.getByLabel('Username').fill(OWNER.username);
   await phone.getByLabel(/password/i).fill(OWNER.password);
   await phone.getByRole('button', { name: 'Sign in' }).click();
-  await ownerCode(phone);
   const [today] = await mock.sql<{ d: string }>('select private.current_business_date()::text as d');
   const [sums] = await mock.sql(MANUAL_CHECK, [today!.d, today!.d]);
   expect(Number(sums!.sales)).toBeGreaterThan(2300);

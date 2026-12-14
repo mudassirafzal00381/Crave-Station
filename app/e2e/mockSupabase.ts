@@ -64,7 +64,8 @@ async function makeBase(onSale = false) {
   await db.exec((onSale ? '' : SEED) + REALTIME);
   const users = [await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), await addUser(db, MANAGER.username, 'manager', MANAGER.pin),
     await addUser(db, OWNER.username, 'owner', null), await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin)];
-  await db.query('update auth.mfa_factors set secret = $1', [OWNER.totp]);
+  // Like the live shop: the owner has no authenticator app (0031). ownerTwoStep() in steps.ts switches it on.
+  await db.query('delete from auth.mfa_factors');
   return { db, users };
 }
 
@@ -88,7 +89,8 @@ async function makeDemo() {
   const ali = await addUser(db, CASHIER.username, 'cashier', CASHIER.pin), sara = await addUser(db, MANAGER.username, 'manager', MANAGER.pin);
   const boss = await addUser(db, OWNER.username, 'owner', null), kamran = await addUser(db, KITCHEN.username, 'kitchen', KITCHEN.pin);
   const sana = await addUser(db, 'sana', 'cashier', '6402');
-  await db.query('update auth.mfa_factors set secret = $1', [OWNER.totp]);
+  // Like the live shop: the owner has no authenticator app (0031). ownerTwoStep() in steps.ts switches it on.
+  await db.query('delete from auth.mfa_factors');
   await db.exec(REALTIME);
   await seedDemo(db, { owner: boss, manager: sara, cashiers: [ali, sana], kitchen: kamran });
   return { db, users: [ali, sara, boss, kamran, sana] };
@@ -139,6 +141,8 @@ const noPrinter = () => {
 export class MockSupabase {
   /** Scope of every sign-out request ('local' = this device only). */
   logoutScopes: (string | null)[] = [];
+  /** A shop without an owner yet. */
+  needsSetup = false;
   /** True: the server has ended the session (signed-in auth actions answer 401). */
   sessionEnded = false;
   /** The next call of this function is carried out, but its answer gets lost on the way. */
@@ -301,7 +305,7 @@ export class MockSupabase {
   }
 
   private async authFunction(user: TestUser | null, body: Row, json: Json) {
-    if (body.action === 'setup_status') return json(200, { needsSetup: false });
+    if (body.action === 'setup_status') return json(200, { needsSetup: this.needsSetup });
     if (body.action === 'pin_login') {
       const [r] = await this.sql<{ status: string; user_id: string }>('select * from public.staff_pin_check($1, $2)', [body.username, body.pin]);
       const u = this.users.find(x => x.id === r?.user_id);
@@ -312,11 +316,12 @@ export class MockSupabase {
       });
     }
     if (body.action === 'owner_login') {
-      const [l] = await this.sql<{ until: string | null }>('select public.password_login_start($1, $2) as until', [body.email, '192.0.2.7']);
+      const email = body.username === OWNER.username ? OWNER.email : String(body.username);
+      const [l] = await this.sql<{ until: string | null }>('select public.password_login_start($1, $2) as until', [email, '192.0.2.7']);
       if (l?.until) return json(429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
-      const ok = body.email === OWNER.email && body.password === OWNER.password;
-      await this.sql('select public.password_login_done($1, $2, $3)', [body.email, ok, '192.0.2.7']);
-      if (!ok) return json(401, { error: 'Wrong email or password' });
+      const ok = email === OWNER.email && body.password === OWNER.password;
+      await this.sql('select public.password_login_done($1, $2, $3)', [email, ok, '192.0.2.7']);
+      if (!ok) return json(401, { error: 'Wrong username or password' });
       return json(200, { session: this.tokens(await addSession(this.db, this.users.find(u => u.username === OWNER.username)!, 'aal1')) });
     }
     if (this.sessionEnded) return json(401, { error: 'Session expired, please sign in again' });

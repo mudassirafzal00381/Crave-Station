@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useReport } from '../../data/queries';
 import { can } from '../../lib/roles';
 import { cellText, downloadFile, fileName, isNumber, rangeText, REPORTS, shownColumns, type Report, type Section } from '../../lib/report';
+import { printLogo } from '../../lib/printLogo';
 import { useBrand } from '../../state/brand';
 import { Button } from '../../ui/Button';
 import { QueryState } from '../../ui/QueryState';
@@ -45,7 +46,7 @@ function ReportView({ name }: { name: string }) {
   // The libraries are large, so they are loaded only when a file is wanted.
   const save = useMutation({
     mutationFn: async ({ kind, report }: { kind: 'pdf' | 'xlsx'; report: Report }) => {
-      const about = { name: brand.name, address: brand.address, currencySymbol: brand.currencySymbol, timezone: brand.timezone };
+      const about = { name: brand.name, address: brand.address, currencySymbol: brand.currencySymbol, timezone: brand.timezone, logo: printLogo(brand) };
       if (kind === 'pdf') downloadFile(fileName(report, brand.name, 'pdf'), await (await import('../../lib/reportPdf')).reportPdf(report, about), 'application/pdf');
       else downloadFile(fileName(report, brand.name, 'xlsx'), await (await import('../../lib/reportExcel')).reportExcel(report, about), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     },

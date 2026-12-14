@@ -10,9 +10,9 @@ it('arrow keys go to the next tile and stop at the edge', () => {
   expect([go(-1, 'ArrowDown'), nextBox([], -1, 'ArrowDown')]).toEqual([0, -1]);
 });
 
-it('problems are told in English and Roman Urdu, never in the words of the database', () => {
-  expect(explain(new Error('No shift is open on Main counter'))).toBe('No shift is open on Main counter — Pehle shift kholein.');
-  expect(explain(new Error('new row violates row-level security policy'))).toMatch(/^Something went wrong.*dobara koshish/);
+it('problems are told in plain English with what to do, never in the words of the database', () => {
+  expect(explain(new Error('No shift is open on Main counter'))).toBe('No shift is open on Main counter — Open the shift first.');
+  expect(explain(new Error('new row violates row-level security policy'))).toBe('Something went wrong. Please try again.');
   expect(explain(new TypeError('Failed to fetch'))).toMatch(/Something went wrong/);
   expect(explain('Choose a table')).toBe('Choose a table');
 });

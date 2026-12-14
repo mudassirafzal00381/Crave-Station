@@ -134,7 +134,7 @@ export function PayWindow({ what, onSent, onDone, onClose }: { what: Payable; on
           {row(`Tax (${bill?.taxPercent ?? brand.taxPercent}%)`, money(t.tax))}
           {t.perHead > 0 && row('Per head', money(t.perHead))}
           {t.delivery > 0 && row('Delivery charges', money(t.delivery), 'bill-delivery')}
-          {unsent && <p className="muted">New items go to the kitchen when you confirm. — Nayi cheezein Confirm par kitchen jayengi.</p>}
+          {unsent && <p className="muted">New items go to the kitchen when you confirm.</p>}
         </section>
       </div>
       {approving && (

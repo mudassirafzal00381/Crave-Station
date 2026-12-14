@@ -9,7 +9,7 @@ Every night at about 06:23 (Pakistan) GitHub runs `.github/workflows/backup.yml`
 5. Files older than 30 days are deleted. The newest 7 always stay, however old, and files with other names are never touched.
 6. The owner dashboard gets the time. It turns red when the newest good backup is older than 26 hours.
 
-**Not in the backup:** authenticator apps and open sign-ins (everybody signs in again, the owner sets up two steps again), Edge Functions (they are in GitHub), and the secrets of Supabase, Vercel and GitHub. A sale made after the last backup is not in it either.
+**Not in the backup:** authenticator apps and open sign-ins (everybody signs in again, two steps are off until switched on again), Edge Functions (they are in GitHub), and the secrets of Supabase, Vercel and GitHub. A sale made after the last backup is not in it either.
 
 ## Set it up once
 

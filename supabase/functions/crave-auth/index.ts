@@ -3,14 +3,15 @@
 // Deployed with verify_jwt = false: the public actions (setup_status,
 // setup_owner, pin_login, owner_login) must work before anyone is signed in;
 // every other action checks the caller's access token itself (requireCaller),
-// and that the session has passed the second step (migration 0027).
+// and that the session is complete (migrations 0027 and 0031).
 //
 // Actions (POST JSON { action, ... }):
 //   setup_status                        → { needsSetup }
 //   setup_owner   { owner, business }   → first-run only; creates the Owner
 //   pin_login     { username, pin }     → { session } for staff (not owner)
-//   owner_login   { email, password }   → { session }; gives no rights before the
-//                                         code of the authenticator app
+//   owner_login   { username, password } → { session }; the e-mail works too. With
+//                                         an authenticator app switched on it gives
+//                                         no rights before the code
 //   create_staff  { username, name, role, pin }        (owner, manager)
 //   update_staff  { user_id, name?, role? }            (owner, manager)
 //   set_active    { user_id, active }                  (owner, manager)
@@ -221,11 +222,25 @@ async function passwordSession(db: SupabaseClient, email: string, password: stri
   return data.session;
 }
 
+/** The e-mail behind an owner's username, or null. */
+async function ownerEmail(db: SupabaseClient, username: string): Promise<string | null> {
+  const { data, error } = await db.from("profiles").select("user_id").eq("username", username).eq("role", "owner").maybeSingle();
+  if (error) throw new HttpError(500, "Login unavailable");
+  if (!data) return null;
+  const { data: found, error: userErr } = await db.auth.admin.getUserById(data.user_id);
+  if (userErr || !found?.user?.email) throw new HttpError(500, "Login unavailable");
+  return found.user.email.toLowerCase();
+}
+
 async function ownerLogin(db: SupabaseClient, body: Record<string, any>, ip: string) {
-  const email = str(body.email, 254).toLowerCase();
+  // "email" is what the app sent before 0031.
+  const login = str(body.username ?? body.email, 254).toLowerCase();
   const password = typeof body.password === "string" ? body.password.slice(0, 500) : "";
-  if (!email || !password) throw new HttpError(400, "Email and password are needed");
-  const s = await passwordSession(db, email, password, ip, "Wrong email or password");
+  if (!login || !password) throw new HttpError(400, "Username and password are needed");
+  // An unknown name goes the same way as a wrong password: counted, locked after
+  // five, and the answer does not tell which of the two was wrong.
+  const email = login.includes("@") ? login : (await ownerEmail(db, login)) ?? `${login}@${STAFF_EMAIL_DOMAIN}`;
+  const s = await passwordSession(db, email, password, ip, "Wrong username or password");
   return { session: { access_token: s.access_token, refresh_token: s.refresh_token } };
 }
 

@@ -114,9 +114,8 @@ describe('the restored database', () => {
     const inNew = async (u: TestUser, aal: string) => { await pg.query('insert into auth.sessions (id, user_id, aal) values ($1, $2, $3)', [u.session, u.id, aal]); };
     await inNew(owner, 'aal1');
     await inNew(ali, 'aal1');
-    // The authenticator is not in a backup: the owner sets it up again, and sees nothing before that.
-    expect((await as<Any>(pg, { ...owner, aal: 'aal1' }, 'select public.my_session() as r'))[0].r.state).toBe('setup_needed');
-    expect(await as(pg, { ...owner, aal: 'aal1' }, 'select * from public.bills')).toEqual([]);
+    // The authenticator is not in a backup: the password alone is enough until the owner switches it on again.
+    expect((await as<Any>(pg, { ...owner, aal: 'aal1' }, 'select public.my_session() as r'))[0].r.state).toBe('ok');
     await pg.exec(`update auth.sessions set aal = 'aal2' where user_id = '${owner.id}'; insert into auth.mfa_factors (id, user_id, status) values (gen_random_uuid(), '${owner.id}', 'verified')`);
     const board = async (x: PGlite) => { const r = (await as<Any>(x, owner, 'select public.owner_dashboard() as r'))[0].r; delete r.generated_at; return r; };
     expect(await board(pg)).toEqual(await board(db));

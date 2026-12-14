@@ -4,7 +4,7 @@ window.CRAVE_BRAND_DEFAULTS = {
   "tagline": "Pizza & Fast Food",
   "address": "Sohail Petrol Pump, Opposite Liberty Plaza",
   "phone": "",
-  "logo": "assets/brand/logo.svg",
+  "logo": "assets/brand/logo.png",
   "icon": "assets/brand/icon.png",
   "currency": "PKR",
   "currencySymbol": "Rs",

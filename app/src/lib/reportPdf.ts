@@ -2,7 +2,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { cellText, isNumber, rangeText, shownColumns, timeText, type Column, type Report, type Section } from './report';
 
-export interface ReportBrand { name: string; address: string; currencySymbol: string; timezone: string }
+export interface ReportBrand { name: string; address: string; currencySymbol: string; timezone: string; /** PNG as a data: address. */ logo?: string }
 
 const INK = rgb(0.1, 0.1, 0.12), MUTED = rgb(0.4, 0.4, 0.44), LINE = rgb(0.8, 0.8, 0.83), HEAD = rgb(0.92, 0.92, 0.94), STRIPE = rgb(0.97, 0.97, 0.98);
 const MARGIN = 36, PAD = 4, LEAD = 1.25;
@@ -66,6 +66,11 @@ export async function reportPdf(report: Report, brand: ReportBrand): Promise<Uin
   const write = (t: string, x: number, f: PDFFont, s: number, color = INK) => page.drawText(pdfSafe(t, f), { x, y: y - s, size: s, font: f, color });
 
   newPage();
+  if (brand.logo?.startsWith('data:image/png')) {
+    const pic = await doc.embedPng(brand.logo);
+    const height = 40, width = (pic.width * height) / pic.height;
+    page.drawImage(pic, { x: size[0] - MARGIN - width, y: y - height, width, height });
+  }
   write(brand.name, MARGIN, bold, 11, MUTED); y -= 17;
   write(report.title, MARGIN, bold, 18); y -= 25;
   write(rangeText(report.from, report.to), MARGIN, font, 11); y -= 16;

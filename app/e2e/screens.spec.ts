@@ -4,7 +4,7 @@
 // SHOTS=<folder> keeps a picture of every screen.
 import { expect, test, type Page } from '@playwright/test';
 import { CASHIER, KITCHEN, MockSupabase } from './mockSupabase';
-import { ownerSignIn, pinLogin, signIn } from './steps';
+import { ownerPassword, ownerSignIn, ownerTwoStep, pinLogin, signIn } from './steps';
 
 const SIZES = [[1366, 768], [1920, 1080], [1024, 768], [768, 1024], [380, 800]] as const;
 const SHOTS = process.env.SHOTS;
@@ -52,6 +52,49 @@ async function scan(page: Page, role: string, paths: string[]) {
   for (const path of paths) { await open(page, path); await check(page, `${role} ${path}`, found); }
   expect(found).toEqual([]);
 }
+
+test('the sign-in page never scrolls, with the logo on it', async ({ page }) => {
+  const mock = await MockSupabase.start(page);
+  const found: string[] = [];
+  // Also small laptops and phones with the bars of the browser.
+  const low = [...SIZES, [1280, 600], [800, 600], [1024, 560], [380, 640], [360, 600]] as const;
+  const fits = async (screen: string) => {
+    for (const [width, height] of low) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(120);
+      for (const p of await problems(page)) found.push(`${screen} ${width}x${height}: ${p}`);
+      const over = await page.locator('.login-wrap').evaluate(e => e.scrollHeight - e.clientHeight);
+      if (over > 0) found.push(`${screen} ${width}x${height}: scrolls by ${over} px`);
+      if (!await page.locator('.login-brand img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height >= 40)) found.push(`${screen} ${width}x${height}: no logo`);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/login-${screen}-${width}x${height}.png` });
+    }
+  };
+  await page.goto('/login');
+  await fits('staff');
+  await page.getByLabel('Username').fill('ali');
+  for (const d of '0000') await page.getByRole('button', { name: d, exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toContainText('Wrong username or PIN');
+  await fits('staff wrong PIN');
+  await page.getByRole('button', { name: 'Owner' }).click();
+  await fits('owner');
+  await ownerTwoStep(mock);
+  await ownerPassword(page);
+  await expect(page.getByTestId('two-step')).toBeVisible();
+  await fits('code');
+  mock.needsSetup = true;
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'First-time setup' })).toBeVisible();
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    const over = await page.locator('.login-wrap').evaluate(e => e.scrollHeight - e.clientHeight);
+    if (over > 0) found.push(`setup ${width}x${height}: scrolls by ${over} px`);
+    for (const p of await problems(page)) found.push(`setup ${width}x${height}: ${p}`);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/login-setup-${width}x${height}.png` });
+  }
+  expect(found).toEqual([]);
+});
 
 test('the screens of the cashier fit every size', async ({ page }) => {
   test.setTimeout(240_000);

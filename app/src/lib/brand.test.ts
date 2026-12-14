@@ -12,9 +12,9 @@ describe('brand', () => {
     expect(b.theme.accent).toBe('#F77F00'); // bad colour falls back
   });
   it('rejects unsafe logos and maps legacy asset paths', () => {
-    expect(safeLogo('javascript:alert(1)', '/logo.svg')).toBe('/logo.svg');
-    expect(safeLogo('https://cdn.example.com/a.png', '/logo.svg')).toBe('https://cdn.example.com/a.png');
-    expect(safeLogo('assets/brand/logo.svg', '/x.svg')).toBe('/logo.svg');
+    expect(safeLogo('javascript:alert(1)', '/logo.png')).toBe('/logo.png');
+    expect(safeLogo('https://cdn.example.com/a.png', '/logo.png')).toBe('https://cdn.example.com/a.png');
+    expect(safeLogo('assets/brand/logo.png', '/x.svg')).toBe('/logo.png');
     expect(safeLogo('../../etc/passwd', '/x.svg')).toBe('/x.svg');
   });
   it('out-of-range numbers fall back', () => {

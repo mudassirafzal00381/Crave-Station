@@ -8,7 +8,7 @@ import { call } from './api';
 
 type Raw = Record<string, unknown>;
 
-export type SessionState = 'ok' | 'code_needed' | 'setup_needed' | 'ended';
+export type SessionState = 'ok' | 'code_needed' | 'ended';
 export interface MySession { state: SessionState; twoFactor: boolean; codesLeft: number | null }
 /** What the server thinks of the session of this device. */
 export async function fetchMySession(): Promise<MySession> {
@@ -78,7 +78,7 @@ export async function signInWithRecoveryCode(code: string): Promise<void> {
   if (r.result === 'locked') throw new Error('Too many wrong recovery codes. Try again in 15 minutes.');
   if (r.result !== 'ok') throw new Error('This recovery code is wrong or was used before.');
 }
-/** Without an id: the own one (managers only). */
+/** Without an id: the own one. The owner may do it for a manager. */
 export async function turnOffTwoFactor(userId: string | null): Promise<void> {
   await call('turn_off_two_factor', { p_user: userId });
 }

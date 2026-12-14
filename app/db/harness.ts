@@ -116,7 +116,7 @@ export async function addUser(db: PGlite, username: string, role: string, pin: s
     `insert into public.profiles (user_id, username, name, role, pin_hash)
      values ($1, $2, $3, $4, case when $5::text is null then null else public.hash_pin($5) end)`,
     [id, username, username.toUpperCase(), role, pin]);
-  // The owner cannot do anything without the second step (migration 0027).
+  // The owner of the tests has switched on the second step (optional since 0031), the stricter case.
   if (role === 'owner') await addFactor(db, id);
   return addSession(db, { id, username, role, pin }, role === 'owner' ? 'aal2' : 'aal1');
 }

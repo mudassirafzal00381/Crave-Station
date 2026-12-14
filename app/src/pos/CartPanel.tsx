@@ -115,7 +115,7 @@ export function CartPanel(p: CartPanelProps) {
             {p.last.kind !== 'sent' && <Button block onClick={() => p.onPrintAgain((p.last as { billId: string }).billId)}>Print again</Button>}
           </div>
         )}
-        {!cart.lines.length && !p.group && <p className="muted center">Tap the items of the menu.<br />Menu ki cheezon par tap karein.</p>}
+        {!cart.lines.length && !p.group && <p className="muted center">Tap the items of the menu.</p>}
         {empty && cart.last && <Button block size="lg" onClick={() => p.onAgain(cart.last!.lines)}>↻ Repeat last order</Button>}
         {empty && !atPlace && p.openNow.length > 0 && (
           <section className="open-list" aria-label="Open orders">

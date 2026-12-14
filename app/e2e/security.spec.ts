@@ -1,12 +1,12 @@
-// Phase 11 "done when": signing in as owner without a valid code is
-// impossible. Plus recovery codes, managers, remote sign-out, the age of the
-// backup and the data exports. The database decides (migration 0027), so the
+// The owner signs in with username and password (0031). Whoever has switched on
+// two-step sign-in gets nothing without a valid code. Plus recovery codes, managers, remote sign-out, the age of the
+// backup and the data exports. The database decides (migrations 0027 and 0031), so the
 // tests also ask it directly with the token the browser got.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { CASHIER, MANAGER, MOCK_SUPABASE_URL, MockSupabase, OWNER, totp } from './mockSupabase';
-import { group, nav, ownerCode, ownerPassword, ownerSignIn, pinLogin, signIn, signOut } from './steps';
+import { group, nav, ownerCode, ownerPassword, ownerSignIn, ownerTwoStep, pinLogin, signIn, signOut } from './steps';
 
 /** Somebody with the token of this browser, but without the app. */
 const ask = (page: Page, path: string, body?: unknown) => page.evaluate(async ([url, b]) => {
@@ -35,8 +35,9 @@ async function setUp(page: Page) {
   return { secret, codes: await keepCodes(page) };
 }
 
-test('owner: the password alone opens nothing, a wrong code neither, the right code does', async ({ page }) => {
+test('owner with two steps switched on: the password alone opens nothing, a wrong code neither, the right code does', async ({ page }) => {
   const mock = await MockSupabase.start(page);
+  await ownerTwoStep(mock);
   await ownerPassword(page);
   await expect(page.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
 
@@ -74,16 +75,14 @@ test('owner: the password alone opens nothing, a wrong code neither, the right c
   await expect(page.getByTestId('two-step')).toHaveCount(0);
 });
 
-test('owner without an authenticator must set one up first; a recovery code replaces a lost phone', async ({ page }) => {
+test('owner: username and password are enough; with two steps on, a recovery code replaces a lost phone', async ({ page }) => {
   const mock = await MockSupabase.start(page);
-  await mock.sql('delete from auth.mfa_factors');
-  await ownerPassword(page);
-  await expect(page.getByRole('heading', { name: 'Set up two-step sign-in' })).toBeVisible();
-  await page.goto('/pos');
-  await expect(page.getByTestId('two-step')).toBeVisible();
-  expect((await ask(page, '/rest/v1/bills?select=*')).body).toBe('[]');
+  await ownerSignIn(page);
+  await expect(page.getByTestId('two-step')).toHaveCount(0);
+  await nav(page, 'Security');
+  await page.getByRole('button', { name: 'Switch on' }).click();
   const first = await setUp(page);
-  await expect(main(page)).toBeVisible();
+  await expect(page.getByTestId('codes-left')).toContainText('10 of 10');
   // Not one code in plain text in the database.
   const [kept] = await mock.sql<{ t: string }>('select string_agg(r::text, $1) as t from private.recovery_codes r', ['|']);
   for (const c of first.codes) expect(kept!.t).not.toContain(c.replace('-', ''));
@@ -96,11 +95,12 @@ test('owner without an authenticator must set one up first; a recovery code repl
   await expect(page.getByRole('alert')).toContainText('wrong or was used before');
   await page.getByLabel('Recovery code').fill(first.codes[3]!.toLowerCase());
   await page.getByRole('button', { name: 'Continue' }).click();
-  // Still not in: a new authenticator is needed.
-  await expect(page.getByRole('heading', { name: 'Set up two-step sign-in' })).toBeVisible();
+  await expect(main(page)).toBeVisible();
+  // The code of the lost phone is gone; a new phone gets a new one.
+  await nav(page, 'Security');
+  await page.getByRole('button', { name: 'Switch on' }).click();
   const second = await setUp(page);
   expect(second.secret).not.toBe(first.secret);
-  await expect(main(page)).toBeVisible();
 
   // The lost phone and the old codes are worthless now.
   await signOut(page);
@@ -112,12 +112,23 @@ test('owner without an authenticator must set one up first; a recovery code repl
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('alert')).toContainText('wrong or was used before');
   expect((await mock.sql(`select 1 from owner_alerts where kind = 'recovery_code'`)).length).toBe(1);
+
+  // Switched off again by the owner: the password is enough.
+  await page.getByRole('button', { name: 'Use the authenticator app' }).click();
+  await ownerCode(page, totp(second.secret));
+  await expect(main(page)).toBeVisible();
+  await nav(page, 'Security');
+  await page.getByRole('button', { name: 'Switch off' }).click();
+  await page.getByRole('button', { name: 'Yes, switch off' }).click();
+  await expect(page.getByRole('button', { name: 'Switch on' })).toBeVisible();
+  await signOut(page);
+  await ownerSignIn(page);
 });
 
 test('wrong passwords are locked after five and reported to the owner', async ({ page }) => {
   const mock = await MockSupabase.start(page);
   await ownerPassword(page, 'not-the-password');
-  await expect(page.getByRole('alert')).toContainText('Wrong email or password');
+  await expect(page.getByRole('alert')).toContainText('Wrong username or password');
   for (let i = 0; i < 4; i++) {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect.poll(async () => (await mock.sql(`select 1 from login_attempts where reason = 'wrong_password'`)).length).toBe(i + 2);
@@ -188,10 +199,9 @@ test('owner app: backup red when older than 26 hours, and data as CSV and Excel'
   await page.setViewportSize({ width: 380, height: 800 });
   const mock = await MockSupabase.start(page, { months: true });
   await page.goto('/owner');
-  await page.getByLabel(/e-?mail/i).fill(OWNER.email);
+  await page.getByLabel('Username').fill(OWNER.username);
   await page.getByLabel(/password/i).fill(OWNER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await ownerCode(page);
   const card = page.getByTestId('backup');
   await expect(card).toContainText('No backup has been made yet');
   await expect(card).toHaveAttribute('data-late', 'true');

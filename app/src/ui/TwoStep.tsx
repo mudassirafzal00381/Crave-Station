@@ -97,7 +97,7 @@ function EnterCode() {
     <form className="stack" onSubmit={e => void submit(e)}>
       <h2>{lost ? 'Sign in with a recovery code' : 'Enter the code'}</h2>
       {lost
-        ? <><p className="small muted">The authenticator app on the lost phone stops working, every other device is signed out, and you set up the app again.</p>
+        ? <><p className="small muted">The authenticator app on the lost phone stops working, and every other device is signed out.</p>
           <Field label="Recovery code"><Input value={code} autoFocus autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={20} onChange={e => setCode(e.target.value.toUpperCase())} /></Field></>
         : <><p className="small muted">Open the authenticator app on your phone and type the 6 digits.</p><CodeField value={code} onChange={setCode} /></>}
       {err && <div className="error-box" role="alert">{err}</div>}
@@ -108,12 +108,11 @@ function EnterCode() {
 }
 
 /** On the sign-in screen, between the password and the app. */
-export function TwoStep({ setup }: { setup: boolean }) {
-  const { recheck, signOut } = useAuth();
+export function TwoStep() {
+  const { signOut } = useAuth();
   return (
     <div className="stack" data-testid="two-step">
-      {setup && <><h2>Set up two-step sign-in</h2><p className="small muted">The owner sees and changes everything, so a password alone is not enough. This takes about two minutes, once.</p></>}
-      {setup ? <SetupAuthenticator onDone={() => void recheck()} /> : <EnterCode />}
+      <EnterCode />
       <button type="button" className="text-button" onClick={() => void signOut()}>Cancel and sign out</button>
     </div>
   );

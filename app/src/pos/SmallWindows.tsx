@@ -7,14 +7,14 @@ import { Field, Input } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 
 const KEYS: [string, string][] = [
-  ['F1', 'New order — Naya order'], ['F2', 'Search the menu — Talash'], ['F3', 'Tables — Tables ka naqsha'], ['F4', 'Pay — Paise lein'],
-  ['F8', 'Send to kitchen — Kitchen bhejein'], ['F9', 'Kitchen list — Kitchen ki list'], ['1 … 99', 'Quantity of the last item — Aakhri cheez ki tadaad'],
-  ['← ↑ ↓ →', 'Move between the items — Cheezon mein chalein'], ['Enter', 'Add, or confirm — Add ya confirm'], ['Esc', 'Close or cancel — Band karein'], ['?', 'This help — Yeh madad'],
+  ['F1', 'New order'], ['F2', 'Search the menu'], ['F3', 'Tables'], ['F4', 'Pay'],
+  ['F8', 'Send to kitchen'], ['F9', 'Kitchen list'], ['1 … 99', 'Quantity of the last item'],
+  ['← ↑ ↓ →', 'Move between the items'], ['Enter', 'Add, or confirm'], ['Esc', 'Close or cancel'], ['?', 'This help'],
 ];
 
 export function HelpWindow({ onClose }: { onClose: () => void }) {
   return (
-    <Modal title="Keys — Keyboard ke button" onClose={onClose}>
+    <Modal title="Keyboard keys" onClose={onClose}>
       <dl className="key-list">{KEYS.map(([k, text]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{text}</dd></div>)}</dl>
     </Modal>
   );
@@ -35,7 +35,7 @@ export function MoveWindow({ count, from, to, onGo, onClose }: { count: number; 
   return (
     <Modal title={`${count} item${count === 1 ? ' is' : 's are'} not sent yet`} onClose={onClose}>
       <div className="stack">
-        <p>They belong to {from}. — Yeh cheezein abhi kitchen nahi gayin.</p>
+        <p>They belong to {from}.</p>
         <Button variant="primary" size="xl" block onClick={() => onGo(false)}>Keep them for {from}</Button>
         <Button size="xl" block onClick={() => onGo(true)}>Move them to {to}</Button>
       </div>

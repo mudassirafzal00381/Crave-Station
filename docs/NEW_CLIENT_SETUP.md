@@ -4,7 +4,7 @@ A new restaurant gets its own copy of everything: GitHub repository, Supabase pr
 Vercel project, storage for the backup. Never reuse another client's project, keys or
 `.env`. Keep the order.
 
-**From the client:** business name, tagline, address, phone, logo (square, SVG or PNG),
+**From the client:** business name, tagline, address, phone, logo (PNG without background),
 tax % and service charge %, number of tables, menu with sizes and prices, names of the
 staff, the owner's e-mail.
 
@@ -23,8 +23,10 @@ sign-in for each.
 
 1. `brand.config.json`: name, productName, appId (unique, like `com.otherpizza.pos`),
    tagline, address, phone, tax, service charge, receipt footer, number of tables, colours.
-2. Logo: replace `app/public/logo.svg` and `app/public/icon.png` (512×512). The same
-   files in `renderer/assets/brand/` (the tests look at them).
+2. Logo: `app/public/logo.png` (without background, for the dark screens), `app/public/icon.png`
+   (512×512), `app/public/icon-phone.png` (512×512 with a background and a wide margin, phones cut
+   it round) and `app/src/assets/logo-print.png` (black, 480 px wide, for receipts). The first two
+   also in `renderer/assets/brand/` (the tests look at them).
 3. In the main folder: `npm run config`. In `tests/brand.test.js` put the new values into
    the test "brand config for this client". Then `npm test` must be green; one test looks
    for another client's name in the code.
@@ -81,8 +83,8 @@ Until an owner exists, anybody who opens the address could become the owner.
 
 1. Open the address: "First-time setup". The **client** types name, e-mail, password (10+
    characters) and the business data.
-2. Sign in, scan the picture with an authenticator app, **write the 10 recovery codes on
-   paper**.
+2. Sign in with the username `owner` and the password. Recommended: Security → Switch on (code of an
+   authenticator app) and **write the 10 recovery codes on paper**.
 3. **Business:** check everything, set the approval PIN and the discount limit.
 
 ## 7. Menu, stock, people (30 min and more)

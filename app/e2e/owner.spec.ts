@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import ExcelJS from 'exceljs';
 import { MANUAL_CHECK } from '../db/manualCheck';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { ownerCode, screens, signIn, signOut } from './steps';
+import { screens, signIn, signOut } from './steps';
 
 test.use({ viewport: { width: 380, height: 800 }, hasTouch: true, acceptDownloads: true });
 test.setTimeout(180_000);
@@ -14,10 +14,9 @@ test.setTimeout(180_000);
 async function ownerApp(page: Page) {
   await page.goto('/owner');
   await expect(page).toHaveURL(/\/owner\/login$/);
-  await page.getByLabel(/e-?mail/i).fill(OWNER.email);
+  await page.getByLabel('Username').fill(OWNER.username);
   await page.getByLabel(/password/i).fill(OWNER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await ownerCode(page);
   await expect(page).toHaveURL(/\/owner$/);
   await expect(page.getByTestId('live')).toHaveText('Live');
 }

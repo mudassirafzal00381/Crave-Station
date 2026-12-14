@@ -6,7 +6,7 @@ nothing (except "Mark as seen" on an alert).
 
 ## Put it on the phone
 
-1. Open the address and sign in (owner: e-mail and password; manager: username and PIN).
+1. Open the address and sign in (owner: username and password; manager: username and PIN).
 2. Android: browser menu → "Install app". iPhone: Safari → Share → "Add to Home Screen".
 3. Open it from the home screen. A green dot and "Live" at the top mean that new
    sales appear by themselves.

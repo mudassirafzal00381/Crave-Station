@@ -104,7 +104,7 @@ export default function SettingsPage() {
         {number('tableCount', 'Number of dine-in tables', 0, 200)}
         {isOwner && text('timezone', 'Timezone', 60)}
         <Field label="Logo URL (https://…, empty = bundled)">
-          <Input value={f.logo.startsWith('https://') ? f.logo : ''} onChange={e => setF({ ...f, logo: e.target.value || '/logo.svg' })} />
+          <Input value={f.logo.startsWith('https://') ? f.logo : ''} onChange={e => setF({ ...f, logo: e.target.value || '/logo.png' })} />
         </Field>
         {text('receiptFooter', 'Receipt footer', 300)}
         <Field label="Primary colour"><Input type="color" value={f.theme.primary} onChange={e => setF({ ...f, theme: { ...f.theme, primary: e.target.value } })} /></Field>

@@ -69,7 +69,7 @@ checks rules 1 to 4 on every screen; add every new screen to it.
 7. Colour never alone: always with the word (Free, Occupied, Bill printed, Food ready, Late).
    High contrast. English and Urdu names wrap and are never cut off.
 8. Everything that removes something has Undo or a question first. The order is saved as a draft
-   by itself. Errors are told in plain English and Roman Urdu (`lib/errors.ts`) with a way to try again.
+   by itself. The app is in English only (owner, 2026-12-14); errors are told in plain English (`lib/errors.ts`) with a way to try again.
 
 The cashier has one screen, /pos, with drawers and windows on top of it; no new cashier pages.
 
@@ -89,11 +89,11 @@ The cashier has one screen, /pos, with drawers and windows on top of it; no new 
 - **Supabase:** the connector is signed in to the client's account
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). **Everything is live since
-  2026-12-14:** migrations 0001–0030, the Edge Function `crave-auth` (version 2) and the new app on
-  `main`. So never edit 0001–0030. From 0019 on orders and payments need an open shift; since 0026/0027 the
-  owner needs the authenticator code. The schema `golive_backup_20261214` is the copy of the live tables from
+  2026-12-14:** migrations 0001–0031, the Edge Function `crave-auth` (version 3) and the new app on
+  `main`. So never edit 0001–0031. From 0019 on orders and payments need an open shift. The owner signs in with
+  username and password; the authenticator code is optional since 0031 (owner's decision, 2026-12-14). The schema `golive_backup_20261214` is the copy of the live tables from
   just before the go-live (no access for app users): delete it only with the owner's yes. `push-alerts` is
-  not deployed (optional, needs keys). Next new migration number is 0031. Inserts into the legacy
+  not deployed (optional, needs keys). Next new migration number is 0032. Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
@@ -160,7 +160,7 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
   Postgres (app/db); `E2E_BROWSER_CHANNEL=msedge npm run test:e2e` runs the
   screens against the same database.
 - tests/sql/phase6a-inventory-check.sql does the same for recipes and stock (after 0014/0015), tests/sql/phase6b-purchasing-check.sql for purchases, losses and stocktakes (after 0016/0017), tests/sql/phase7-staff-cash-check.sql for shifts and permissions (after 0018/0019), tests/sql/phase8-kitchen-check.sql for kitchen tickets and printing (after 0020/0021), tests/sql/phase9-dashboard-check.sql for the owner dashboard (after 0022/0023), tests/sql/phase10-offline-check.sql for working without internet (after 0024/0025), tests/sql/phase11-security-check.sql for two-step sign-in and backup status (after 0026/0027). app/db/livechecks.db.test.ts runs all of them in memory.
-- backup/ is the daily backup GitHub runs (own package.json: `npm ci` there first). app/db/backup.db.test.ts does backup, encryption, storage and restore in memory; app/e2e/restore.spec.ts runs the app on the restored database. In tests the owner signs in with `totp(OWNER.totp)`.
+- backup/ is the daily backup GitHub runs (own package.json: `npm ci` there first). app/db/backup.db.test.ts does backup, encryption, storage and restore in memory; app/e2e/restore.spec.ts runs the app on the restored database. In browser tests the owner has no authenticator; `ownerTwoStep(mock)` switches it on.
 - app/db/seedMonths.ts makes five weeks of realistic trading (in memory only); tests/sql/phase9-manual-totals.sql counts the dashboard totals by hand. `REPORT_DIR=<folder> npx vitest run db/reportFiles.db.test.ts` keeps every report as PDF and Excel; `SHOTS=<folder>` keeps phone screenshots of app/e2e/owner.spec.ts.
 - app/e2e/offline.spec.ts runs against a production build with its service worker (Playwright project `offline`, port 5175); `mock.down` cuts the network, `mock.hangAfter` kills an answer. Everything a cashier writes goes through app/src/data/outbox.ts and the function `sync_push`.
 - app/e2e/screens.spec.ts checks the UI RULES at five sizes (`SHOTS=<folder>` keeps pictures);

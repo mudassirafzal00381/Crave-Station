@@ -1,8 +1,8 @@
 // Session, profile and idle logout on top of the Phase 2 backend:
-//  * Owner: email + password through crave-auth (which counts wrong ones), then
-//    always the code of the authenticator app; managers may switch that on too.
-//    The database gives no rights before that (migration 0027); my_session says
-//    which step is missing, and also when another device has ended this session.
+//  * Owner: username + password through crave-auth (which counts wrong ones).
+//    Owner and managers may switch on the code of an authenticator app; then the
+//    database gives no rights before it (migrations 0027 and 0031). my_session
+//    says so, and also when another device has ended this session.
 //  * Staff: username + PIN through the crave-auth Edge Function (bcrypt,
 //    lockout after 5 wrong PINs), which returns a session.
 //  * Without internet: whoever is signed in stays signed in, also after a
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setOutboxUser(null);
         setProfile(null);
         setEndReason(null);
-        setStatus(state === 'setup_needed' ? 'setup' : 'code');
+        setStatus('code');
         return;
       }
       fullSession.remember(session);
@@ -162,8 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [status, profile, signOut]);
 
-  const signInOwner = useCallback(async (email: string, password: string) => {
-    const res = await callAuthFunction<{ session?: { access_token: string; refresh_token: string } }>('owner_login', { email: email.trim().toLowerCase(), password });
+  const signInOwner = useCallback(async (username: string, password: string) => {
+    const res = await callAuthFunction<{ session?: { access_token: string; refresh_token: string } }>('owner_login', { username: username.trim().toLowerCase(), password });
     if (!res.session) throw new Error('Login unavailable');
     const { error } = await supabase.auth.setSession(res.session);
     if (error) throw new Error(error.message);

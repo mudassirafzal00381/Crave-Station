@@ -14,7 +14,7 @@ npm run demo
 ```
 
 Three windows open: **till**, **kitchen**, **owner's phone**. The terminal shows the
-made-up accounts and the owner's code, and stays open. Type `off` + Enter there to take the
+made-up accounts and stays open. Type `off` + Enter there to take the
 internet away, `on` + Enter to bring it back. Practise one round yourself.
 
 3. Printed for everybody: their part of [USER_MANUAL.md](USER_MANUAL.md) (English or اردو).
@@ -64,7 +64,7 @@ note aloud · stops at CANCEL · does not cook a DUPLICATE twice · marks ready 
 
 | Time | Topic | Exercise |
 |---|---|---|
-| 0:00 | Two-step sign-in, recovery codes, PIN is secret | Sign in with the code from the terminal. Where do the 10 codes lie? |
+| 0:00 | Sign-in, password and PIN are secret | Sign in with username and password. Who else knows the password? (Nobody) |
 | 0:15 | **Dashboard** | Read today, week, month, and yesterday with Custom. What is "estimated profit", and what is not in it? |
 | 0:30 | **Alerts** | Find a refund and a shortage; who, when, why; mark as seen |
 | 0:40 | **Reports** | Items of the month as PDF; profit as Excel; download of all data |
@@ -75,9 +75,9 @@ note aloud · stops at CANCEL · does not cook a DUPLICATE twice · marks ready 
 | 1:45 | **Backup** | What "Last backup" says, what red means, where the passphrase is, who calls whom |
 | 1:50 | Test | |
 
-**Passed when the owner, without help:** signs in with the code · says yesterday's sales and the
+**Passed when the owner, without help:** signs in · says yesterday's sales and the
 difference of the last shift · refuses an approval whose amount is wrong · closes a day ·
-switches off an account · knows where recovery codes and backup passphrase are.
+switches off an account · knows where the backup passphrase is.
 
 ## First week
 

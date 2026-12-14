@@ -16,7 +16,7 @@ export function QueryState({ isLoading, error, onRetry, children }: { isLoading:
   if (error) {
     return (
       <div className="error-box row between wrap" role="alert">
-        <span className="grow">Could not load — Load nahi hua: {explain(error)}</span>
+        <span className="grow">Could not load: {explain(error)}</span>
         {onRetry && <button type="button" className="btn" onClick={onRetry}>Retry</button>}
       </div>
     );

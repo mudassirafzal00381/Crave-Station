@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
   const ownerManifest = JSON.stringify({
     id: '/owner', name: `${brand.name} Owner`, short_name: 'Owner', description: `${brand.name} sales, live`, start_url: '/owner', scope: '/owner', display: 'standalone',
     orientation: 'portrait', theme_color: brand.theme.background, background_color: brand.theme.background,
-    icons: ['any', 'maskable'].map(purpose => ({ src: '/icon.png', sizes: '512x512', type: 'image/png', purpose })),
+    icons: [['any', '/icon.png'], ['maskable', '/icon-phone.png']].map(([purpose, src]) => ({ src, sizes: '512x512', type: 'image/png', purpose })),
   });
 
   return {
@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
       },
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.png', 'logo.svg'],
+        includeAssets: ['icon.png', 'icon-phone.png', 'logo.png'],
         manifest: {
           name: `${brand.name} POS`,
           short_name: brand.name,
@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           icons: [
             { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'icon-phone.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {

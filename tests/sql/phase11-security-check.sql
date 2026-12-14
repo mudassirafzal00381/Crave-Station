@@ -3,7 +3,7 @@
 -- Postgres; this proves the live project has the same rules, with Supabase's
 -- own auth tables.)
 --
--- Needs migrations 0026 and 0027. Uses throw-away users only: a manager with a
+-- Needs migrations 0026, 0027 and 0031. Uses throw-away users only: a manager with a
 -- second step and a cashier. There can be only one owner, so for the owner it
 -- reads the rule of the real one without a sign-in. At the end it raises an
 -- exception carrying the results, so everything is rolled back.
@@ -77,7 +77,8 @@ begin
   if v_owner is not null then
     insert into auth.sessions (id, user_id, created_at, updated_at, aal) values (v_own1, v_owner, now(), now(), 'aal1');
     v_got := public.session_state_of(v_owner, v_own1, 'aal2');
-    if v_got not in ('code_needed', 'setup_needed') then v_fail := v_fail || ('the owner with a password only: ' || v_got); end if;
+    -- Since 0031 the code is needed only when the owner has switched it on.
+    if v_got <> (case when exists (select 1 from auth.mfa_factors f where f.user_id = v_owner and f.status::text = 'verified') then 'code_needed' else 'ok' end) then v_fail := v_fail || ('the owner with a password only: ' || v_got); end if;
     v_out := v_out || ('owner with a password only: ' || v_got);
   end if;
 

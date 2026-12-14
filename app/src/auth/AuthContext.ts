@@ -1,15 +1,15 @@
 import { createContext, useContext } from 'react';
 import type { Profile } from '../data/types';
 
-/** code: the code of the authenticator app is missing. setup: the owner has no authenticator app yet. */
-export type AuthStatus = 'loading' | 'signedOut' | 'code' | 'setup' | 'signedIn';
+/** code: this account has an authenticator app and its code is missing. */
+export type AuthStatus = 'loading' | 'signedOut' | 'code' | 'signedIn';
 
 export interface AuthValue {
   status: AuthStatus;
   profile: Profile | null;
   /** Why the last session ended ('idle', 'inactive'), shown on the login screen. */
   endReason: string | null;
-  signInOwner(email: string, password: string): Promise<void>;
+  signInOwner(username: string, password: string): Promise<void>;
   signInPin(username: string, pin: string): Promise<void>;
   signOut(reason?: string): Promise<void>;
   /** Signed in without internet: the server checks the PIN now. */

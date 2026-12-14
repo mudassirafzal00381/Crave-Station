@@ -1,6 +1,6 @@
 // Steps shared by the screen tests.
 import { expect, type Page } from '@playwright/test';
-import { MANAGER, OWNER, totp } from './mockSupabase';
+import { MANAGER, OWNER, totp, type MockSupabase } from './mockSupabase';
 
 export async function pinLogin(page: Page, who: { username: string }, pin: string) {
   await page.goto('/login');
@@ -38,11 +38,15 @@ export async function managerApproves(page: Page, confirm: string, pin = MANAGER
   await box.getByRole('button', { name: confirm }).click();
 }
 
-/** E-mail and password only: the second step is still missing. */
+/** As if the owner had switched on two-step sign-in. */
+export const ownerTwoStep = (mock: MockSupabase) => mock.sql(`insert into auth.mfa_factors (id, user_id, friendly_name, status, secret)
+  select gen_random_uuid(), user_id, 'phone', 'verified', $1 from public.profiles where role = 'owner'`, [OWNER.totp]);
+
+/** Username and password of the owner. */
 export async function ownerPassword(page: Page, password = OWNER.password) {
   await page.goto('/login');
   await page.getByRole('button', { name: /owner/i }).click();
-  await page.getByLabel(/e-?mail/i).fill(OWNER.email);
+  await page.getByLabel('Username').fill(OWNER.username);
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
@@ -54,7 +58,6 @@ export async function ownerCode(page: Page, code = totp(OWNER.totp)) {
 
 export async function ownerSignIn(page: Page) {
   await ownerPassword(page);
-  await ownerCode(page);
   await expect(page).toHaveURL(/\/pos$/);
 }
 

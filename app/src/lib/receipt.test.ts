@@ -1,5 +1,6 @@
 import { normalizeBrand } from './brand';
 import { buildKitchenTicketHtml, buildReceiptHtml, type KitchenPaper } from './receipt';
+import { printLogo } from './printLogo';
 import type { OrderLine } from '../data/types';
 
 const brand = normalizeBrand({
@@ -52,6 +53,11 @@ describe('receipt', () => {
     const t = text(buildReceiptHtml({ brand, mark: 'VOID', bill: { ...bill, refunded: 5000 } }));
     expect(t).toContain('VOID');
     expect(t).toContain('Refunded -Rs 50');
+  });
+  it('the logo is part of the page; an own logo comes from its address', () => {
+    expect(printLogo(brand)).toMatch(/^data:image\/png;base64,/);
+    expect(buildReceiptHtml({ brand, bill, logoUrl: printLogo(brand) })).toContain('<img class="logo" src="data:image/png;base64,');
+    expect(printLogo({ logo: 'https://x.test/l.png' })).toBe('https://x.test/l.png');
   });
   it('unpaid invoice has no payment line', () => {
     const t = text(buildReceiptHtml({ brand, bill, kind: 'invoice' }));

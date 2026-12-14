@@ -63,11 +63,11 @@ test('normalize: bad values fall back, snake_case rows are read', () => {
   assert.equal(b.serviceChargePercent, 0, 'out-of-range percent falls back');
   assert.equal(b.theme.accent, '#112233');
   assert.notEqual(b.theme.primary, 'red;}body{display:none', 'only #rrggbb colours');
-  assert.equal(b.logo, 'assets/brand/logo.svg', 'unsafe logo URL refused');
+  assert.equal(b.logo, 'assets/brand/logo.png', 'unsafe logo URL refused');
   assert.equal(b.businessDayCutoffHour, 4);
   assert.equal(b.currency, 'PKR');
   assert.equal(B.normalize({ logo_url: 'https://cdn.example.com/logo.png' }).logo, 'https://cdn.example.com/logo.png');
-  assert.equal(B.normalize({ logo_url: 'assets/../../etc' }).logo, 'assets/brand/logo.svg');
+  assert.equal(B.normalize({ logo_url: 'assets/../../etc' }).logo, 'assets/brand/logo.png');
 });
 
 test('toRow round-trips through normalize', () => {
@@ -96,7 +96,7 @@ test('apply() writes name, title, logo and colours into the page', () => {
   assert.equal(doc.title, 'Crave Station POS');
   assert.equal(nameEl.textContent, 'Crave Station');
   assert.equal(upper.textContent, 'CRAVE STATION');
-  assert.equal(logo.src, 'assets/brand/logo.svg');
+  assert.equal(logo.src, 'assets/brand/logo.png');
   assert.equal(icon.href, 'assets/brand/icon.png');
   assert.equal(props['--gold'], '#F77F00');
 });

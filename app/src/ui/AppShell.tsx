@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useIngredients } from '../data/queries';
 import { canUse, homeFor, roleLabel, type Screen } from '../lib/roles';
 import { useBrand } from '../state/brand';
+import { BrandLogo } from './BrandLogo';
 import { ConnectionBadge, PinBanner } from './Connection';
 import { Drawer } from './Drawer';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -50,8 +51,7 @@ export function AppShell() {
     <div className="shell">
       <header className="topbar">
         <Link to={home} className="brand-mark" aria-label={`${brand.name}: ${home === '/pos' ? 'order screen' : 'kitchen'}`}>
-          <img src={brand.logo} alt="" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-          <span className="hide-phone">{brand.name}</span>
+          <BrandLogo />
         </Link>
         {!onPos && home === '/pos' && <Link to="/pos" className="btn btn-primary">← Orders</Link>}
         <span className="grow" />

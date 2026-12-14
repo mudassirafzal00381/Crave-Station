@@ -40,13 +40,11 @@ PRACTICE ONLY - made-up accounts, made-up numbers.
   Cashier   ${m.CASHIER.username} / PIN ${m.CASHIER.pin}
   Manager   ${m.MANAGER.username} / PIN ${m.MANAGER.pin}   (also approves discounts and refunds)
   Kitchen   ${m.KITCHEN.username} / PIN ${m.KITCHEN.pin}
-  Owner     ${m.OWNER.email} / ${m.OWNER.password}
+  Owner     ${m.OWNER.username} / ${m.OWNER.password}
 
 Type "off" + Enter: the internet is gone. "on" + Enter: it is back.
 Close all windows or press Ctrl+C to end.
 `);
-const code = () => process.stdout.write(`\rCode of the owner's authenticator app now: ${m.totp(m.OWNER.totp)}   `);
-code(); setInterval(code, 5000);
 process.stdin.on('data', async d => {
   const word = String(d).trim().toLowerCase();
   if (word !== 'off' && word !== 'on') return;

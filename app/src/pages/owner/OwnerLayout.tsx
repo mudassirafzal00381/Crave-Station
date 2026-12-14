@@ -8,12 +8,11 @@ import { watchOwner } from '../../data/owner';
 import { keys } from '../../data/queries';
 import { swapManifest } from '../../lib/ownerApp';
 import { isStandalone } from '../../lib/push';
-import { useBrand } from '../../state/brand';
+import { BrandLogo } from '../../ui/BrandLogo';
 import { ErrorBoundary } from '../../ui/ErrorBoundary';
 
 export default function OwnerLayout() {
   const { signOut } = useAuth();
-  const brand = useBrand();
   const loc = useLocation();
   const qc = useQueryClient();
   const [live, setLive] = useState(false);
@@ -22,8 +21,8 @@ export default function OwnerLayout() {
   return (
     <div className="owner">
       <header className="owner-bar">
-        <img src={brand.logo} alt="" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-        <strong className="grow ellipsis">{brand.name}</strong>
+        <BrandLogo />
+        <span className="grow" />
         <span className={'live' + (live ? ' on' : '')} data-testid="live">{live ? 'Live' : 'Connecting…'}</span>
       </header>
       <main className="owner-main">

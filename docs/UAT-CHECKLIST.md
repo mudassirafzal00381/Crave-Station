@@ -18,8 +18,9 @@ Practise the automatic ones yourself with `npm run demo` (docs/TRAINING-PLAN.md)
 |---|---|---|---|
 | [x] | Wrong PIN | refused | `cashier-flow.spec.ts › wrong PIN is refused` |
 | [x] | Five wrong passwords | locked, the owner is told | `security.spec.ts › wrong passwords are locked after five` |
-| [x] | Owner with password only | sees nothing; the code opens | `security.spec.ts › owner: the password alone opens nothing` |
-| [x] | Lost phone | a recovery code works once | `security.spec.ts › owner without an authenticator must set one up first` |
+| [x] | Owner with two-step sign-in on | the password opens nothing; the code opens | `security.spec.ts › owner with two steps switched on: the password alone opens nothing` |
+| [x] | Sign-in page | no scrolling at any size, logo on it | `screens.spec.ts › the sign-in page never scrolls` |
+| [x] | Lost phone | a recovery code works once | `security.spec.ts › owner: username and password are enough` |
 | [x] | Sign out another device | it is out at once | `security.spec.ts › the owner sees every device` |
 | [x] | Cashier asks the database directly | no price, recipe or stock can be changed | `staffcash.db.test.ts › a cashier changes no price` |
 | [x] | Nobody signed in | no data at all | `kitchen.db.test.ts › it cannot write the kitchen tables, and a visitor sees nothing` |
@@ -146,7 +147,7 @@ Practise the automatic ones yourself with `npm run demo` (docs/TRAINING-PLAN.md)
 | [ ] | **M7** Airplane mode on a real till | the 7 steps of docs/OFFLINE.md | manual |
 | [ ] | **M8** First real backup on GitHub | green; log says all the same; dashboard shows the time | manual, docs/RESTORE.md |
 | [ ] | **M9** Restore into a blank Supabase project | "RESTORED …"; owner signs in, yesterday's sales are right | manual, docs/RESTORE.md |
-| [ ] | **M10** Real authenticator app with the live project | code accepted; recovery code works | manual |
+| [ ] | **M10** (optional) Real authenticator app with the live project | code accepted; recovery code works | manual |
 
 ## Results of the manual checks
 

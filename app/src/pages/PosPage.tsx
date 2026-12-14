@@ -154,7 +154,7 @@ export function PosPage() {
 
   // ── Send and pay ─────────────────────────────────────────────────────────
   const noShift = !!shift.data && !shift.data.shift;
-  const problem = noShift ? 'Open the shift first. — Pehle shift kholein.' : cart.lines.length ? validateNewOrder(cart) : null;
+  const problem = noShift ? 'Open the shift first.' : cart.lines.length ? validateNewOrder(cart) : null;
   const toSend = (): { order: NewOrder; key: string } => ({
     order: { orderType: cart.orderType, tableId: cart.tableId, lines: cart.lines, note: cart.note, customerPhone: cart.customerPhone, customerAddress: cart.customerAddress },
     key: cart.key,

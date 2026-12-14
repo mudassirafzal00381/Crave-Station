@@ -76,8 +76,8 @@ export const MenuPanel = memo(function MenuPanel({ menu, best, searchBox, onPick
           {tiles.map(t => <MenuTile key={t.key} tile={t} menu={menu} onPick={onPick} />)}
           {!tiles.length && (
             <div className="empty stack">
-              <p>{search ? `Nothing on the menu is called “${search}”. — Is naam ki koi cheez nahi mili.`
-                : 'No favourites yet. A manager marks them with ★ on the Menu screen. — Abhi koi favourite nahi hai.'}</p>
+              <p>{search ? `Nothing on the menu is called “${search}”.`
+                : 'No favourites yet. A manager marks them with ★ on the Menu screen.'}</p>
               <Button variant="accent" size="lg" onClick={() => (search ? setSearch('') : choose(groups[1]?.key ?? FAVOURITES))}>{search ? 'Clear the search' : 'Show the menu'}</Button>
             </div>
           )}

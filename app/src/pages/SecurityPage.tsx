@@ -31,7 +31,7 @@ function TwoStepCard({ isOwner }: { isOwner: boolean }) {
   return (
     <section className="card stack" aria-label="Two-step sign-in">
       <div className="row between"><h2>Two-step sign-in</h2>{s.data && <span className={`badge ${on ? 'badge-green' : ''}`}>{on ? 'On' : 'Off'}</span>}</div>
-      <p className="small muted">{isOwner ? 'After the password you type a code from your phone. For the owner this is always on.' : 'After the PIN you type a code from your phone. You can switch it on for yourself. Signing in without internet then no longer works for you.'}</p>
+      <p className="small muted">{isOwner ? 'If you switch it on, you also type a code from your phone after the password. Safer: the password alone then opens nothing.' : 'After the PIN you type a code from your phone. You can switch it on for yourself. Signing in without internet then no longer works for you.'}</p>
       {s.data && !on && <Button variant="primary" onClick={() => setOpen('setup')}>Switch on</Button>}
       {on && (
         <>
@@ -39,12 +39,12 @@ function TwoStepCard({ isOwner }: { isOwner: boolean }) {
           <div className="row wrap">
             <Button busy={renew.isPending} onClick={() => renew.mutate()}>New recovery codes</Button>
             <Button onClick={() => setOpen('setup')}>Use a new phone</Button>
-            {!isOwner && <Button variant="danger" onClick={() => setOpen('off')}>Switch off</Button>}
+            <Button variant="danger" onClick={() => setOpen('off')}>Switch off</Button>
           </div>
         </>
       )}
       {open === 'setup' && <Modal title={on ? 'Use a new phone' : 'Switch on two-step sign-in'} onClose={close}><SetupAuthenticator onDone={() => { close(); toast('Two-step sign-in is on ✓'); }} /></Modal>}
-      {open === 'off' && <Modal title="Switch off two-step sign-in" onClose={close}><div className="stack"><p>From then on your PIN alone is enough to sign in.</p><Button variant="danger" size="lg" busy={off.isPending} onClick={() => off.mutate()}>Yes, switch off</Button></div></Modal>}
+      {open === 'off' && <Modal title="Switch off two-step sign-in" onClose={close}><div className="stack"><p>From then on your {isOwner ? 'password' : 'PIN'} alone is enough to sign in.</p><Button variant="danger" size="lg" busy={off.isPending} onClick={() => off.mutate()}>Yes, switch off</Button></div></Modal>}
       {codes && <Modal title="New recovery codes" onClose={() => setCodes(null)}><RecoveryCodes codes={codes} onDone={() => setCodes(null)} /></Modal>}
     </section>
   );

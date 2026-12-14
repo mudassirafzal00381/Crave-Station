@@ -98,9 +98,16 @@ it('a cashier signs in with the PIN, a wrong one is refused', async () => {
   expect((await call({ action: 'setup_status' })).status).toBe(200);
 });
 
-it('the owner signs in with the password, and can do nothing before the code', async () => {
-  const r = await call({ action: 'owner_login', email: 'OWNER1@test.invalid', password: PASSWORD });
+it('the owner signs in with username or e-mail and password; with two steps on, nothing works before the code', async () => {
+  expect((await call({ action: 'owner_login', email: 'OWNER1@test.invalid', password: PASSWORD })).status).toBe(200);
+  const r = await call({ action: 'owner_login', username: ' Owner1 ', password: PASSWORD });
   expect(r.status).toBe(200);
+  expect(claims(r.session!.access_token).sub).toBe(owner.id);
+  // A wrong name, a wrong password and the name of somebody else get the same answer.
+  for (const [username, password] of [['nobody', PASSWORD], ['owner1', 'wrong'], ['cashier1', PASSWORD]]) {
+    expect(await call({ action: 'owner_login', username, password })).toEqual({ status: 401, error: 'Wrong username or password' });
+  }
+  expect((await call({ action: 'owner_login', username: 'owner1' })).status).toBe(400);
   const staff = { action: 'create_staff', username: 'ali', name: 'Ali', role: 'cashier', pin: '7391' };
   const half = { ...owner, session: claims(r.session!.access_token).session_id!, aal: 'aal1' };
   expect(await call(staff, half)).toMatchObject({ status: 403, error: expect.stringContaining('authenticator') as string });
@@ -126,6 +133,8 @@ it('the owner changes the password; the sign-in used for the check is ended', as
 });
 
 it('five wrong passwords lock the sign-in, also for the right one', async () => {
-  for (let i = 0; i < 5; i++) await call({ action: 'owner_login', email: 'owner1@test.invalid', password: `wrong-${i}` });
+  for (let i = 0; i < 5; i++) await call({ action: 'owner_login', ...(i % 2 ? { email: 'owner1@test.invalid' } : { username: 'owner1' }), password: `wrong-${i}` });
+  // Username and e-mail count together.
+  expect((await call({ action: 'owner_login', username: 'owner1', password: PASSWORD })).status).toBe(429);
   expect((await call({ action: 'owner_login', email: 'owner1@test.invalid', password: PASSWORD })).status).toBe(429);
 });

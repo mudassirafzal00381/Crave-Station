@@ -30,6 +30,18 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## Logo, sign-in page, owner password, English only (2026-12-14)
+
+- **Logo:** the owner's logo without background on every screen, in the old app and as app icon. White paper
+  (receipts, PDF reports) gets a black version that is part of the page, so it also prints without internet.
+- **Sign-in page:** never scrolls; checked at ten window sizes, also with an error on it and at first-time setup.
+- **Owner:** username and password. The phone code is off by default and can be switched on in Security
+  (migration 0031, `crave-auth` version 3). The owner was told what this exposes and said yes.
+- **English only:** all Roman Urdu texts were taken out of the app. The Urdu half of USER_MANUAL.md stays.
+- **Tests:** Vitest 381 passed; Playwright 56 passed (two of them on a second run: the PC had gone to sleep during
+  the first); tests/sql/phase11 on the live database: PASS, rolled back. Advisors: nothing new.
+- **NOT VERIFIED:** the logo on paper from the real receipt printer (M4); a real sign-in of the owner after the change.
+
 ## Go-live — done (2026-12-14)
 
 The owner said "make everything live". Older sections below that say "not live" describe the day they were written.

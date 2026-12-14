@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Phase 11: without a finished second step the owner has no rights at all,
+// Phase 11: whoever has switched on the second step has no rights without it,
 // sessions end at once, recovery codes, sign-in alerts, backups and exports.
 import type { PGlite } from '@electric-sql/pglite';
 import { addFactor, addSession, addUser, as, createDb, openShift, type TestUser } from './harness';
@@ -18,7 +18,7 @@ beforeEach(async () => {
 }, 60_000);
 afterEach(() => db.close());
 
-describe('the owner needs the second step', () => {
+describe('an owner with the second step switched on', () => {
   // Every way in: password only; a token that claims aal2 for a session that is
   // not; a finished session with an old token; a session that does not exist.
   const ways: [string, (o: TestUser) => Promise<TestUser>, string][] = [
@@ -81,13 +81,16 @@ describe('the owner needs the second step', () => {
     `);
   }, 60_000);
 
-  it('without an authenticator only the setup is open; with the code everything', async () => {
+  it('without an authenticator the password is enough (0031); an unfinished setup changes nothing', async () => {
     await db.query('delete from auth.mfa_factors');
-    expect(await state(owner)).toBe('setup_needed');
-    await expect(call(owner, 'public.owner_dashboard()')).rejects.toThrow('authenticator app is needed');
+    const plain = await addSession(db, owner, 'aal1');
+    expect(await state(plain)).toBe('ok');
+    expect(await call(plain, 'public.owner_dashboard()')).toHaveProperty('sales');
     await addFactor(db, owner.id, 'unverified');
-    expect(await state(owner)).toBe('setup_needed');
+    expect(await state(plain)).toBe('ok');
     await db.query(`update auth.mfa_factors set status = 'verified'`);
+    expect(await state(plain)).toBe('code_needed');
+    await expect(call(plain, 'public.owner_dashboard()')).rejects.toThrow('authenticator app is needed');
     expect(await state(owner)).toBe('ok');
     expect(await call(owner, 'public.owner_dashboard()')).toHaveProperty('sales');
   });
@@ -103,8 +106,11 @@ describe('managers and staff', () => {
     expect(await state(full)).toBe('ok');
     await call(full, 'public.turn_off_two_factor()');
     expect(await state(sara)).toBe('ok');
-    await expect(call(owner, 'public.turn_off_two_factor()')).rejects.toThrow('always signs in with two steps');
-    await expect(call(full, 'public.turn_off_two_factor($1)', [owner.id])).rejects.toThrow('always signs in with two steps');
+    await expect(call(full, 'public.turn_off_two_factor($1)', [owner.id])).rejects.toThrow('Not allowed');
+    const half = await addSession(db, owner, 'aal1');
+    await expect(call(half, 'public.turn_off_two_factor()')).rejects.toThrow('authenticator app is needed');
+    await call(owner, 'public.turn_off_two_factor()');
+    expect(await state(half)).toBe('ok');
     await expect(call(ali, 'public.turn_off_two_factor()')).rejects.toThrow('Not allowed');
   });
 
@@ -161,7 +167,7 @@ describe('signed-in devices', () => {
 });
 
 describe('recovery codes', () => {
-  it('ten codes; one opens the way to a new authenticator, once', async () => {
+  it('ten codes; one replaces the lost phone, once', async () => {
     const codes = await call<string[]>(owner, 'public.new_recovery_codes()');
     expect(codes).toHaveLength(10);
     expect(new Set(codes).size).toBe(10);
@@ -175,9 +181,8 @@ describe('recovery codes', () => {
 
     const other = await addSession(db, owner, 'aal1');
     expect(await call(other, 'public.use_recovery_code($1)', [codes[0]!.toLowerCase().replace('-', ' ')])).toEqual({ result: 'ok', left: 9 });
-    // Still no rights: first the new authenticator. Every other device is out.
-    expect(await state(other)).toBe('setup_needed');
-    await expect(call(other, 'public.owner_dashboard()')).rejects.toThrow('authenticator app is needed');
+    // In without the lost phone (0031). Every other device is out.
+    expect(await state(other)).toBe('ok');
     expect([await state(owner), await state(thief)]).toEqual(['ended', 'ended']);
     expect(await rows(`select kind, login_name from public.owner_alerts`)).toEqual([{ kind: 'recovery_code', login_name: 'boss' }]);
 

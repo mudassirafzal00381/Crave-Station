@@ -21,7 +21,7 @@ export interface Brand {
 
 export const FALLBACK: Brand = {
   name: 'Restaurant', tagline: '', address: '', phone: '',
-  logo: '/logo.svg', icon: '/icon.png', currency: 'PKR', currencySymbol: 'Rs', taxPercent: 0,
+  logo: '/logo.png', icon: '/icon.png', currency: 'PKR', currencySymbol: 'Rs', taxPercent: 0,
   serviceChargePercent: 0, receiptFooter: 'Thank you! Please visit again.', timezone: 'Asia/Karachi',
   businessDayCutoffHour: 5, tableCount: 10, discountApprovalPercent: 10, lossApprovalValue: 500, cashShortageLimit: 500, expiryWarningDays: 7, kitchenLateMinutes: 15,
   theme: { primary: '#D62828', accent: '#F77F00', background: '#121212' },

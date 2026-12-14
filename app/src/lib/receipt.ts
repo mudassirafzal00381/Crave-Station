@@ -7,6 +7,7 @@ import { formatMoney } from './money';
 import { dateTimeText } from './businessDate';
 import type { TicketHead, TicketLine } from './kitchen';
 import { PAYMENT_LABEL, type BillDetail, type OrderLine, type OrderType } from '../data/types';
+import { printLogo } from './printLogo';
 
 const STYLE = `
   @page { size: 80mm auto; margin: 0; }
@@ -135,7 +136,7 @@ export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: b
   return buildReceiptHtml({
     brand, kind: bill.status === 'open' ? 'invoice' : 'receipt', duplicate: opts.duplicate, reprintedAt: opts.printedAt,
     mark: bill.status === 'void' ? 'VOID' : bill.status === 'refunded' ? 'REFUNDED' : undefined,
-    logoUrl: brand.logo.startsWith('https://') ? brand.logo : undefined,
+    logoUrl: printLogo(brand),
     bill: {
       invoiceNo: bill.invoiceNo || bill.deviceNo, deviceNo: bill.invoiceNo ? bill.deviceNo : undefined, dateText: dateTimeText(bill.createdAt ? new Date(bill.createdAt) : new Date(), brand.timezone),
       orderType: bill.orderType, table: bill.tableId, orderNo: opts.detail.orderNo, cashier: bill.cashier, customerPhone: bill.customerPhone,

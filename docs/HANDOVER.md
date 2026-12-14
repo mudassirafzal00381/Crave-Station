@@ -25,7 +25,7 @@ The app, the database and the sign-in function belong together: do all of it in 
 - [x] Migration 0030 (favourites, structure only) after 0027
 - [x] Function `crave-auth` deployed (without it nobody gets in after 0026)
 - [x] `app/src/lib/database.types.ts` regenerated, app pushed to `main`, Vercel deployment green
-- [ ] Owner signs in at once, sets up the authenticator, writes down the recovery codes
+- [ ] Owner signs in with username and password; the password is long and nobody else has it
 - [ ] Test sale of Rs. 1 item: order, kitchen, bill, refund, shift closed
 - [ ] Every till opened once with internet; printers tested (M1, M2, M4)
 - [ ] A manager marks the favourites with ★ (☰ More → Menu); until then the best sellers are shown first
@@ -89,7 +89,7 @@ Only **where** each one is kept. Never write a value here, in chat or in an e-ma
 | `CRAVE_SUPABASE_URL`, `CRAVE_SUPABASE_PUBLISHABLE_KEY` (not secret) | Vercel | [ ] | – |
 | `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_HOOK_SECRET`, `PUSH_CONTACT` (optional) | Supabase function secrets | [ ] | – |
 | Owner's sign-in of the app | password manager | [ ] | [ ] |
-| Owner's 10 recovery codes | **paper**, not next to the phone | [ ] | – |
+| Owner's 10 recovery codes (only if two-step sign-in is on) | **paper**, not next to the phone | [ ] | – |
 | Owner's and managers' approval PIN | in their heads | [ ] | – |
 | Domain registrar (if own domain) | password manager | [ ] | [ ] |
 
@@ -99,7 +99,7 @@ After the handover the client changes every password the reseller ever knew.
 
 - [x] Two-step sign-in and recovery codes tested automatically
 - [x] Backup → encrypt → restore tested automatically, every row compared
-- [ ] Owner enrolled on the live system (M10)
+- [ ] Optional since 2026-12-14: owner switches on two-step sign-in on the live system (M10)
 - [ ] First real backup on GitHub is green (M8)
 - [ ] Restore into a real blank Supabase project done (M9). A new project in the organisation was
       quoted at $0 a month; the owner has to say yes, and deletes it afterwards
