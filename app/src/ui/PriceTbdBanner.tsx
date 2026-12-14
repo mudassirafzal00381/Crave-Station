@@ -11,7 +11,7 @@ export function PriceTbdBanner({ menu }: { menu: MenuData }) {
   if (!c.total) return null;
   const canFix = canUse(profile, 'menu');
   return (
-    <div className="banner small" role="note" style={{ marginBottom: 12 }}>
+    <div className="banner small" role="note">
       <strong>⚠ PRICE_TBD:</strong> {c.items} menu item(s), {c.deals} deal(s) and {c.options} modifier option(s) have no price yet.{' '}
       {canFix ? <Link to="/menu">Set the prices in Menu</Link> : 'Ask the manager to set the prices.'}
     </div>

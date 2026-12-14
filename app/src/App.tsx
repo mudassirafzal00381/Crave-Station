@@ -8,15 +8,11 @@ import { AppShell } from './ui/AppShell';
 import { Spinner } from './ui/Spinner';
 import { Toasts } from './ui/Toasts';
 import { LoginPage } from './pages/LoginPage';
-import { TablesPage } from './pages/TablesPage';
-import { OrderPage } from './pages/OrderPage';
+import { PosPage } from './pages/PosPage';
 import { KitchenPage } from './pages/KitchenPage';
 import { KitchenPapersPage } from './pages/KitchenPapersPage';
-import { BillingPage } from './pages/BillingPage';
-import { BillPage } from './pages/BillPage';
 import { BillDetailPage } from './pages/BillDetailPage';
 import { BillsPage } from './pages/BillsPage';
-import { ReceiptPage } from './pages/ReceiptPage';
 import { ShiftPage } from './pages/ShiftPage';
 
 // Back-office screens load on demand (smaller first load on cashier tablets).
@@ -67,16 +63,12 @@ export function App() {
             <Route path="security" element={<SecurityPage />} />
           </Route>
           <Route element={<RequireRole><AppShell /></RequireRole>}>
-            <Route path="/tables" element={<RequireRole screen="tables"><TablesPage /></RequireRole>} />
-            <Route path="/order" element={<RequireRole screen="order"><OrderPage /></RequireRole>} />
+            <Route path="/pos" element={<RequireRole screen="pos"><PosPage /></RequireRole>} />
             <Route path="/kitchen" element={<RequireRole screen="kitchen"><KitchenPage /></RequireRole>} />
             <Route path="/kitchen/tickets" element={<RequireRole screen="kitchen"><KitchenPapersPage /></RequireRole>} />
-            <Route path="/billing" element={<RequireRole screen="billing"><BillingPage /></RequireRole>} />
-            <Route path="/billing/:billKey" element={<RequireRole screen="billing"><BillPage /></RequireRole>} />
             <Route path="/bills" element={<RequireRole screen="bills"><BillsPage /></RequireRole>} />
             <Route path="/bills/:billId" element={<RequireRole screen="bills"><BillDetailPage /></RequireRole>} />
             <Route path="/reports" element={<RequireRole screen="reports"><ReportsPage /></RequireRole>} />
-            <Route path="/receipt/:billId" element={<RequireRole screen="billing"><ReceiptPage /></RequireRole>} />
             <Route path="/menu" element={<RequireRole screen="menu"><MenuAdminPage /></RequireRole>} />
             <Route path="/stock" element={<RequireRole screen="stock"><StockPage /></RequireRole>} />
             <Route path="/stock/purchases" element={<RequireRole screen="stock"><PurchasesPage /></RequireRole>} />

@@ -10,7 +10,7 @@ const who = (role: Role): Who => ({ role, permissions: P[role] ?? [] });
 
 describe('screen access by role', () => {
   it('cashier takes orders and bills, but cannot open menu admin or staff', () => {
-    expect(['tables', 'order', 'kitchen', 'billing'].every(s => canUse(who('cashier'), s as never))).toBe(true);
+    expect(['pos', 'bills', 'kitchen'].every(s => canUse(who('cashier'), s as never))).toBe(true);
     expect(canUse(who('cashier'), 'menu')).toBe(false);
     expect(canUse(who('cashier'), 'staff')).toBe(false);
     expect(canUse(who('cashier'), 'bills')).toBe(true);
@@ -22,8 +22,8 @@ describe('screen access by role', () => {
   });
   it('kitchen sees only the kitchen list', () => {
     expect(canUse(who('kitchen'), 'kitchen')).toBe(true);
-    expect(canUse(who('kitchen'), 'billing')).toBe(false);
-    expect(canUse(who('kitchen'), 'order')).toBe(false);
+    expect(canUse(who('kitchen'), 'bills')).toBe(false);
+    expect(canUse(who('kitchen'), 'pos')).toBe(false);
     expect(homeFor(who('kitchen'))).toBe('/kitchen');
   });
   it('owner and manager may use everything', () => {

@@ -20,6 +20,7 @@ import { useMoney } from '../ui/money';
 import { QueryState } from '../ui/QueryState';
 import { ReasonFields } from '../ui/ReasonFields';
 import { toast } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const HELP: Record<LossKind, { text: string; person?: string }> = {
   wastage: { text: 'Food or ingredients that were thrown away: burnt, dropped, spoiled.' },
@@ -118,11 +119,11 @@ function LossList({ kind }: { kind: LossKind }) {
   const brand = useBrand();
   const losses = useLosses(kind);
   return (
-    <section className="card stack" aria-label="Records" style={{ overflowX: 'auto' }}>
+    <section className="card stack" aria-label="Records">
       <h2>Last entries</h2>
       <QueryState isLoading={losses.isLoading} error={losses.error} onRetry={() => void losses.refetch()}>
         {(losses.data ?? []).length === 0 ? <p className="muted">Nothing entered yet.</p> : (
-          <table className="list">
+          <Table>
             <thead><tr><th>When</th><th>What</th><th>Reason</th>{HELP[kind].person && <th>{HELP[kind].person}</th>}<th className="right">Cost</th><th>Entered by</th><th>Approved by</th></tr></thead>
             <tbody>{losses.data!.map(l => (
               <tr key={l.id} data-testid="loss-row">
@@ -131,7 +132,7 @@ function LossList({ kind }: { kind: LossKind }) {
                 <td className="right">{money(l.cost)}</td><td className="small">{l.recordedBy}</td><td className="small">{l.approvedBy || 'below the limit'}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </Table>
         )}
       </QueryState>
     </section>

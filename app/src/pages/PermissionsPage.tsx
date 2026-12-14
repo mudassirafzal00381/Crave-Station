@@ -8,6 +8,7 @@ import { roleLabel } from '../lib/roles';
 import { QueryState } from '../ui/QueryState';
 import { StaffNav } from '../ui/SubNav';
 import { toast, toastError } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const TEXT: [Permission, string][] = [
   ['orders', 'Take orders, bills and payments'], ['cash', 'Open a shift, pay expenses from the till'], ['losses', 'Enter thrown-away food and staff meals'],
@@ -30,7 +31,7 @@ export default function PermissionsPage() {
       <StaffNav />
       <p className="muted">The owner may do everything. Boxes that cannot be ticked are fixed for safety. A change works at once; the person sees new menu buttons after the next sign-in.</p>
       <QueryState isLoading={q.isLoading} error={q.error} onRetry={() => void q.refetch()}>
-        <div className="card" style={{ overflowX: 'auto' }}><table className="list">
+        <div className="card"><Table>
           <thead><tr><th>May…</th>{ROLES.map(r => <th key={r} className="center">{roleLabel(r)}</th>)}</tr></thead>
           <tbody>
             {TEXT.map(([p, text]) => (
@@ -48,7 +49,7 @@ export default function PermissionsPage() {
               </tr>
             ))}
           </tbody>
-        </table></div>
+        </Table></div>
       </QueryState>
     </div>
   );

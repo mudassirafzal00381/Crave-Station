@@ -36,7 +36,7 @@ export function PinBanner() {
     try { await confirmPin(pin); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); setPin(''); }
   };
   return (
-    <form className="banner row wrap" onSubmit={e => void submit(e)} style={{ marginBottom: 12, alignItems: 'end' }} data-testid="pin-banner">
+    <form className="banner row wrap" onSubmit={e => void submit(e)} style={{ alignItems: 'end' }} data-testid="pin-banner">
       <span className="grow"><strong>The internet is back.</strong> {profile?.name || profile?.username}, type your PIN once so that everything can be sent.</span>
       <Input type="password" inputMode="numeric" autoComplete="off" maxLength={8} aria-label="Your PIN" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} style={{ width: 140 }} />
       <Button type="submit" variant="primary" busy={busy} disabled={!isValidPin(pin)}>Continue</Button>

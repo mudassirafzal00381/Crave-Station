@@ -1839,6 +1839,7 @@ export type Database = {
           available: boolean | null
           category: string | null
           deleted_at: string | null
+          favourite: boolean
           id: number
           items: Json | null
           name: string
@@ -1851,6 +1852,7 @@ export type Database = {
           available?: boolean | null
           category?: string | null
           deleted_at?: string | null
+          favourite?: boolean
           id: number
           items?: Json | null
           name: string
@@ -1862,6 +1864,7 @@ export type Database = {
           available?: boolean | null
           category?: string | null
           deleted_at?: string | null
+          favourite?: boolean
           id?: number
           items?: Json | null
           name?: string
@@ -2051,6 +2054,7 @@ export type Database = {
           deleted_at: string | null
           desc_text: string | null
           discount: number | null
+          favourite: boolean
           id: number
           img: string | null
           name: string
@@ -2066,6 +2070,7 @@ export type Database = {
           deleted_at?: string | null
           desc_text?: string | null
           discount?: number | null
+          favourite?: boolean
           id: number
           img?: string | null
           name: string
@@ -2080,6 +2085,7 @@ export type Database = {
           deleted_at?: string | null
           desc_text?: string | null
           discount?: number | null
+          favourite?: boolean
           id?: number
           img?: string | null
           name?: string

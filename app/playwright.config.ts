@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { MOCK_SUPABASE_URL } from './e2e/mockSupabase';
 
 const PORT = 5174;
-/** A production build with its service worker, for the tests without internet. */
+/** A production build with its service worker, for the tests without internet and of the speed. */
 export const BUILD_PORT = 5175;
 const BUILD_DIR = 'node_modules/.e2e-build';
 // E2E_BASE_URL: test an already running build (e.g. dist served with the
@@ -30,8 +30,10 @@ export default defineConfig({
   // E2E_BROWSER_CHANNEL=msedge (or chrome) uses an installed browser, e.g. where
   // the downloaded test browser is blocked; CI uses Playwright's Chromium.
   projects: [
-    { name: 'chromium', testIgnore: 'offline.spec.ts', use: browser },
+    { name: 'chromium', testIgnore: ['offline.spec.ts', 'rush.spec.ts'], use: browser },
     { name: 'offline', testMatch: 'offline.spec.ts', use: { ...browser, baseURL: external || `http://localhost:${BUILD_PORT}` } },
+    // Times are measured here: `npm run test:e2e` runs it after the others, with nothing beside it.
+    { name: 'speed', testMatch: 'rush.spec.ts', use: { ...browser, baseURL: external || `http://localhost:${BUILD_PORT}` } },
   ],
   webServer: external ? undefined : [
     { command: `npx vite --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: false, timeout: 120_000, env },

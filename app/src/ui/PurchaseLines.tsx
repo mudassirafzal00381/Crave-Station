@@ -6,6 +6,7 @@ import { bigUnit, costPerBig, formatQty } from '../lib/units';
 import { Button } from './Button';
 import { Input, Select } from './Field';
 import { useMoney } from './money';
+import { Table } from './Table';
 
 export function DifferenceText({ qty, unit }: { qty: number; unit: Ingredient['unit'] }) {
   if (qty === 0) return <span className="badge badge-green">Complete</span>;
@@ -19,8 +20,8 @@ export function PurchaseLines({ lines, ingredients, byId, delivery, onChange }: 
   const patch = (n: number, p: Partial<DraftLine>) => onChange(lines.map((l, i) => (i === n ? { ...l, ...p } : l)));
   return (
     <div className="stack">
-      <div style={{ overflowX: 'auto' }}>
-        <table className="list">
+      <div>
+        <Table>
           <thead><tr>
             <th>Ingredient</th>{delivery && <th>Ordered</th>}<th>{delivery ? 'Received' : 'Quantity'}</th>{delivery && <th>Difference</th>}<th>Price per unit</th>
             <th className="right">Amount</th>{delivery && <th>Expiry (optional)</th>}<th />
@@ -52,7 +53,7 @@ export function PurchaseLines({ lines, ingredients, byId, delivery, onChange }: 
               </tr>
             );
           })}</tbody>
-        </table>
+        </Table>
       </div>
       <div className="row between wrap">
         <Button onClick={() => onChange([...lines, emptyLine])}>+ Ingredient</Button>

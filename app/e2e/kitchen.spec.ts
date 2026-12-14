@@ -2,7 +2,7 @@
 // browser sessions on one database (see mockSupabase.ts).
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase } from './mockSupabase';
-import { managerApproves, nav, ownerSignIn, pinLogin, signIn, takeawayOrder } from './steps';
+import { confirm, group, managerApproves, nav, openPay, ownerSignIn, paid, papers, pinLogin, screens, send, signIn, signOut, table, takeawayOrder, tap } from './steps';
 
 /** Counts the sounds instead of playing them. */
 const countSounds = (page: Page) => page.addInitScript(() => {
@@ -20,25 +20,28 @@ async function second(browser: Browser, mock: MockSupabase): Promise<Page> {
   return page;
 }
 
-async function dineIn(page: Page, table: number, note = '') {
-  await nav(page, 'Tables');
-  await page.getByRole('button', { name: `Table ${table}, free` }).click();
-  await page.getByRole('tab', { name: 'Test Pizza' }).click();
-  await page.getByRole('button', { name: /Chicken Tikka Pizza/ }).click();
+async function dineIn(page: Page, no: number, note = '') {
+  if (!/\/pos$/.test(page.url())) await nav(page, 'Order screen');
+  await table(page, `Table ${no}, free`);
+  await group(page, 'Test Pizza');
+  await tap(page, /Chicken Tikka Pizza/);
   await page.getByRole('dialog').getByRole('button', { name: /Medium/ }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /Fries/ }).first().click();
-  if (note) await page.getByLabel('Kitchen note').fill(note);
+  await group(page, 'Test Burgers');
+  for (let i = 0; i < 2; i++) await tap(page, /Fries/);
+  if (note) {
+    await page.getByRole('button', { name: '+ Note for the whole order' }).click();
+    await page.getByLabel('Kitchen note').fill(note);
+  }
   const sent = Date.now();
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page).toHaveURL(/\/tables$/);
+  await send(page);
   return sent;
 }
+/** What the kitchen is doing, beside the order screen. */
+const drawer = (page: Page) => page.getByRole('button', { name: /^Kitchen/ }).click();
 
-async function cancelFries(page: Page, table: number) {
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').filter({ hasText: `Table ${table}` }).click();
-  await page.getByRole('button', { name: /Cancel/ }).first().click();
+async function cancelFries(page: Page, no: number) {
+  await table(page, `Table ${no}, occupied`);
+  await page.getByRole('button', { name: 'Cancel items' }).click();
   const box = page.getByRole('dialog');
   await box.getByRole('button', { name: 'Cancel Fries' }).click();
   await box.getByLabel('Reason').selectOption({ index: 1 });
@@ -68,17 +71,21 @@ test('two browsers: the order is in the kitchen within 2 seconds, and every stat
 
   await ticket.getByRole('button', { name: 'Start preparing' }).click();
   await expect.poll(async () => (await mock.sql('select status from orders'))[0]?.status).toBe('preparing');
-  await expect(page.getByTestId('ready-order')).toHaveCount(0);
+  await expect(page.getByTestId('ready-count')).toHaveCount(0);
   const done = Date.now();
   await ticket.getByRole('button', { name: 'Mark ready ✓' }).click();
-  const ready = page.getByTestId('ready-order');
-  await expect(ready).toContainText('#1 · Table 2', { timeout: 2000 });
+  await expect(page.getByTestId('ready-count')).toHaveText('1 ready', { timeout: 2000 });
   console.log(`order → kitchen ${arrived} ms, ready → cashier ${Date.now() - done} ms`);
   await expect(page.getByText('#1 · Table 2 is ready')).toBeVisible();
+  await page.getByRole('button', { name: /^Tables/ }).click();
   await expect(page.getByRole('button', { name: 'Table 2, occupied' })).toContainText('Food ready');
+  await page.keyboard.press('Escape');
   expect(await sounds(page)).toBeGreaterThan(0);
 
   // The cashier hands it out: gone from both screens, still to be paid.
+  await drawer(page);
+  const ready = page.getByTestId('ready-order');
+  await expect(ready).toContainText('#1 · Table 2');
   await ready.getByRole('button', { name: /Served/ }).click();
   await expect(ready).toHaveCount(0);
   await expect(kitchen.getByText('No open tickets ✓')).toBeVisible({ timeout: 2000 });
@@ -123,23 +130,23 @@ test('a cancelled item: marked in the kitchen at once, with a CANCEL ticket to l
 test('a paid takeaway stays in the kitchen; the receipt has the same number', async ({ page, browser }) => {
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
-  await nav(page, 'Take Order');
-  await page.getByRole('button', { name: 'Takeaway', exact: true }).click();
+  await group(page, 'Test Burgers');
+  await tap(page, /Zinger Burger/);
   await page.getByLabel('Customer phone (optional)').fill('0300-0000000');
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  await page.getByRole('button', { name: /Zinger Burger/ }).click();
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
+  // Paid at once: the same press sends it to the kitchen.
+  await openPay(page);
   await page.getByLabel('Cash received (Rs.)').fill('550');
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page.frameLocator('[data-testid="receipt-frame"]').locator('body')).toContainText('Order no.1');
+  await confirm(page);
+  await paid(page);
+  await expect.poll(async () => (await papers(page)).join()).toMatch(/Order no\. ?1\b/);
   const kitchen = await second(browser, mock);
   await pinLogin(kitchen, KITCHEN, KITCHEN.pin);
   const ticket = kitchen.getByTestId('kitchen-ticket');
   await expect(ticket).toContainText('0300-0000000');
   await ticket.getByRole('button', { name: 'Start preparing' }).click();
   await ticket.getByRole('button', { name: 'Mark ready ✓' }).click();
+  await expect(page.getByTestId('ready-count')).toBeVisible();
+  await drawer(page);
   await expect(page.getByTestId('ready-order')).toContainText('#1 · Takeaway 0300-0000000');
   await page.getByRole('button', { name: /Handed over/ }).click();
   await expect(ticket).toHaveCount(0);
@@ -148,16 +155,15 @@ test('a paid takeaway stays in the kitchen; the receipt has the same number', as
 test('delivery needs phone and address, and the kitchen gets both', async ({ page }) => {
   const mock = await MockSupabase.start(page);
   await signIn(page, MANAGER);
-  await nav(page, 'Take Order');
   await page.getByRole('button', { name: 'Delivery', exact: true }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  await page.getByRole('button', { name: /Fries/ }).click();
-  const send = page.getByRole('button', { name: 'Send to kitchen' });
+  await group(page, 'Test Burgers');
+  await tap(page, /Fries/);
   await page.getByLabel('Customer phone').fill('0300-0000000');
-  await expect(page.getByText('Enter the delivery address')).toBeVisible();
-  await expect(send).toBeDisabled();
+  await expect(page.getByTestId('cart')).toContainText('Enter the delivery address');
+  await page.getByRole('button', { name: 'Send to kitchen' }).click();
+  expect(await mock.sql('select 1 from orders')).toEqual([]);
   await page.getByLabel('Address').fill('House 1, Test Street');
-  await send.click();
+  await send(page);
   await nav(page, 'Kitchen');
   await expect(page.getByTestId('kitchen-ticket')).toContainText('0300-0000000 · House 1, Test Street');
   // Late after the minutes the manager chose.
@@ -196,10 +202,12 @@ test('stations: the owner routes categories, each station has its own ticket and
   await fryer.getByRole('button', { name: 'Start preparing' }).click();
   await fryer.getByRole('button', { name: 'Mark ready ✓' }).click();
   await expect(fryer.getByText('Ready', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('ready-order')).toHaveCount(0); // the oven is not done
+  await expect(page.getByTestId('ready-count')).toHaveCount(0); // the oven is not done
   await kitchen.getByRole('group', { name: 'Station' }).getByRole('button', { name: 'Oven' }).click();
   await kitchen.getByRole('button', { name: 'Start preparing' }).click();
   await kitchen.getByRole('button', { name: 'Mark ready ✓' }).click();
+  await expect(page.getByTestId('ready-count')).toBeVisible();
+  await drawer(page);
   await expect(page.getByTestId('ready-order')).toContainText('#1 · Table 4');
 });
 
@@ -223,32 +231,32 @@ test('the desktop program prints each ticket by itself, once, and says when it c
       },
     };
   });
-  const papers = () => pc.evaluate(() => (window as unknown as { papers: { text: string; printer?: string }[] }).papers);
+  const printed = () => pc.evaluate(() => (window as unknown as { papers: { text: string; printer?: string }[] }).papers);
   await pinLogin(pc, KITCHEN, KITCHEN.pin);
   await pc.getByRole('link', { name: 'Paper tickets' }).click();
   await pc.getByLabel(/This PC prints the kitchen tickets/).click();
   await pc.getByRole('combobox', { name: 'Kitchen printer' }).selectOption('Kitchen-80');
-  expect(await papers()).toEqual([]);
+  expect(await printed()).toEqual([]);
 
   await dineIn(page, 5);
-  await expect.poll(async () => (await papers()).length).toBe(1);
-  expect((await papers())[0]).toMatchObject({ printer: 'Kitchen-80' });
-  expect((await papers())[0]!.text).toMatch(/KITCHEN ORDER TICKET[^]*#2[^]*TABLE 5[^]*Chicken Tikka Pizza/);
-  expect((await papers())[0]!.text).not.toContain('DUPLICATE');
+  await expect.poll(async () => (await printed()).length).toBe(1);
+  expect((await printed())[0]).toMatchObject({ printer: 'Kitchen-80' });
+  expect((await printed())[0]!.text).toMatch(/KITCHEN ORDER TICKET[^]*#2[^]*TABLE 5[^]*Chicken Tikka Pizza/);
+  expect((await printed())[0]!.text).not.toContain('DUPLICATE');
   await cancelFries(page, 5);
-  await expect.poll(async () => (await papers()).length).toBe(2);
-  expect((await papers())[1]!.text).toContain('*** CANCEL ***');
+  await expect.poll(async () => (await printed()).length).toBe(2);
+  expect((await printed())[1]!.text).toContain('*** CANCEL ***');
   await pc.getByRole('link', { name: 'Orders' }).click();
   await pc.getByTestId('kitchen-ticket').filter({ hasText: 'TABLE 5' }).getByRole('button', { name: 'Print again' }).click();
-  await expect.poll(async () => (await papers()).length).toBe(3);
-  expect((await papers())[2]!.text).toMatch(/DUPLICATE[^]*1×Fries/);
+  await expect.poll(async () => (await printed()).length).toBe(3);
+  expect((await printed())[2]!.text).toMatch(/DUPLICATE[^]*1×Fries/);
 
   // Printed at this PC on request: the queue does not print it a second time.
   await pc.getByRole('link', { name: 'Paper tickets' }).click();
   await pc.getByTestId('paper-ticket').filter({ hasText: 'CANCEL' }).getByRole('button', { name: 'Show' }).click();
   await pc.getByRole('button', { name: 'Print on this device' }).click();
-  await expect.poll(async () => (await papers()).length).toBe(4);
-  expect((await papers())[3]!.text).toMatch(/DUPLICATE[^]*CANCEL/);
+  await expect.poll(async () => (await printed()).length).toBe(4);
+  expect((await printed())[3]!.text).toMatch(/DUPLICATE[^]*CANCEL/);
   await expect.poll(() => mock.sql('select count(*)::int n from kitchen_prints where printed_at is null and claimed_at is not null')).toEqual([{ n: 0 }]);
 
   // Out of paper: the cashier is told, and the ticket is printed once there is paper again.
@@ -257,8 +265,8 @@ test('the desktop program prints each ticket by itself, once, and says when it c
   await expect(page.getByTestId('print-problem')).toContainText('1 kitchen ticket not printed');
   await pc.evaluate(() => { (window as unknown as { broken: boolean }).broken = false; });
   await mock.sql("update kitchen_prints set claimed_at = now() - interval '2 minutes' where printed_at is null and error <> ''");
-  await expect.poll(async () => (await papers()).length, { timeout: 8000 }).toBe(5);
-  expect((await papers())[4]!.text).not.toContain('DUPLICATE');
+  await expect.poll(async () => (await printed()).length, { timeout: 8000 }).toBe(5);
+  expect((await printed())[4]!.text).not.toContain('DUPLICATE');
   await expect(page.getByTestId('print-problem')).toHaveCount(0);
 });
 
@@ -267,16 +275,15 @@ test('the kitchen account sees only the kitchen: no other screen, no price in an
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   await dineIn(page, 7);
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await signOut(page);
   const answers: string[] = [];
   page.on('response', async r => { if (r.url().includes('/rest/v1/')) answers.push(`${new URL(r.url()).pathname} ${await r.text().catch(() => '')}`); });
   await pinLogin(page, KITCHEN, KITCHEN.pin);
   await expect(page).toHaveURL(/\/kitchen$/);
   await expect(page.getByTestId('kitchen-ticket')).toContainText('TABLE 7');
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Kitchen']);
+  expect(await screens(page)).toEqual(['Kitchen']);
   await expect(page.locator('body')).not.toContainText('Rs');
-  for (const path of ['/tables', '/order', '/billing', '/bills', '/menu', '/reports', '/losses', '/settings', '/shift']) {
+  for (const path of ['/pos', '/bills', '/menu', '/reports', '/losses', '/settings', '/shift', '/stock', '/owner']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Kitchen', exact: true })).toBeVisible();
   }

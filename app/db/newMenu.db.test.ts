@@ -89,7 +89,7 @@ it('on the live database of today (0012), and after all later migrations', async
   const files = migrationFiles();
   await newMenu(db);
   await check(db, cashier);
-  for (const f of files.filter(x => x > '0013' && x < '0028')) await db.exec(`begin; ${migrationSql(f)}; commit;`);
+  for (const f of [...files.filter(x => x > '0013' && x < '0028'), ...files.filter(x => x >= '003')]) await db.exec(`begin; ${migrationSql(f)}; commit;`);
   await openShift(db, cashier);
   await check(db, cashier);
 }, 200_000);

@@ -32,9 +32,30 @@ Phase Report format: see CLAUDE.md.
 
 ## One fast POS screen (owner brief of 2026-12-13)
 
-**Step 0 (audit) done, waiting for the owner's OK; nothing built.** Brief:
-docs/phases/pos-one-screen-brief.md, audit and plan: docs/phases/pos-one-screen-audit.md.
-Measured today: takeaway 14 taps on 4 screens (target 7 on one), dine-in 15 (11), add-on 5 (3).
+**Code, tests and documents finished 2026-12-14; not live yet.** Brief: docs/phases/pos-one-screen-brief.md,
+audit and plan: docs/phases/pos-one-screen-audit.md. It goes live with the go-live; migration 0030
+(favourites, structure only) comes after 0027. Rules for every screen: "UI RULES" in CLAUDE.md.
+
+- The cashier works on /pos only: groups, items, order; Tables, Kitchen and Pay open on top of it.
+  The pages Tables, Order, Billing, Bill and Receipt are gone. Money rules in the database did not change.
+- Presses, counted by app/e2e/rush.spec.ts for items in Favourites: takeaway to the kitchen 5 (before 9),
+  with payment and receipt 7 (14), dine-in 11 (15), one item more 3 (5).
+- Every screen at 1366x768, 1920x1080, 1024x768, 768x1024 and 380x800: nothing moves sideways, the page
+  does not scroll, buttons 48 px, text 16 px (app/e2e/screens.spec.ts).
+- Bugs found by the tests and fixed: after a receipt printed, the keys F1 to F9 did nothing (focus stayed in the
+  hidden print frame); a key pressed in the first moment of a window was lost.
+- Speed on this PC, production build: tap to order 8 to 15 ms on average, 27 ms at most; Confirm to empty screen
+  0.4 to 0.7 s on average, once 1.25 s while the PC was busy; first start about 1 s on simulated 4G. With the browser slowed 4 times and 300 items, five single taps
+  were painted in 14 to 82 ms, but the robot's 20 orders took up to 148 ms per tap and up to 2.4 s from
+  Confirm to the empty screen: the limits of 100 ms and 1 s are **not** proven for a very slow PC.
+- **NOT VERIFIED:** real tablet, phone, fingers, printer and internet loss: docs/SHOP-TEST.md (10 minutes, M11).
+- Also found and fixed: after **Send**, Send and Pay stayed off until all lists were loaded again (long on
+  a slow line), and Pay pressed right after Send could work from the old list, without the items just sent.
+- Tests on 2026-12-14: Vitest 380, Playwright 64, root 69 passed, tsc and eslint clean. **Not in one run:** the last full
+  runs had 3 Playwright failures and 3 Vitest files in timeouts while this PC stood still for minutes; all of
+  them passed when run again alone. The made-up data of five weeks refunded more than a small bill on
+  some days; fixed in seedMonths.ts. Not proven is the cause of offline.spec.ts "the browser crashes"
+  failing once more (6 of 6 alone, passed in the last full run); do manual check M7 with care.
 
 ## New menu (2026-12-13)
 

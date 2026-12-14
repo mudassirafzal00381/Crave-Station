@@ -11,10 +11,10 @@ export function can(who: Who | null | undefined, permission: Permission): boolea
   return !!who && (who.role === 'owner' || who.permissions.includes(permission));
 }
 
-export type Screen = 'tables' | 'order' | 'kitchen' | 'billing' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash' | 'owner' | 'sync' | 'security';
+export type Screen = 'pos' | 'kitchen' | 'bills' | 'reports' | 'menu' | 'stock' | 'losses' | 'staff' | 'payroll' | 'permissions' | 'settings' | 'shift' | 'cash' | 'owner' | 'sync' | 'security';
 
 const NEEDS: Record<Screen, Permission | null> = {
-  tables: 'orders', order: 'orders', billing: 'orders', bills: 'orders',
+  pos: 'orders', bills: 'orders',
   kitchen: null, sync: null, // everybody
   reports: 'reports', menu: 'menu', stock: 'costs',
   // Everybody who handles food may enter a loss; the records are for the managers.
@@ -32,7 +32,7 @@ export function canUse(who: Who | null | undefined, screen: Screen): boolean {
 
 /** First screen after sign-in. */
 export function homeFor(who: Who): string {
-  return canUse(who, 'tables') ? '/tables' : '/kitchen';
+  return canUse(who, 'pos') ? '/pos' : '/kitchen';
 }
 
 const LABEL: Record<Role, string> = { owner: 'Owner', manager: 'Manager', cashier: 'Cashier', kitchen: 'Kitchen' };

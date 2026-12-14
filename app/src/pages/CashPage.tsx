@@ -17,6 +17,7 @@ import { QueryState } from '../ui/QueryState';
 import { CashNav } from '../ui/SubNav';
 import { toast } from '../ui/toast';
 import { MovementList } from './ShiftPage';
+import { Table } from '../ui/Table';
 
 function ShiftModal({ shift: s, onClose }: { shift: Shift; onClose: () => void }) {
   const { profile } = useAuth();
@@ -93,7 +94,7 @@ export default function CashPage() {
               )}
             </section>
             {r.shifts.length > 0 && (
-              <section className="card" aria-label="Shifts" style={{ overflowX: 'auto' }}><table className="list">
+              <section className="card" aria-label="Shifts"><Table>
                 <thead><tr><th>Cashier</th><th>Till</th><th className="right">Opening</th><th className="right">Cash sales</th><th className="right">Out</th><th className="right">Expected</th><th className="right">Counted</th><th>Difference</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                   {r.shifts.map(s => (
@@ -106,7 +107,7 @@ export default function CashPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table></section>
+              </Table></section>
             )}
           </>
         )}

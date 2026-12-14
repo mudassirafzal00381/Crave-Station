@@ -14,7 +14,7 @@ function renderAt(path: string, role: Role | null, status: AuthValue['status'] =
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/login" element={<p>login screen</p>} />
-          <Route path="/tables" element={<RequireRole screen="tables"><p>tables screen</p></RequireRole>} />
+          <Route path="/pos" element={<RequireRole screen="pos"><p>order screen</p></RequireRole>} />
           <Route path="/kitchen" element={<RequireRole screen="kitchen"><p>kitchen screen</p></RequireRole>} />
           <Route path="/menu" element={<RequireRole screen="menu"><p>menu admin</p></RequireRole>} />
         </Routes>
@@ -25,16 +25,16 @@ function renderAt(path: string, role: Role | null, status: AuthValue['status'] =
 
 describe('RequireRole', () => {
   it('sends a signed-out visitor to the login screen', () => {
-    renderAt('/tables', null);
+    renderAt('/pos', null);
     expect(screen.getByText('login screen')).toBeInTheDocument();
   });
-  it('sends a cashier away from menu admin to the tables', () => {
+  it('sends a cashier away from menu admin to the order screen', () => {
     renderAt('/menu', 'cashier');
-    expect(screen.getByText('tables screen')).toBeInTheDocument();
+    expect(screen.getByText('order screen')).toBeInTheDocument();
     expect(screen.queryByText('menu admin')).toBeNull();
   });
-  it('sends kitchen staff from tables to the kitchen list', () => {
-    renderAt('/tables', 'kitchen');
+  it('sends kitchen staff from the order screen to the kitchen list', () => {
+    renderAt('/pos', 'kitchen');
     expect(screen.getByText('kitchen screen')).toBeInTheDocument();
   });
   it('lets a manager open menu admin', () => {
@@ -42,7 +42,7 @@ describe('RequireRole', () => {
     expect(screen.getByText('menu admin')).toBeInTheDocument();
   });
   it('waits while the session is still loading', () => {
-    renderAt('/tables', null, 'loading');
+    renderAt('/pos', null, 'loading');
     expect(screen.getByRole('status')).toHaveTextContent('Checking sign-in');
   });
 });

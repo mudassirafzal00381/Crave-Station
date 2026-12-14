@@ -3,12 +3,12 @@ import { kitchenHtml } from './kitchenPrint';
 import { buildDefaults } from './brand';
 import type { MenuData, Order } from '../data/types';
 
-const item = (id: number, name: string, category: string) => ({ id, name, category, price: 0, salePrice: 0, description: '', img: '', available: true, variants: [], priceTbd: false, updatedAt: '' });
+const item = (id: number, name: string, category: string) => ({ id, name, category, price: 0, salePrice: 0, description: '', img: '', available: true, variants: [], priceTbd: false, favourite: false, updatedAt: '' });
 const part = (id: number, menuItemId: number | null, category: string | null, qty: number, label: string) => ({ id, dealId: 9, menuItemId, category, sizeCode: null, qty, label, sort: id, active: true });
 const menu = {
   categories: [{ id: 1, name: 'Pizza' }, { id: 2, name: 'Fryer' }, { id: 3, name: 'Drinks' }], sizes: [], modifierGroups: [],
   items: [item(11, 'Tikka Pizza', 'Pizza'), item(12, 'Fajita Pizza', 'Pizza'), item(21, 'Fries', 'Fryer'), item(31, 'Cola', 'Drinks')],
-  deals: [{ id: 9, name: 'Family', category: 'Deals', price: 0, available: true, items: [], priceTbd: false, updatedAt: '', components: [part(1, null, 'Pizza', 2, 'Any pizza'), part(2, 21, null, 1, 'Fries')] }],
+  deals: [{ id: 9, name: 'Family', category: 'Deals', price: 0, available: true, items: [], priceTbd: false, favourite: false, updatedAt: '', components: [part(1, null, 'Pizza', 2, 'Any pizza'), part(2, 21, null, 1, 'Fries')] }],
 } as MenuData;
 const stations = [{ id: 5, name: 'Pizza oven', active: true, categories: [1] }, { id: 6, name: 'Fry', active: true, categories: [2] }, { id: 7, name: 'Old', active: false, categories: [3] }];
 const order: Order = {

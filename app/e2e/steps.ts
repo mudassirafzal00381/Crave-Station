@@ -4,7 +4,7 @@ import { MANAGER, OWNER, totp } from './mockSupabase';
 
 export async function pinLogin(page: Page, who: { username: string }, pin: string) {
   await page.goto('/login');
-  await expect(page.getByTestId('brand-name')).toHaveText('Crave Station');
+  await expect(page.getByTestId('brand-name')).toContainText('Crave Station');
   await page.getByLabel('Username').fill(who.username);
   for (const d of pin) await page.getByRole('button', { name: d, exact: true }).click();
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -12,10 +12,25 @@ export async function pinLogin(page: Page, who: { username: string }, pin: strin
 
 export async function signIn(page: Page, who: { username: string; pin: string }) {
   await pinLogin(page, who, who.pin);
-  await expect(page).toHaveURL(/\/tables$/);
+  await expect(page).toHaveURL(/\/pos$/);
 }
 
-export const nav = (page: Page, label: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true }).click();
+/** Another screen, through the More panel. */
+export async function nav(page: Page, label: string) {
+  await page.getByRole('button', { name: /^☰ More/ }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${label}`) }).click();
+}
+
+/** The names of the screens this person gets. */
+export async function screens(page: Page): Promise<string[]> {
+  await page.getByRole('button', { name: /^☰ More/ }).click();
+  const names = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').allTextContents();
+  await page.keyboard.press('Escape');
+  return names;
+}
+
+/** What came out of the printers, as text. */
+export const papers = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('e2e-prints') ?? '[]') as string[]);
 
 export async function managerApproves(page: Page, confirm: string, pin = MANAGER.pin) {
   const box = page.getByRole('dialog');
@@ -40,23 +55,57 @@ export async function ownerCode(page: Page, code = totp(OWNER.totp)) {
 export async function ownerSignIn(page: Page) {
   await ownerPassword(page);
   await ownerCode(page);
-  await expect(page).toHaveURL(/\/tables$/);
+  await expect(page).toHaveURL(/\/pos$/);
 }
 
 export async function signOut(page: Page) {
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  const more = page.getByRole('button', { name: /^☰ More/ });
+  if (await more.count()) {
+    await more.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
+  } else await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/);
+}
+
+/** A group of the menu. */
+export const group = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+/** A tap on an item or deal. */
+export const tap = (page: Page, name: string | RegExp) => page.locator('.menu-grid').getByRole('button', { name }).first().click();
+
+export async function send(page: Page) {
+  await page.getByRole('button', { name: 'Send to kitchen' }).click();
+  await expect(page.getByTestId('last-done')).toContainText('Sent');
+}
+
+/** Opens a table or an open order from the table map. */
+export async function table(page: Page, name: string | RegExp) {
+  await page.getByRole('button', { name: /^Tables/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name }).click();
+}
+
+export const openPay = (page: Page) => page.getByRole('button', { name: 'Pay', exact: true }).click();
+export const confirm = (page: Page) => page.getByRole('button', { name: 'Confirm ✓' }).click();
+export const paid = (page: Page) => expect(page.getByTestId('last-done')).toContainText('Paid');
+export async function discount(page: Page, rupees: string, reason: string) {
+  await page.getByRole('button', { name: '% Discount' }).click();
+  await page.getByLabel('Discount (Rs.)').fill(rupees);
+  await page.getByLabel('Reason').selectOption(reason);
+}
+
+/** Pays the order on the screen (or the one just sent) in cash, exact. */
+export async function payCash(page: Page) {
+  await openPay(page);
+  await confirm(page);
+  await paid(page);
 }
 
 /** Takeaway with a deal (750) and fries (250). */
 export async function takeawayOrder(page: Page) {
-  await nav(page, 'Tables');
-  await page.getByRole('button', { name: '+ Takeaway' }).click();
-  await page.getByRole('tab', { name: 'Deals' }).click();
-  await page.getByRole('button', { name: /Burger Deal/ }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  await page.getByRole('button', { name: /Fries/ }).click();
+  if (!/\/pos$/.test(page.url())) await nav(page, 'Order screen');
+  await group(page, 'Deals');
+  await tap(page, /Burger Deal/);
+  await group(page, 'Test Burgers');
+  await tap(page, /Fries/);
   await expect(page.getByTestId('cart-subtotal')).toHaveText('Rs. 1,000');
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page).toHaveURL(/\/tables$/);
+  await send(page);
 }

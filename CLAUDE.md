@@ -48,6 +48,31 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
    `crave-station`. Finish every phase with the Phase Report and update
    `docs/PROGRESS.md`. Do not start the next phase until the user says so.
 
+## UI RULES (every screen of /app, now and later)
+
+Cashiers are slow with computers and the rush hour is fast. `app/e2e/screens.spec.ts`
+checks rules 1 to 4 on every screen; add every new screen to it.
+
+1. Never a horizontal scroll, and the page itself never scrolls. The app is 100dvh high with
+   overflow hidden; only inner panels (item grid, order lines, ticket list, page content)
+   scroll up and down. No fixed pixel widths on containers: flex or grid with `min-width: 0`.
+   Only exception: the one row of menu groups on a phone.
+2. It must work at 1366x768 (counter PC, main target), 1920x1080, a 10" tablet held both ways
+   (1024x768, 768x1024) and a phone of 380 px. Test every screen at all of them.
+3. No wide tables on cashier screens: cards or short rows. Lists use `ui/Table.tsx`, which turns
+   each row into a card when there is no room; never a bare `<table>` with many columns.
+4. Tap targets at least 48x48 px, at least 8 px apart, text at least 16 px. No hover-only
+   actions, no icon without words, `touch-action: manipulation`.
+5. Total, **Send to kitchen** and **Pay** are pinned under the order and always in view.
+6. No full reloads, no flicker, nothing redraws while a window is open or someone types.
+   A tap shows its result within 100 ms, also without internet.
+7. Colour never alone: always with the word (Free, Occupied, Bill printed, Food ready, Late).
+   High contrast. English and Urdu names wrap and are never cut off.
+8. Everything that removes something has Undo or a question first. The order is saved as a draft
+   by itself. Errors are told in plain English and Roman Urdu (`lib/errors.ts`) with a way to try again.
+
+The cashier has one screen, /pos, with drawers and windows on top of it; no new cashier pages.
+
 ## Project facts
 
 - **Repo:** this folder (`D:\Projects\crave-station-pos`), fresh git history
@@ -65,7 +90,7 @@ Read this file and `docs/PROGRESS.md` at the start of every chat.
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). The legacy app runs on its
   15 tables plus the billing tables of Phase 5; migrations 0001–0012 are applied (0005 white-label tables, 0006 Crave
-  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired, 0010 staff grants, 0011 billing tables, 0012 billing functions). 0013 closes the old billing path: apply it only together with the go-live of the Phase 5 app. 0014 (inventory tables) and 0015 (inventory functions) are written and tested but not live: apply them after 0013, before the Phase 6A app goes to `main`. 0016 (purchasing tables) and 0017 (purchasing functions) come after 0015, before the Phase 6B app goes to `main`. 0018 (staff and cash tables) and 0019 (staff and cash functions) come after 0017, before the Phase 7 app goes to `main`; from 0019 on orders and payments need an open shift. 0020 (kitchen tables) and 0021 (kitchen functions) come after 0019, with no open order, before the Phase 8 app goes to `main`. 0022 (owner dashboard tables) and 0023 (owner dashboard functions) come after 0021, before the Phase 9 app goes to `main`. 0024 (offline tables) and 0025 (offline functions) come after 0023, before the Phase 10 app goes to `main`. 0026 (security and backup tables) and 0027 (two-step sign-in, devices, exports, backup status) come after 0025, together with the `crave-auth` function and the Phase 11 app: without its screens the owner cannot get in. **0028 (new menu) and 0029 (two drink prices), client data only, are live since 2026-12-13, before 0013.** Next new migration number is 0030. Inserts into the legacy
+  Station seed, 0007 discount audit, 0008 owner menu, 0009 sample menu retired, 0010 staff grants, 0011 billing tables, 0012 billing functions). 0013 closes the old billing path: apply it only together with the go-live of the Phase 5 app. 0014 (inventory tables) and 0015 (inventory functions) are written and tested but not live: apply them after 0013, before the Phase 6A app goes to `main`. 0016 (purchasing tables) and 0017 (purchasing functions) come after 0015, before the Phase 6B app goes to `main`. 0018 (staff and cash tables) and 0019 (staff and cash functions) come after 0017, before the Phase 7 app goes to `main`; from 0019 on orders and payments need an open shift. 0020 (kitchen tables) and 0021 (kitchen functions) come after 0019, with no open order, before the Phase 8 app goes to `main`. 0022 (owner dashboard tables) and 0023 (owner dashboard functions) come after 0021, before the Phase 9 app goes to `main`. 0024 (offline tables) and 0025 (offline functions) come after 0023, before the Phase 10 app goes to `main`. 0026 (security and backup tables) and 0027 (two-step sign-in, devices, exports, backup status) come after 0025, together with the `crave-auth` function and the Phase 11 app: without its screens the owner cannot get in. **0028 (new menu) and 0029 (two drink prices), client data only, are live since 2026-12-13, before 0013.** 0030 (favourites, structure only) comes after 0027, together with the one-screen POS. Next new migration number is 0031. Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
@@ -116,6 +141,7 @@ End every phase with exactly these 8 sections:
 - Phase 11 — Offline mode (built in the owner's Phase 10; owner to decide what this slot becomes, A11)
 - Phase 12 — Backup, 2FA and security hardening (built in the owner's Phase 11; owner to decide what this slot becomes, A12)
 - Phase 13 — Testing, training, go-live and ownership handover (covered by the owner's Phase 12 except the go-live itself, A13)
+- One-screen POS (owner brief 2026-12-13: docs/phases/pos-one-screen-brief.md, audit and plan: docs/phases/pos-one-screen-audit.md) — code done, not live; shop test: docs/SHOP-TEST.md
 
 Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the owner on 2026-12-12 (A5 in docs/PROGRESS.md). Every new feature is built only in the new app (/app). Brand: brand.config.json + `npm run config`; live values in business_settings.
 
@@ -134,6 +160,9 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
 - backup/ is the daily backup GitHub runs (own package.json: `npm ci` there first). app/db/backup.db.test.ts does backup, encryption, storage and restore in memory; app/e2e/restore.spec.ts runs the app on the restored database. In tests the owner signs in with `totp(OWNER.totp)`.
 - app/db/seedMonths.ts makes five weeks of realistic trading (in memory only); tests/sql/phase9-manual-totals.sql counts the dashboard totals by hand. `REPORT_DIR=<folder> npx vitest run db/reportFiles.db.test.ts` keeps every report as PDF and Excel; `SHOTS=<folder>` keeps phone screenshots of app/e2e/owner.spec.ts.
 - app/e2e/offline.spec.ts runs against a production build with its service worker (Playwright project `offline`, port 5175); `mock.down` cuts the network, `mock.hangAfter` kills an answer. Everything a cashier writes goes through app/src/data/outbox.ts and the function `sync_push`.
+- app/e2e/screens.spec.ts checks the UI RULES at five sizes (`SHOTS=<folder>` keeps pictures);
+  app/e2e/rush.spec.ts runs on the production build: tap count, 20 orders, 300 items, keyboard, offline start; it prints its times.
+  In e2e/steps.ts: `nav` goes through "☰ More", `papers()` is what would have been printed. mockSupabase.ts replaces `print()`, so no test reaches a printer.
 - `npm run test:coverage` (app/): TypeScript lines and database functions that ran. `npm run demo` (app/): practice shop in memory (app/db/demo.ts), also used by app/e2e/whole-day.spec.ts; `node scripts/demo.mjs --check` only tests the start.
 - The menu on sale is 0028 and 0029 (app/db/newMenu.db.test.ts, app/e2e/menu-on-sale.spec.ts). createDb() leaves it out by default, because the other tests use the menu of 0008.
 - app/db/golive.db.test.ts rehearses 0028, 0029 and 0013–0027 on the live data of before the go-live (GOLIVE_OUT=<file> keeps the fingerprints to compare with tests/sql/fingerprint.sql on the live project); app/db/craveAuth.db.test.ts runs the real Edge Function code.

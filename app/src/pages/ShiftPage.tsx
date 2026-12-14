@@ -27,6 +27,7 @@ import { QueryState } from '../ui/QueryState';
 import { ReasonPrompt } from '../ui/ReasonPrompt';
 import { CashNav } from '../ui/SubNav';
 import { toast, toastError } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const useRefresh = () => {
   const qc = useQueryClient();
@@ -172,7 +173,7 @@ export function MovementList({ shiftId, canReverse }: { shiftId: number; canReve
   return (
     <QueryState isLoading={moves.isLoading} error={moves.error} onRetry={() => void moves.refetch()}>
       {(moves.data ?? []).length === 0 ? <p className="muted">No cash has been taken out.</p> : (
-        <div style={{ overflowX: 'auto' }}><table className="list">
+        <div><Table>
           <thead><tr><th>Time</th><th>What</th><th>Reason</th><th>By</th><th className="right">Amount</th><th></th></tr></thead>
           <tbody>
             {moves.data!.map(m => (
@@ -186,7 +187,7 @@ export function MovementList({ shiftId, canReverse }: { shiftId: number; canReve
               </tr>
             ))}
           </tbody>
-        </table></div>
+        </Table></div>
       )}
       {back && (
         <ReasonPrompt title="Take back this entry" text={`${MOVE_LABEL[back.kind]}, ${money(back.amount)}: ${back.reason}. The cash counts as back in the drawer.`} confirmLabel="Take back"

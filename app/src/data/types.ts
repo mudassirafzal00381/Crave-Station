@@ -21,6 +21,8 @@ export interface OrderLine {
   modifiers?: Modifier[];
   /** Deals: the item chosen for each piece of a part like "any Large pizza"; null = not on the list. */
   choices?: { componentId: number; itemId: number | null }[];
+  /** Typed by the cashier for this line; joined to desc when the order is sent. */
+  note?: string;
 }
 
 export interface Variant { code: string; label: string; price: number }
@@ -38,6 +40,8 @@ export interface MenuItem {
   available: boolean;
   variants: Variant[];
   priceTbd: boolean;
+  /** Marked with a star: in the first group of the order screen. */
+  favourite: boolean;
   updatedAt: string;
 }
 
@@ -60,7 +64,7 @@ export interface DealComponent {
 
 export interface Deal {
   id: number; name: string; category: string; price: number; available: boolean;
-  items: string[]; priceTbd: boolean; components: DealComponent[]; updatedAt: string;
+  items: string[]; priceTbd: boolean; favourite: boolean; components: DealComponent[]; updatedAt: string;
 }
 
 export interface MenuData {

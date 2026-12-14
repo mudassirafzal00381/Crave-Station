@@ -6,16 +6,17 @@ import { reasonLabel } from '../lib/reasons';
 import { formatQty } from '../lib/units';
 import { useMoney } from './money';
 import { QueryState } from './QueryState';
+import { Table } from './Table';
 
-function Table({ title, head, rows, empty }: { title: string; head: string[]; rows: ReactNode[][]; empty: string }) {
+function ReportTable({ title, head, rows, empty }: { title: string; head: string[]; rows: ReactNode[][]; empty: string }) {
   return (
-    <section className="card stack" aria-label={title} style={{ overflowX: 'auto' }}>
+    <section className="card stack" aria-label={title}>
       <h3>{title}</h3>
       {rows.length === 0 ? <p className="muted">{empty}</p> : (
-        <table className="list">
+        <Table>
           <thead><tr>{head.map(h => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
-        </table>
+        </Table>
       )}
     </section>
   );
@@ -32,21 +33,21 @@ export function StockReports({ from, to }: { from: string; to: string }) {
       {r && (
         <>
           <h2>Stock and purchases, {from === to ? from : `${from} to ${to}`}</h2>
-          <Table title="Purchases by supplier" empty={none} head={['Supplier', 'Deliveries', 'Bought', 'Paid']} rows={[
+          <ReportTable title="Purchases by supplier" empty={none} head={['Supplier', 'Deliveries', 'Bought', 'Paid']} rows={[
             ...r.purchases.map(p => [p.name, p.receipts, money(p.total), money(p.paid)]),
             ...(r.purchases.length > 1 ? [[<strong>Total</strong>, sum(r.purchases.map(p => p.receipts)), <strong>{money(sum(r.purchases.map(p => p.total)))}</strong>, <strong>{money(sum(r.purchases.map(p => p.paid)))}</strong>]] : []),
           ]} />
-          <Table title="Supplier dues today" empty="Nothing is owed." head={['Supplier', 'Phone', 'We owe', 'Last payment']} rows={[
+          <ReportTable title="Supplier dues today" empty="Nothing is owed." head={['Supplier', 'Phone', 'We owe', 'Last payment']} rows={[
             ...r.dues.map(d => [d.name, d.phone, d.balance < 0 ? `${money(-d.balance)} in advance` : money(d.balance), d.lastPaid ?? '—']),
             ...(r.dues.length > 1 ? [[<strong>Total owed</strong>, '', <strong>{money(sum(r.dues.map(d => Math.max(0, d.balance))))}</strong>, '']] : []),
           ]} />
-          <Table title="Wastage and other losses by reason" empty={none} head={['Kind', 'Reason', 'Records', 'Cost']} rows={[
+          <ReportTable title="Wastage and other losses by reason" empty={none} head={['Kind', 'Reason', 'Records', 'Cost']} rows={[
             ...r.losses.map(l => [LOSS_KINDS[l.kind], reasonLabel(l.reason), l.records, money(l.value)]),
             ...(r.losses.length > 1 ? [[<strong>Total</strong>, '', sum(r.losses.map(l => l.records)), <strong>{money(sum(r.losses.map(l => l.value)))}</strong>]] : []),
           ]} />
-          <Table title="Stocktake differences" empty={none} head={['Ingredient', 'Difference', 'Value']}
+          <ReportTable title="Stocktake differences" empty={none} head={['Ingredient', 'Difference', 'Value']}
             rows={r.differences.map(d => [d.name, `${d.qty > 0 ? '+' : ''}${formatQty(d.qty, d.unit)}`, <span className={d.value < 0 ? 'error' : ''}>{money(d.value)}</span>])} />
-          <Table title="Closed stocktakes" empty={none} head={['No.', 'Day', 'Closed by', 'Approved by', 'Missing', 'Too much']}
+          <ReportTable title="Closed stocktakes" empty={none} head={['No.', 'Day', 'Closed by', 'Approved by', 'Missing', 'Too much']}
             rows={r.stocktakes.map(s => [s.id, s.date, s.closedBy, s.approvedBy, money(s.missing), money(s.extra)])} />
         </>
       )}

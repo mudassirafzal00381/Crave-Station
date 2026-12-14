@@ -20,6 +20,7 @@ import { QueryState } from '../ui/QueryState';
 import { ReasonPrompt } from '../ui/ReasonPrompt';
 import { StockNav } from '../ui/StockNav';
 import { toast, toastError } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 function StartModal({ ingredients, onClose }: { ingredients: Ingredient[]; onClose: () => void }) {
   const qc = useQueryClient();
@@ -124,10 +125,10 @@ function OpenStocktake({ stocktake: s }: { stocktake: Stocktake }) {
           <strong>{t.counted} of {all.length} counted</strong>
           <Check label="Only what is not counted yet" checked={todoOnly} onChange={e => setTodoOnly(e.target.checked)} />
         </div>
-        <div style={{ overflowX: 'auto' }}><table className="list">
+        <div><Table>
           <thead><tr><th>Ingredient</th><th>Counted</th><th className="right">System</th><th>Difference</th><th className="right">Value</th></tr></thead>
           <tbody>{all.filter(l => !todoOnly || l.counted === null).map(l => <CountRow key={l.ingredientId} line={l} stocktakeId={s.id} />)}</tbody>
-        </table></div>
+        </Table></div>
         <Totals {...t} />
         <div className="row wrap">
           <Button variant="primary" size="lg" disabled={t.counted === 0} onClick={() => setStep('close')}>Close the stocktake</Button>
@@ -158,7 +159,7 @@ function OldStocktake({ stocktake: s, onClose }: { stocktake: Stocktake; onClose
       <div className="stack">
         <p className="small muted">{s.status === 'closed' ? `Closed ${s.date} by ${s.closedBy}, approved by ${s.approvedBy}. Reason: ${reasonText(s)}` : `Cancelled by ${s.closedBy}: ${s.reasonText}`}</p>
         <QueryState isLoading={lines.isLoading} error={lines.error} onRetry={() => void lines.refetch()}>
-          <div style={{ overflowX: 'auto' }}><table className="list">
+          <div><Table>
             <thead><tr><th>Ingredient</th><th className="right">Counted</th><th className="right">System</th><th>Difference</th><th className="right">Value</th></tr></thead>
             <tbody>{(lines.data ?? []).map(l => (
               <tr key={l.ingredientId}>
@@ -166,7 +167,7 @@ function OldStocktake({ stocktake: s, onClose }: { stocktake: Stocktake; onClose
                 <td><Difference line={l} /></td><td className="right">{l.value === null ? '—' : money(l.value)}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </Table></div>
           {s.status === 'closed' && <Totals missing={s.missing} extra={s.extra} />}
         </QueryState>
       </div>
@@ -190,10 +191,10 @@ export default function StocktakePage() {
       <QueryState isLoading={stocktakes.isLoading || ingredients.isLoading} error={stocktakes.error ?? ingredients.error}
         onRetry={() => { void stocktakes.refetch(); void ingredients.refetch(); }}>
         {open ? <OpenStocktake stocktake={open} /> : <div><Button variant="primary" size="lg" onClick={() => setModal('start')}>+ Start a stocktake</Button></div>}
-        <section className="card stack" aria-label="Old stocktakes" style={{ overflowX: 'auto' }}>
+        <section className="card stack" aria-label="Old stocktakes">
           <h2>Finished</h2>
           {old.length === 0 ? <p className="muted">No stocktake has been finished yet.</p> : (
-            <table className="list">
+            <Table>
               <thead><tr><th>No.</th><th>Started</th><th>Status</th><th>Reason</th><th className="right">Missing</th><th className="right">Too much</th><th /></tr></thead>
               <tbody>{old.map(s => (
                 <tr key={s.id} data-testid="stocktake-row">
@@ -204,7 +205,7 @@ export default function StocktakePage() {
                   <td className="right"><Button onClick={() => setModal(s)}>Open</Button></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </Table>
           )}
         </section>
       </QueryState>

@@ -75,6 +75,7 @@ as primary key, so a repeated request returns the first answer. Details: [OFFLIN
 | Folder | What |
 |---|---|
 | `pages/`, `ui/` | screens and their parts |
+| `pos/` | the parts of the one order screen (`pages/PosPage.tsx`): menu, order, table map, kitchen drawer, payment; its rules in `posLogic.ts` |
 | `data/` | reading (React Query), the outbox, calls of the database functions |
 | `lib/` | pure logic without React; most unit tests |
 | `auth/` | sign-in, roles, idle sign-out, PIN without internet |

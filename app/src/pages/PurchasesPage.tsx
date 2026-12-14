@@ -24,6 +24,7 @@ import { QueryState } from '../ui/QueryState';
 import { ReasonPrompt } from '../ui/ReasonPrompt';
 import { StockNav } from '../ui/StockNav';
 import { toast } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const useRefresh = () => {
   const qc = useQueryClient();
@@ -161,7 +162,7 @@ function OrderDetail({ order, suppliers, ingredients, onClose }: { order: Purcha
       <div className="stack">
         <p className="small muted">Ordered on {order.date} by {order.createdBy}{order.expectedDate && `, expected on ${order.expectedDate}`}{order.note && ` · ${order.note}`}{order.reason && ` · ${ORDER_BADGE[order.state][1]}: ${order.reason}`}</p>
         <QueryState isLoading={lines.isLoading} error={lines.error} onRetry={() => void lines.refetch()}>
-          <div style={{ overflowX: 'auto' }}><table className="list">
+          <div><Table>
             <thead><tr><th>Ingredient</th><th className="right">Ordered</th><th className="right">Received</th><th>Difference</th><th className="right">Price ordered</th><th className="right">Price paid</th></tr></thead>
             <tbody>{(lines.data ?? []).map(l => (
               <tr key={l.ingredientId} data-testid="order-line">
@@ -171,7 +172,7 @@ function OrderDetail({ order, suppliers, ingredients, onClose }: { order: Purcha
                 <td className="right small">{l.receivedPrice === null ? '—' : <span className={l.orderPrice !== null && l.receivedPrice > l.orderPrice ? 'error' : ''}>{money(l.receivedPrice)} / {bigUnit(l.unit)}</span>}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </Table></div>
         </QueryState>
         {open && (
           <div className="row wrap">
@@ -192,10 +193,10 @@ function OrdersTab({ suppliers, ingredients }: { suppliers: Supplier[]; ingredie
   return (
     <div className="stack">
       <div><Button variant="primary" size="lg" onClick={() => setModal('new')}>+ New order</Button></div>
-      <div className="card" style={{ overflowX: 'auto' }}>
+      <div className="card">
         <QueryState isLoading={orders.isLoading} error={orders.error} onRetry={() => void orders.refetch()}>
           {(orders.data ?? []).length === 0 ? <p className="muted">No purchase orders yet.</p> : (
-            <table className="list">
+            <Table>
               <thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Status</th><th className="right">Ordered</th><th className="right">Received</th><th /></tr></thead>
               <tbody>{orders.data!.map(o => (
                 <tr key={o.id} data-testid="purchase-order">
@@ -205,7 +206,7 @@ function OrdersTab({ suppliers, ingredients }: { suppliers: Supplier[]; ingredie
                   <td className="right"><Button onClick={() => setModal(o)}>Open</Button></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </Table>
           )}
         </QueryState>
       </div>
@@ -258,13 +259,13 @@ function ReceiptModal({ receipt: r, ingredients, onClose }: { receipt: Receipt; 
       <div className="stack">
         <p className="small muted">{r.date}, received by {r.receivedBy}{r.invoiceNo && ` · Invoice ${r.invoiceNo}`}{r.orderId && ` · Order ${r.orderId}`}{r.note && ` · ${r.note}`}{r.cancelReason && ` · Cancelled: ${r.cancelReason}`}</p>
         <QueryState isLoading={items.isLoading} error={items.error} onRetry={() => void items.refetch()}>
-          <div style={{ overflowX: 'auto' }}><table className="list">
+          <div><Table>
             <thead><tr><th>Ingredient</th><th className="right">Quantity</th><th className="right">Price</th><th className="right">Amount</th><th>Expiry</th></tr></thead>
             <tbody>{(items.data ?? []).map(i => {
               const g = byId.get(i.ingredientId);
               return <tr key={i.id}><td>{g?.name}</td><td className="right">{g && formatQty(i.qty, g.unit)}</td><td className="right small">{g && `${money(costPerBig(i.unitPrice, g.unit))} / ${bigUnit(g.unit)}`}</td><td className="right">{money(i.amount)}</td><td className="small">{i.expiryDate ?? '—'}</td></tr>;
             })}</tbody>
-          </table></div>
+          </Table></div>
         </QueryState>
         <div className="total-row"><span>Total {money(r.total)}</span><span>Due {money(r.due)}</span></div>
         {r.status !== 'cancelled' && (
@@ -288,10 +289,10 @@ function ReceiptsTab({ suppliers, ingredients }: { suppliers: Supplier[]; ingred
         <Button variant="primary" size="lg" onClick={() => setModal('new')}>+ Bought without an order</Button>
         <span className="small muted">For an order: open it under Orders and press Receive goods.</span>
       </div>
-      <div className="card" style={{ overflowX: 'auto' }}>
+      <div className="card">
         <QueryState isLoading={receipts.isLoading} error={receipts.error} onRetry={() => void receipts.refetch()}>
           {(receipts.data ?? []).length === 0 ? <p className="muted">Nothing received yet.</p> : (
-            <table className="list">
+            <Table>
               <thead><tr><th>No.</th><th>Supplier</th><th>Date</th><th>Invoice</th><th>Payment</th><th className="right">Total</th><th className="right">Due</th><th /></tr></thead>
               <tbody>{receipts.data!.map(r => (
                 <tr key={r.id} data-testid="receipt-row">
@@ -301,7 +302,7 @@ function ReceiptsTab({ suppliers, ingredients }: { suppliers: Supplier[]; ingred
                   <td className="right"><Button onClick={() => setModal(r)}>Open</Button></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </Table>
           )}
         </QueryState>
       </div>
@@ -356,7 +357,7 @@ function AccountModal({ supplier: s, onClose }: { supplier: Supplier; onClose: (
         </div>
         <QueryState isLoading={lines.isLoading} error={lines.error} onRetry={() => void lines.refetch()}>
           {(lines.data ?? []).length === 0 ? <p className="muted">Nothing yet.</p> : (
-            <div style={{ overflowX: 'auto' }}><table className="list">
+            <div><Table>
               <thead><tr><th>When</th><th>What</th><th>Details</th><th className="right">Amount</th><th className="right">Balance</th><th /></tr></thead>
               <tbody>{lines.data!.map(l => (
                 <tr key={l.lineNo} data-testid="statement-line">
@@ -365,7 +366,7 @@ function AccountModal({ supplier: s, onClose }: { supplier: Supplier; onClose: (
                   <td>{l.kind === 'payment' && <Button variant="ghost" onClick={() => setStep({ paymentId: l.refId })}>Take back</Button>}</td>
                 </tr>
               ))}</tbody>
-            </table></div>
+            </Table></div>
           )}
         </QueryState>
       </div>
@@ -380,9 +381,9 @@ function SuppliersTab({ suppliers }: { suppliers: Supplier[] }) {
   return (
     <div className="stack">
       <div><Button variant="primary" size="lg" onClick={() => setModal('new')}>+ New supplier</Button></div>
-      <div className="card" style={{ overflowX: 'auto' }}>
+      <div className="card">
         {suppliers.length === 0 ? <p className="muted">No suppliers yet.</p> : (
-          <table className="list">
+          <Table>
             <thead><tr><th>Supplier</th><th className="right">Bought</th><th className="right">Paid</th><th className="right">We owe</th><th>Last payment</th><th /></tr></thead>
             <tbody>{suppliers.map(s => (
               <tr key={s.id} data-testid="supplier-row">
@@ -395,7 +396,7 @@ function SuppliersTab({ suppliers }: { suppliers: Supplier[] }) {
                 </div></td>
               </tr>
             ))}</tbody>
-          </table>
+          </Table>
         )}
       </div>
       {modal === 'new' && <SupplierModal supplier={null} onClose={close} />}

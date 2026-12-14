@@ -30,8 +30,8 @@ the buttons themselves.
 | Time | Topic | Exercise |
 |---|---|---|
 | 0:00 | Why own PIN, nothing can be deleted | Sign in, sign out |
-| 0:10 | Screen: Tables, Billing, Bills, Shift | Find table 3 (food ready) and table 5 (cooking) |
-| 0:20 | Orders | Table 7: large pizza with extra cheese, loaded fries, note "less spicy" |
+| 0:10 | The one order screen: groups, items, order, **Tables**, **Kitchen**; Bills and Shift under **☰ More** | Find table 3 (food ready) and table 5 (cooking) |
+| 0:20 | Orders: item = 1 press, pizza = extras then size; Undo; Repeat last | Table 7: large pizza with extra cheese, loaded fries, note "less spicy" |
 | 0:35 | Takeaway, delivery, adding to a table | One delivery with address; two drinks more for table 5 |
 | 0:45 | Bill in cash | Table 7, customer gives 5,000. How much change? |
 | 0:55 | Other payments | Split: 1,000 cash, the rest Easypaisa; one bill now, paid later |

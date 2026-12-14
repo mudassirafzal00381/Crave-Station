@@ -2,7 +2,7 @@
 // Every recipe, quantity and cost here is made up.
 import { expect, test, type Page } from '@playwright/test';
 import { CASHIER, MANAGER, MockSupabase } from './mockSupabase';
-import { managerApproves, nav, signIn } from './steps';
+import { group, managerApproves, nav, payCash, screens, send, signIn, tap } from './steps';
 
 const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 const INGREDIENTS = `name,unit,category,min_level,average_cost,opening_stock
@@ -53,28 +53,22 @@ test('import, sale, low-stock alert and refund', async ({ page }) => {
   await expect(level(page, 'Cheese')).toContainText('OK');
 
   // Medium pizza with extra cheese: 220 g dough, 110 + 40 g cheese, one box.
-  await nav(page, 'Tables');
-  await page.getByRole('button', { name: '+ Takeaway' }).click();
-  await page.getByRole('tab', { name: 'Test Pizza' }).click();
-  await page.getByRole('button', { name: /Chicken Tikka Pizza/ }).click();
+  await nav(page, 'Order screen');
+  await group(page, 'Test Pizza');
+  await tap(page, /Chicken Tikka Pizza/);
   const pick = page.getByRole('dialog');
+  await pick.getByRole('button', { name: /Extra Cheese/ }).click();
   await pick.getByRole('button', { name: /Medium/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /Extra Cheese/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /Add/ }).click();
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page).toHaveURL(/\/tables$/);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
+  await send(page);
+  await payCash(page);
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Stock/ }).click();
+  await nav(page, 'Stock');
   await expect(level(page, 'Dough')).toContainText('9.78 kg');
   await expect(level(page, 'Cheese')).toContainText('1.95 kg');
   await expect(level(page, 'Cheese')).toContainText('Low');
   await expect(level(page, 'Pizza box')).toContainText('49 pcs');
   await expect(page.getByRole('status').filter({ hasText: 'running low' })).toContainText('1 ingredient(s)');
-  await expect(page.getByTitle('Low or below zero')).toHaveText('1');
+  await expect(page.getByTitle('Low or below zero')).toHaveText('Stock 1');
 
   // The whole bill is refunded and nothing was made: everything comes back.
   await nav(page, 'Bills');
@@ -89,7 +83,7 @@ test('import, sale, low-stock alert and refund', async ({ page }) => {
   if (await box.getByLabel(/Manager PIN/).count()) await managerApproves(page, 'Refund Rs. 1,300');
   else await box.getByRole('button', { name: 'Refund Rs. 1,300' }).click();
   await expect(page.getByTestId('bill-status')).toHaveText('Refunded');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Stock/ }).click();
+  await nav(page, 'Stock');
   await expect(level(page, 'Cheese')).toContainText('2.1 kg');
   await level(page, 'Cheese').getByRole('button', { name: 'History' }).click();
   await expect(page.getByTestId('stock-move')).toHaveCount(3);
@@ -152,21 +146,18 @@ test('a deal asks which item goes in, and the cashier sees no stock or cost', as
   await mock.sql(`insert into public.deals (id, name, category, price, available, items, updated_at) values (9302, 'Pizza Deal', 'Deals', 2000, true, '[]', null)`);
   await mock.sql(`insert into public.deal_components (deal_id, category, size_code, qty, label) values (9302, 'Test Pizza', 'M', 2, 'Medium Pizza')`);
   await signIn(page, CASHIER);
-  await expect(page.getByRole('link', { name: /^Stock/ })).toHaveCount(0);
+  expect((await screens(page)).join()).not.toContain('Stock');
   await page.goto('/stock');
   await expect(page.getByRole('heading', { name: 'Stock', exact: true })).toHaveCount(0);
 
-  await nav(page, 'Tables');
-  await page.getByRole('button', { name: '+ Takeaway' }).click();
-  await page.getByRole('tab', { name: 'Deals' }).click();
-  await page.getByRole('button', { name: /Pizza Deal/ }).click();
+  await page.goto('/pos');
+  await group(page, 'Deals');
+  await tap(page, /Pizza Deal/);
   const box = page.getByRole('dialog');
-  await expect(box.getByRole('button', { name: 'Add to order' })).toBeDisabled();
-  await box.getByLabel('Medium Pizza (1 of 2)').selectOption({ label: 'Chicken Tikka Pizza' });
-  await box.getByLabel('Medium Pizza (2 of 2)').selectOption({ label: 'Not in this list' });
-  await box.getByRole('button', { name: 'Add to order' }).click();
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page).toHaveURL(/\/tables$/);
+  await box.getByRole('group', { name: 'Medium Pizza (1 of 2)' }).getByRole('button', { name: 'Chicken Tikka Pizza' }).click();
+  await expect(page.getByTestId('cart-line')).toHaveCount(0);
+  await box.getByRole('group', { name: 'Medium Pizza (2 of 2)' }).getByRole('button', { name: 'Not in this list' }).click();
+  await send(page);
   const [row] = await mock.sql<{ components: { item_id: number | null; size: string }[] }>('select components from order_items');
   expect(row!.components.map(c => Number(c.item_id) || null).sort()).toEqual([9101, null]);
 });

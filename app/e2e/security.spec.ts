@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { CASHIER, MANAGER, MOCK_SUPABASE_URL, MockSupabase, OWNER, totp } from './mockSupabase';
-import { nav, ownerCode, ownerPassword, ownerSignIn, pinLogin, signIn } from './steps';
+import { group, nav, ownerCode, ownerPassword, ownerSignIn, pinLogin, signIn, signOut } from './steps';
 
 /** Somebody with the token of this browser, but without the app. */
 const ask = (page: Page, path: string, body?: unknown) => page.evaluate(async ([url, b]) => {
@@ -16,7 +16,8 @@ const ask = (page: Page, path: string, body?: unknown) => page.evaluate(async ([
   return { status: r.status, body: await r.text() };
 }, [MOCK_SUPABASE_URL + path, body ? JSON.stringify(body) : null] as const);
 
-const main = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+/** The way to every screen: only there for somebody who is in. */
+const main = (page: Page) => page.getByRole('button', { name: /^☰ More/ });
 async function keepCodes(page: Page) {
   const box = page.getByTestId('recovery-codes');
   await expect(box.locator('code')).toHaveCount(10);
@@ -40,7 +41,7 @@ test('owner: the password alone opens nothing, a wrong code neither, the right c
   await expect(page.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
 
   // No address leads around it, also after a reload.
-  for (const path of ['/tables', '/owner', '/owner/data', '/settings', '/security', '/staff', '/bills']) {
+  for (const path of ['/pos', '/owner', '/owner/data', '/settings', '/security', '/staff', '/bills']) {
     await page.goto(path);
     await expect(page.getByTestId('two-step'), path).toBeVisible();
     await expect(main(page)).toHaveCount(0);
@@ -78,7 +79,7 @@ test('owner without an authenticator must set one up first; a recovery code repl
   await mock.sql('delete from auth.mfa_factors');
   await ownerPassword(page);
   await expect(page.getByRole('heading', { name: 'Set up two-step sign-in' })).toBeVisible();
-  await page.goto('/tables');
+  await page.goto('/pos');
   await expect(page.getByTestId('two-step')).toBeVisible();
   expect((await ask(page, '/rest/v1/bills?select=*')).body).toBe('[]');
   const first = await setUp(page);
@@ -87,7 +88,7 @@ test('owner without an authenticator must set one up first; a recovery code repl
   const [kept] = await mock.sql<{ t: string }>('select string_agg(r::text, $1) as t from private.recovery_codes r', ['|']);
   for (const c of first.codes) expect(kept!.t).not.toContain(c.replace('-', ''));
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signOut(page);
   await ownerPassword(page);
   await page.getByRole('button', { name: 'I do not have my phone' }).click();
   await page.getByLabel('Recovery code').fill('AAAAA-AAAAA');
@@ -102,7 +103,7 @@ test('owner without an authenticator must set one up first; a recovery code repl
   await expect(main(page)).toBeVisible();
 
   // The lost phone and the old codes are worthless now.
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signOut(page);
   await ownerPassword(page);
   await ownerCode(page, totp(first.secret));
   await expect(page.getByRole('alert')).toContainText('Wrong code');
@@ -136,7 +137,7 @@ test('a manager switches it on and off; the owner helps when the phone is lost',
   await page.getByRole('button', { name: 'Switch on' }).click();
   const { secret } = await setUp(page);
   await expect(page.getByTestId('codes-left')).toContainText('10 of 10');
-  await page.getByRole('button', { name: 'Sign out', exact: true }).first().click();
+  await signOut(page);
 
   await pinLogin(page, MANAGER, MANAGER.pin);
   await expect(page.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
@@ -175,7 +176,7 @@ test('the owner sees every device and signs one out from afar', async ({ page, b
   await page.getByRole('dialog').getByRole('button', { name: 'Yes, sign out' }).click();
   await expect(row).toHaveCount(0);
   // The till is out at its next step, not only when its token runs out.
-  await till.getByRole('button', { name: '+ Takeaway' }).click();
+  await group(till, 'Test Burgers');
   await till.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(till).toHaveURL(/\/login$/);
   await expect(till.getByText(/signed out/i)).toBeVisible();

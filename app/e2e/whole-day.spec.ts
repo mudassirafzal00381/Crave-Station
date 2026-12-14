@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MANUAL_CHECK } from '../db/manualCheck';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { managerApproves, nav, ownerCode, signOut } from './steps';
+import { confirm, group, managerApproves, nav, openPay, ownerCode, paid, papers, send, signOut, table, tap } from './steps';
 
 test.setTimeout(240_000);
 
@@ -23,23 +23,24 @@ test('order, kitchen, bill, refund, stock, closed shift and the owner who sees i
 
   // The practice shop starts in the middle of a day.
   await pin(page, CASHIER);
+  await page.getByRole('button', { name: /^Tables/ }).click();
   for (const t of [3, 5]) await expect(page.getByRole('button', { name: new RegExp(`^Table ${t}, occupied`) })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Kitchen/ }).click();
   await expect(page.getByTestId('ready-order')).toContainText('Table 3');
+  await page.keyboard.press('Escape');
 
   // Order: a large pizza with extra cheese, and fries, for table 7.
-  await page.getByRole('button', { name: 'Table 7, free' }).click();
-  await page.getByRole('tab', { name: 'Pizzas' }).click();
-  await page.getByRole('button', { name: /Chicken Fajita Pizza/ }).click();
+  await table(page, 'Table 7, free');
+  await group(page, 'Pizzas');
+  await tap(page, /Chicken Fajita Pizza/);
   const box = page.getByRole('dialog');
-  await box.getByRole('button', { name: /^Large/ }).click();
   await box.getByRole('button', { name: /Extra Cheese/ }).click();
-  await box.getByRole('button', { name: 'Add to order' }).click();
-  await page.getByRole('tab', { name: 'Fries and Sides' }).click();
-  await page.getByRole('button', { name: /Loaded Fries/ }).click();
-  await box.getByRole('button', { name: 'Add to order' }).click();   // sauces are offered, none is taken
+  await box.getByRole('button', { name: /^Large/ }).click();   // the size adds it at once
+  await group(page, 'Fries and Sides');
+  await tap(page, /Loaded Fries/);
   await expect(page.getByTestId('cart-subtotal')).toHaveText('Rs. 2,300');   // 1,700 + 200 + 400
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page.getByRole('button', { name: 'Table 7, occupied' })).toBeVisible();
+  await send(page);
 
   // Kitchen, on its own screen.
   const kitchen = await (await browser.newContext()).newPage();
@@ -51,17 +52,17 @@ test('order, kitchen, bill, refund, stock, closed shift and the owner who sees i
   await expect(ticket).not.toContainText('Rs.');
   await ticket.getByRole('button', { name: 'Start preparing' }).click();
   await ticket.getByRole('button', { name: 'Mark ready ✓' }).click();
-  await expect(page.getByTestId('ready-order').filter({ hasText: 'Table 7' })).toBeVisible();
+  await expect(page.getByTestId('ready-count')).toHaveText('2 ready');
 
   // Bill in cash: the stock goes down by the recipe, once.
   const cheese = await stock('Pizza cheese'), flour = await stock('Flour');
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').filter({ hasText: 'Table 7' }).click();
+  await table(page, 'Table 7, occupied');
+  await openPay(page);
   await page.getByLabel('Cash received (Rs.)').fill('2500');
   await expect(page.getByTestId('bill-change')).toHaveText('Rs. 200');
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
-  await expect(page.frameLocator('[data-testid="receipt-frame"]').locator('body')).toContainText('PRACTICE - NOT A REAL BILL');
+  await confirm(page);
+  await paid(page);
+  await expect.poll(async () => (await papers(page)).join()).toContain('PRACTICE - NOT A REAL BILL');
   expect([await stock('Pizza cheese'), await stock('Flour')]).toEqual([cheese - 190 - 60, flour - 320]);
 
   // The customer complains: 300 back, with the manager's PIN.
@@ -119,5 +120,5 @@ test('a cashier who leaves: switched off, the PIN opens nothing, the old bills s
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await signOut(page);
   await pin(page, { username: CASHIER.username, pin: '9052' });
-  await expect(page).toHaveURL(/\/tables$/);
+  await expect(page).toHaveURL(/\/pos$/);
 });

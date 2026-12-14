@@ -1,9 +1,9 @@
 // One bill with everything that happened to it. Corrections are new records
 // (refund, void) approved by a manager; the bill itself is never edited.
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { newKey, payBill, refundBill, voidBill } from '../data/api';
+import { Link, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { newKey, refundBill, voidBill } from '../data/api';
 import { billNumber } from '../data/local';
 import { orderLabel } from '../data/mappers';
 import { refreshBilling, useBill } from '../data/queries';
@@ -11,43 +11,18 @@ import { PAYMENT_LABEL, PAYMENT_METHODS, type Bill, type PaymentMethod } from '.
 import { lineTotal } from '../lib/bill';
 import { dateTimeText } from '../lib/businessDate';
 import { parseRupeesInput } from '../lib/money';
-import { emptyPayment, planPayment } from '../lib/payments';
-import { printHtml } from '../lib/print';
+import { printBill } from '../lib/printBill';
 import { reasonText } from '../lib/reasons';
-import { billHtml } from '../lib/receipt';
+import { PayWindow } from '../pos/PayWindow';
 import { useBrand } from '../state/brand';
 import { ApprovalModal } from '../ui/ApprovalModal';
 import { BillStatusBadge } from '../ui/BillStatusBadge';
 import { Button } from '../ui/Button';
 import { Check, Field, Input, Select } from '../ui/Field';
-import { PaymentFields } from '../ui/PaymentFields';
 import { QueryState } from '../ui/QueryState';
+import { ReceiptModal } from '../ui/ReceiptModal';
 import { useMoney } from '../ui/money';
 import { toast, toastError } from '../ui/toast';
-
-function TakePayment({ bill }: { bill: Bill }) {
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const [key] = useState(newKey);
-  const [pay, setPay] = useState(emptyPayment);
-  const plan = planPayment(pay, bill.total);
-  const save = useMutation({
-    mutationFn: () => payBill(key, bill, plan.parts),
-    onSuccess: async () => {
-      toast('Payment recorded ✓');
-      navigate(`/receipt/${bill.id}`, { state: { fresh: true } });
-      await refreshBilling(qc);
-    },
-    onError: toastError,
-  });
-  return (
-    <section className="card stack" aria-label="Payment">
-      <h2>Take payment</h2>
-      <PaymentFields form={pay} plan={plan} onChange={setPay} />
-      <Button variant="success" size="xl" block busy={save.isPending} disabled={!!plan.problem} onClick={() => save.mutate()}>Settle & show receipt</Button>
-    </section>
-  );
-}
 
 function VoidModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const qc = useQueryClient();
@@ -118,7 +93,8 @@ export function BillDetailPage() {
   const detail = useBill(billId);
   const brand = useBrand();
   const money = useMoney();
-  const [modal, setModal] = useState<'void' | 'refund' | null>(null);
+  const [modal, setModal] = useState<'void' | 'refund' | 'pay' | 'receipt' | null>(null);
+  const qc = useQueryClient();
   const d = detail.data;
   const at = (iso: string) => (iso ? dateTimeText(new Date(iso), brand.timezone) : '');
   const row = (label: string, value: string) => <div className="bill-row"><span>{label}</span><span>{value}</span></div>;
@@ -150,8 +126,9 @@ export function BillDetailPage() {
             <div className="total-row"><span>TOTAL</span><span data-testid="bill-total">{money(d.bill.total)}</span></div>
             <div className="row wrap">
               {d.bill.status === 'open'
-                ? <Button variant="primary" size="lg" onClick={() => void printHtml(billHtml({ brand, detail: d }), 'receipt').catch(toastError)}>Print bill</Button>
-                : <Link className="btn btn-ghost btn-lg" to={`/receipt/${d.bill.id}`}>Receipt copy</Link>}
+                ? <><Button variant="success" size="lg" onClick={() => setModal('pay')}>Take payment</Button>
+                  <Button size="lg" onClick={() => void printBill(d.bill.id, brand).catch(toastError)}>Print bill</Button></>
+                : <Button size="lg" onClick={() => setModal('receipt')}>Receipt copy</Button>}
               {d.bill.invoiceNo && d.bill.status === 'open' && <Button variant="danger" size="lg" onClick={() => setModal('void')}>Void</Button>}
               {d.bill.invoiceNo && (d.bill.status === 'paid' || d.bill.status === 'partially_refunded') && d.bill.total > 0 && (
                 <Button variant="danger" size="lg" onClick={() => setModal('refund')}>Refund</Button>
@@ -160,7 +137,6 @@ export function BillDetailPage() {
           </section>
 
           <div className="stack">
-            {d.bill.status === 'open' && <TakePayment bill={d.bill} />}
             {d.payments.length > 0 && (
               <section className="card stack" aria-label="Payments">
                 <h2>Payments</h2>
@@ -197,6 +173,15 @@ export function BillDetailPage() {
               </section>
             )}
           </div>
+          {modal === 'pay' && (
+            <PayWindow what={{ title: orderLabel(d.bill), orders: [], bill: d.bill }} onClose={() => setModal(null)} onDone={p => {
+              setModal(null);
+              toast(`Payment recorded ✓${p.change > 0 ? ` Change ${money(p.change)}` : ''}`);
+              setTimeout(() => void printBill(d.bill.id, brand).catch(toastError), 50);
+              void refreshBilling(qc);
+            }} />
+          )}
+          {modal === 'receipt' && <ReceiptModal detail={d} onClose={() => setModal(null)} />}
           {modal === 'void' && <VoidModal bill={d.bill} onClose={() => setModal(null)} />}
           {modal === 'refund' && <RefundModal bill={d.bill} kitchenStarted={d.kitchenStarted} onClose={() => setModal(null)} />}
         </div>

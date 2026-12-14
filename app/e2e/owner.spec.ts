@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import ExcelJS from 'exceljs';
 import { MANUAL_CHECK } from '../db/manualCheck';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { ownerCode, signIn } from './steps';
+import { ownerCode, screens, signIn, signOut } from './steps';
 
 test.use({ viewport: { width: 380, height: 800 }, hasTouch: true, acceptDownloads: true });
 test.setTimeout(180_000);
@@ -153,10 +153,10 @@ test('every report shows, fits a phone, and gives a PDF and an Excel file that o
 test('only owner and manager get in; a manager has no say over alerts', async ({ page }) => {
   await MockSupabase.start(page, { months: true });
   await signIn(page, CASHIER);
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' })).toHaveCount(0);
+  expect(await screens(page)).not.toContain('Dashboard');
   await page.evaluate(() => { history.pushState({}, '', '/owner'); dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page).not.toHaveURL(/\/owner/);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signOut(page);
   await signIn(page, MANAGER);
   await page.goto('/owner/login');
   await expect(page).toHaveURL(/\/owner$/);

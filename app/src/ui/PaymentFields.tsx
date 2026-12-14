@@ -4,6 +4,7 @@ import { useBrand } from '../state/brand';
 import { Button } from './Button';
 import { Field, Input, Select } from './Field';
 import { useMoney } from './money';
+import { hasMouse } from './useWide';
 
 const QUICK_CASH = [500, 1000, 2000, 5000];
 
@@ -15,17 +16,15 @@ export function PaymentFields({ form, plan, onChange }: { form: PaymentForm; pla
     onChange({ ...form, parts: form.parts.map((p, n) => (n === i ? { ...p, ...patch } : p)) });
   const unused = PAYMENT_METHODS.find(m => !form.parts.some(p => p.method === m));
   const hasOther = form.split ? form.parts.some(p => p.method !== 'cash') : form.method !== 'cash';
+  const exact = String(plan.cashDue / 100);
   return (
     <>
-      <div className="row between">
-        <span className="small muted">Payment method</span>
-        <Button selected={form.split} onClick={() => onChange({ ...form, split: !form.split })}>Split payment</Button>
-      </div>
       {!form.split ? (
-        <div className="row wrap">
+        <div className="pay-methods" role="group" aria-label="Payment method">
           {PAYMENT_METHODS.map(m => (
-            <Button key={m} size="lg" className="grow" selected={form.method === m} onClick={() => onChange({ ...form, method: m })}>{PAYMENT_LABEL[m]}</Button>
+            <Button key={m} size="lg" selected={form.method === m} onClick={() => onChange({ ...form, method: m })}>{PAYMENT_LABEL[m]}</Button>
           ))}
+          <Button size="lg" onClick={() => onChange({ ...form, split: true })}>Split payment</Button>
         </div>
       ) : (
         <div className="stack">
@@ -40,22 +39,29 @@ export function PaymentFields({ form, plan, onChange }: { form: PaymentForm; pla
               )}
             </div>
           ))}
-          <div className="row between">
+          <div className="row between wrap">
             <span className={plan.left === 0 ? 'ok' : 'error'} data-testid="split-left">{plan.left >= 0 ? 'Left' : 'Too much'}: {money(Math.abs(plan.left))}</span>
-            {unused && <Button onClick={() => onChange({ ...form, parts: [...form.parts, { method: unused, amount: '' }] })}>+ Method</Button>}
+            <span className="row">
+              {unused && <Button onClick={() => onChange({ ...form, parts: [...form.parts, { method: unused, amount: '' }] })}>+ Method</Button>}
+              <Button onClick={() => onChange({ ...form, split: false })}>One method</Button>
+            </span>
           </div>
         </div>
       )}
       {plan.cashDue > 0 && (
         <>
-          <Field label={`Cash received (${currencySymbol})`}>
-            <Input inputMode="decimal" value={form.cash} onChange={e => onChange({ ...form, cash: e.target.value })} placeholder="0" />
-          </Field>
-          <div className="row wrap">
-            <Button onClick={() => onChange({ ...form, cash: String(plan.cashDue / 100) })}>Exact</Button>
-            {QUICK_CASH.map(a => <Button key={a} onClick={() => onChange({ ...form, cash: String(a) })}>{a.toLocaleString()}</Button>)}
+          <div className="quick-cash" role="group" aria-label="Quick cash">
+            <Button selected={form.cash === '' || form.cash === exact} onClick={() => onChange({ ...form, cash: exact })}>Exact</Button>
+            {QUICK_CASH.map(a => (
+              <Button key={a} selected={form.cash === String(a)} disabled={a * 100 < plan.cashDue} onClick={() => onChange({ ...form, cash: String(a) })}>{a.toLocaleString('en-US')}</Button>
+            ))}
           </div>
-          {plan.change > 0 && <div className="bill-row"><span>Change</span><strong data-testid="bill-change">{money(plan.change)}</strong></div>}
+          <div className="cash-row">
+            <Field label={`Cash received (${currencySymbol})`}>
+              <Input inputMode="decimal" value={form.cash} autoFocus={!form.split && hasMouse()} onChange={e => onChange({ ...form, cash: e.target.value })} placeholder="exact" />
+            </Field>
+            <span className="change">Change <strong data-testid="bill-change">{money(plan.change)}</strong></span>
+          </div>
         </>
       )}
       {hasOther && (
@@ -63,7 +69,7 @@ export function PaymentFields({ form, plan, onChange }: { form: PaymentForm; pla
           <Input value={form.reference} maxLength={100} onChange={e => onChange({ ...form, reference: e.target.value })} />
         </Field>
       )}
-      {plan.problem && <div className="small error">{plan.problem}</div>}
+      {plan.problem && <div className="error">{plan.problem}</div>}
     </>
   );
 }

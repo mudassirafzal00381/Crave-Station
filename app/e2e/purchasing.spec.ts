@@ -2,7 +2,7 @@
 // database rules. Every supplier, quantity and price here is made up.
 import { expect, test, type Page } from '@playwright/test';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase } from './mockSupabase';
-import { managerApproves, nav, pinLogin, signIn } from './steps';
+import { managerApproves, nav, pinLogin, screens, signIn, signOut } from './steps';
 
 /** Flour 10 kg at Rs. 100 / kg, Cheese 5 kg at Rs. 2,000 / kg, and Fries = 200 g flour. */
 const seed = (mock: MockSupabase) => mock.sql(`with i as (
@@ -166,7 +166,7 @@ test('the cashier enters a staff meal; a big loss needs a manager; the manager s
   expect(await mock.sql(`select i.name, l.type, l.qty_delta::float as qty from stock_ledger l join ingredients i on i.id = l.ingredient_id where l.ref_type = 'stock_loss' order by l.id`))
     .toEqual([{ name: 'Flour', type: 'staff_meal', qty: -400 }, { name: 'Cheese', type: 'wastage', qty: -1000 }]);
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signOut(page);
   await signIn(page, MANAGER);
   await nav(page, 'Losses');
   const row = page.getByTestId('loss-row');
@@ -186,7 +186,7 @@ test('a kitchen that the owner lets enter losses sees its orders and the loss en
   await mock.sql("update role_permissions set allowed = true where role = 'kitchen' and permission = 'losses'");
   await pinLogin(page, KITCHEN, KITCHEN.pin);
   await expect(page).toHaveURL(/\/kitchen$/);
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Kitchen', 'Losses']);
+  expect(await screens(page)).toEqual(['Losses', 'Kitchen']);
   await nav(page, 'Losses');
   await page.getByRole('link', { name: 'Damaged' }).click();
   await page.getByLabel('Item 1').selectOption({ label: 'Cheese' });

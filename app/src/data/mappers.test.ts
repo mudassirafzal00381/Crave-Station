@@ -17,7 +17,7 @@ describe('mappers', () => {
   it('reads legacy variants and the sale-price column', () => {
     expect(variantsFromJson([{ code: 'S', label: 'Small 6"', price: 0 }, { foo: 1 }, 'x'])).toEqual([{ code: 'S', label: 'Small 6"', price: 0 }]);
     const item = menuItemFromRow({ id: 101, name: 'Tikka', cat: 'Pizzas', price: 1000, discount: 900, desc_text: null, img: '🍕', available: null,
-      variants: [], price_tbd: true, updated_at: 't', deleted_at: null });
+      variants: [], price_tbd: true, favourite: true, updated_at: 't', deleted_at: null });
     expect([item.price, item.salePrice, item.available, item.priceTbd]).toEqual([100000, 90000, true, true]);
   });
   it('labels orders the legacy way', () => {

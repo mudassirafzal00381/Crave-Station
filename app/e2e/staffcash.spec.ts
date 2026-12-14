@@ -2,7 +2,7 @@
 // the real database rules. Every name and amount here is made up.
 import { expect, test, type Page } from '@playwright/test';
 import { CASHIER, KITCHEN, MANAGER, MockSupabase } from './mockSupabase';
-import { managerApproves, nav, ownerSignIn, pinLogin, signIn, signOut, takeawayOrder } from './steps';
+import { group, managerApproves, nav, ownerSignIn, payCash, pinLogin, screens, signIn, signOut, takeawayOrder, tap } from './steps';
 
 const SHOTS = process.env.E2E_SHOTS;
 const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
@@ -17,10 +17,11 @@ test('a whole shift: opening cash, sale, expense, withdrawal, a short count, own
 
   // Without a shift nothing can be sent.
   await expect(page.getByTestId('no-shift')).toContainText('No shift is open on Main counter.');
-  await page.getByRole('button', { name: '+ Takeaway' }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  await page.getByRole('button', { name: /Fries/ }).click();
+  await group(page, 'Test Burgers');
+  await tap(page, /Fries/);
   await expect(page.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Pay', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await page.getByRole('link', { name: 'Open shift' }).click();
   await expect(page.getByRole('button', { name: 'Open shift' })).toBeDisabled(); // the opening cash is needed
   await page.getByLabel('Opening cash (Rs.)').fill('1000');
@@ -31,10 +32,7 @@ test('a whole shift: opening cash, sale, expense, withdrawal, a short count, own
 
   await page.reload();
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
+  await payCash(page);
 
   await nav(page, 'Shift');
   await page.getByRole('button', { name: 'Cash expense' }).click();
@@ -136,10 +134,7 @@ test('employees: attendance, advance from the till, salary with the advance dedu
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
+  await payCash(page);
   await signOut(page);
 
   await signIn(page, MANAGER);
@@ -202,12 +197,13 @@ test('the owner switches a permission off and the manager loses it, in the menu 
   await signOut(page);
 
   await signIn(page, MANAGER);
-  await expect(page.getByRole('link', { name: 'Stock', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Menu', exact: true })).toHaveCount(0);
+  const names = await screens(page);
+  expect(names).toContain('Stock');
+  expect(names).not.toContain('Menu');
   await page.goto('/menu');
-  await expect(page).toHaveURL(/\/tables$/);
+  await expect(page).toHaveURL(/\/pos$/);
   await page.goto('/staff/permissions');
-  await expect(page).toHaveURL(/\/tables$/);
+  await expect(page).toHaveURL(/\/pos$/);
   // Limits, tax and the business day belong to the owner.
   await nav(page, 'Business');
   await expect(page.getByLabel('Phone', { exact: false }).first()).toBeVisible();
@@ -220,7 +216,7 @@ test('the kitchen has no shift and sees no reminder; two tills have two shifts',
   const mock = await MockSupabase.start(page, { shift: false });
   await pinLogin(page, KITCHEN, KITCHEN.pin);
   await expect(page).toHaveURL(/\/kitchen$/);
-  await expect(page.getByRole('link', { name: 'Shift', exact: true })).toHaveCount(0);
+  expect(await screens(page)).not.toContain('Shift');
   await expect(page.getByTestId('no-shift')).toHaveCount(0);
   await signOut(page);
 

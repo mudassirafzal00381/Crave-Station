@@ -69,7 +69,7 @@ export function menuItemFromRow(r: Tables<'menu_items'>): MenuItem {
   return {
     id: Number(r.id), name: r.name, category: r.cat ?? '', price: toPaisa(r.price), salePrice: toPaisa(r.discount),
     description: r.desc_text ?? '', img: r.img ?? '', available: r.available !== false,
-    variants: variantsFromJson(r.variants), priceTbd: !!r.price_tbd, updatedAt: r.updated_at,
+    variants: variantsFromJson(r.variants), priceTbd: !!r.price_tbd, favourite: !!r.favourite, updatedAt: r.updated_at,
   };
 }
 
@@ -89,7 +89,7 @@ export function dealFromRow(r: Tables<'deals'>, components: DealComponent[] = []
   return {
     id: Number(r.id), name: r.name, category: r.category ?? '', price: toPaisa(r.price), available: r.available !== false,
     items: Array.isArray(r.items) ? r.items.map(x => str(x)).filter(Boolean) : [],
-    priceTbd: !!r.price_tbd, components: components.filter(c => c.dealId === Number(r.id)), updatedAt: r.updated_at,
+    priceTbd: !!r.price_tbd, favourite: !!r.favourite, components: components.filter(c => c.dealId === Number(r.id)), updatedAt: r.updated_at,
   };
 }
 

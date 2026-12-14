@@ -16,6 +16,7 @@ import { useMoney } from '../ui/money';
 import { QueryState } from '../ui/QueryState';
 import { ReasonPrompt } from '../ui/ReasonPrompt';
 import { toast } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const KIND: Record<Entry['kind'], string> = { order: 'Order', bill: 'Bill', payment: 'Payment of a bill', cash: 'Cash expense', shift: 'Shift opened' };
 
@@ -56,7 +57,7 @@ function Devices() {
       <h2>Devices and bill numbers</h2>
       <p className="small muted">Every device has its own letter. A missing number is a bill that still waits on that device, or that was removed.</p>
       <QueryState isLoading={q.isLoading} error={q.error} onRetry={() => void q.refetch()}>
-        <div style={{ overflowX: 'auto' }}><table className="list">
+        <div><Table>
           <thead><tr><th>Letter</th><th>Device</th><th>Last online</th><th>Bills</th><th>Last number</th><th>Missing</th></tr></thead>
           <tbody>
             {(q.data ?? []).map(d => (
@@ -66,7 +67,7 @@ function Devices() {
               </tr>
             ))}
           </tbody>
-        </table></div>
+        </Table></div>
       </QueryState>
     </section>
   );

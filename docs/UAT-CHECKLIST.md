@@ -39,6 +39,12 @@ Practise the automatic ones yourself with `npm run demo` (docs/TRAINING-PLAN.md)
 |---|---|---|---|
 | [x] | Order for a table | table is occupied, kitchen has it | `cashier-flow.spec.ts › dine-in → kitchen` |
 | [x] | Delivery without phone or address | cannot be sent | `kitchen.spec.ts › delivery needs phone and address` |
+| [x] | Every screen on 5 sizes (PC, big screen, tablet, phone) | nothing moves sideways, buttons at least 48 x 48, text at least 16 px | `screens.spec.ts › every window of the order screen` |
+| [x] | Presses for one order | takeaway 5 to the kitchen, 7 with payment; dine-in 11; one item more 3 | `rush.spec.ts › tap count` |
+| [x] | Rush hour: 20 orders in a row | all right, screen answers within 0.1 seconds | `rush.spec.ts › 20 orders in a row` |
+| [x] | Reload, undo, change of table | no item is lost | `rush.spec.ts › nothing typed is lost` |
+| [x] | Keyboard only | a whole sale | `rush.spec.ts › a whole sale with the keyboard` |
+| [ ] | **M11** Order screen in the shop | ten points of [SHOP-TEST.md](SHOP-TEST.md) | manual |
 | [x] | Pressed twice | one order | `billing.db.test.ts › a repeated request makes one order` |
 
 ## 4. Kitchen screen and kitchen tickets
@@ -158,3 +164,4 @@ Filled in by the owner. Empty = not done.
 | M8 First real backup | | | |
 | M9 Restore, real project | | | |
 | M10 Authenticator, live | | | |
+| M11 Order screen in the shop | | | |

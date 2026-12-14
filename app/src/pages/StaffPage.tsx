@@ -14,6 +14,7 @@ import { Modal } from '../ui/Modal';
 import { QueryState } from '../ui/QueryState';
 import { StaffNav } from '../ui/SubNav';
 import { toast, toastError } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 interface StaffRow { user_id: string; username: string; name: string; role: string; active: boolean }
 
@@ -80,7 +81,7 @@ export default function StaffPage() {
         </div>
       </div>
       <QueryState isLoading={staff.isLoading} error={staff.error}>
-        <div className="card"><table className="list">
+        <div className="card"><Table>
           <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {(staff.data ?? []).map(s => {
@@ -98,7 +99,7 @@ export default function StaffPage() {
               );
             })}
           </tbody>
-        </table></div>
+        </Table></div>
       </QueryState>
       {change && (
         <Modal title={`Change ${change.username}`} onClose={() => setChange(null)}>

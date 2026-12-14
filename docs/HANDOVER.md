@@ -11,7 +11,7 @@ The app, the database and the sign-in function belong together: do all of it in 
 - [x] App finished; all automatic tests pass ([UAT-CHECKLIST.md](UAT-CHECKLIST.md))
 - [x] Live site answers only over HTTPS, with security headers
 - [x] Rehearsal 2026-12-13: the live database is exactly what the repository expects (10 fingerprints);
-      0013 to 0027 ran on a copy with the live order and sale, all checks PASS (`app/db/golive.db.test.ts`)
+      0013 to 0027 (and 0030) ran on a copy with the live order and sale, all checks PASS (`app/db/golive.db.test.ts`)
 - [x] The sign-in function `crave-auth` ran against the migrated database (`app/db/craveAuth.db.test.ts`)
 - [ ] Owner says yes to the go-live and to the push to `main`
 - [x] New menu with all prices live since 2026-12-13 (0028, 0029): 82 items and 28 deals on sale, none at Rs. 0
@@ -21,11 +21,14 @@ The app, the database and the sign-in function belong together: do all of it in 
 - [ ] Migrations 0013 to 0027 on the live project, one after the other. After each pair the
       fingerprint (`tests/sql/fingerprint.sql`) must equal the one of the rehearsal and the
       check in `tests/sql/` must say PASS; both Supabase advisors without errors
+- [ ] Migration 0030 (favourites, structure only) after 0027
 - [ ] Function `crave-auth` deployed (without it nobody gets in after 0026)
 - [ ] `app/src/lib/database.types.ts` regenerated, app pushed to `main`, Vercel deployment green
 - [ ] Owner signs in at once, sets up the authenticator, writes down the recovery codes
 - [ ] Test sale of Rs. 1 item: order, kitchen, bill, refund, shift closed
 - [ ] Every till opened once with internet; printers tested (M1, M2, M4)
+- [ ] A manager marks the favourites with ★ (☰ More → Menu); until then the best sellers are shown first
+- [ ] 10-minute test of the order screen: [SHOP-TEST.md](SHOP-TEST.md) (M11)
 
 **If it goes wrong:** Vercel → Deployments → the previous one → "Instant Rollback" brings back
 the old screens. The old screens do not know the new database: after 0013 they cannot bill,

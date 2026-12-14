@@ -10,6 +10,7 @@ import { useBrand } from '../../state/brand';
 import { Button } from '../../ui/Button';
 import { QueryState } from '../../ui/QueryState';
 import { RangePicker } from '../../ui/RangePicker';
+import { Table } from '../../ui/Table';
 import { toastError } from '../../ui/toast';
 import { useRange } from '../../ui/useRange';
 
@@ -23,12 +24,12 @@ function SectionTable({ s, timezone }: { s: Section; timezone: string }) {
     <section className="card stack" aria-label={s.title}>
       <h2>{s.title}</h2>
       {s.rows.length === 0 ? <p className="muted small">Nothing in these days.</p> : (
-        <div className="report-table" tabIndex={0} role="region" aria-label={`${s.title} table`}>
-          <table>
+        <div role="region" aria-label={`${s.title} table`}>
+          <Table className={cols.length > 3 ? 'list cards' : 'list'}>
             <thead><tr>{cols.map(c => <th key={c.key} className={isNumber(c.type) ? 'num' : ''}>{c.label}</th>)}</tr></thead>
             <tbody>{rows.map((r, i) => <tr key={i}>{cols.map(c => <td key={c.key} className={isNumber(c.type) ? 'num' : c.type === 'text' ? '' : 'nowrap'}>{cellText(r[c.key], c.type, timezone)}</td>)}</tr>)}</tbody>
             {s.total && <tfoot><tr>{cols.map((c, i) => <td key={c.key} className={isNumber(c.type) ? 'num' : ''}>{i === 0 && s.total![c.key] == null ? 'Total' : cellText(s.total![c.key], c.type, timezone)}</td>)}</tr></tfoot>}
-          </table>
+          </Table>
         </div>
       )}
       {s.rows.length > rows.length && <Button onClick={() => setAll(true)}>Show all {s.rows.length.toLocaleString('en-US')} rows</Button>}

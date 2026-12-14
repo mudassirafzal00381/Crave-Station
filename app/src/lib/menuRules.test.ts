@@ -2,7 +2,7 @@ import type { Deal, MenuData, MenuItem, ModifierGroup } from '../data/types';
 import { dealChoices, dealText, modifierGroupsFor, optionPrice, priceTbdCount } from './menuRules';
 
 const item = (id: number, name: string, category: string, over: Partial<MenuItem> = {}): MenuItem =>
-  ({ id, name, category, price: 50000, salePrice: 0, description: '', img: '', available: true, variants: [], priceTbd: false, updatedAt: '', ...over });
+  ({ id, name, category, price: 50000, salePrice: 0, description: '', img: '', available: true, variants: [], priceTbd: false, favourite: false, updatedAt: '', ...over });
 const L = [{ code: 'L', label: 'Large', price: 170000 }];
 const group = (id: number, categories: string[], active = true, optionActive = true): ModifierGroup => ({
   id, name: `G${id}`, minSelect: 0, maxSelect: 1, categories, sort: id, active,
@@ -10,7 +10,7 @@ const group = (id: number, categories: string[], active = true, optionActive = t
 });
 const part = (id: number, over: Partial<Deal['components'][number]>) =>
   ({ id, dealId: 1, menuItemId: null, category: null, sizeCode: null, qty: 1, label: '', sort: id, active: true, ...over });
-const deal: Deal = { id: 1, name: 'Family', category: 'Deals', price: 300000, available: true, items: ['as printed'], priceTbd: true, updatedAt: '',
+const deal: Deal = { id: 1, name: 'Family', category: 'Deals', price: 300000, available: true, items: ['as printed'], priceTbd: true, favourite: false, updatedAt: '',
   components: [part(1, { category: 'Pizzas', sizeCode: 'L', qty: 2, label: 'Large Pizza' }), part(2, { menuItemId: 9, label: 'Drink' })] };
 const menu = {
   items: [item(1, 'Tikka', 'Pizzas', { variants: L }), item(2, 'Fajita', 'Pizzas', { variants: L }), item(3, 'Small only', 'Pizzas'),

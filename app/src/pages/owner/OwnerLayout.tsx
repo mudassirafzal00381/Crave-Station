@@ -29,7 +29,7 @@ export default function OwnerLayout() {
       <main className="owner-main">
         <ErrorBoundary resetKey={loc.pathname}><Outlet context={live} /></ErrorBoundary>
         <div className="row between small" style={{ padding: '4px 4px 12px' }}>
-          {isStandalone() ? <span /> : <Link to="/tables" className="owner-link">Open the POS</Link>}
+          {isStandalone() ? <span /> : <Link to="/pos" className="owner-link">Open the POS</Link>}
           <Link to="/owner/security" className="owner-link">Security</Link>
           <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>Sign out</button>
         </div>

@@ -120,8 +120,9 @@ export async function seedMonths(db: PGlite, users: SeedUsers, opts: SeedOptions
         p_approval: await approval(cashier, 'refund', b.id, b.total), p_device: 'Counter PC', p_food_prepared: index % 2 === 0 });
     }
     if (index % 5 === 0 && paid[3]) {
-      await rpc(cashier, 'refund_bill', { p_key: uuid(), p_bill_id: paid[3].id, p_amount: 100, p_method: 'cash', p_reason_code: 'late', p_reason_text: '',
-        p_approval: await approval(cashier, 'refund', paid[3].id, 100), p_device: 'Counter PC', p_food_prepared: true });
+      const back = Math.min(100, Number(paid[3].total));   // a small bill cannot give back more than it took
+      await rpc(cashier, 'refund_bill', { p_key: uuid(), p_bill_id: paid[3].id, p_amount: back, p_method: 'cash', p_reason_code: 'late', p_reason_text: '',
+        p_approval: await approval(cashier, 'refund', paid[3].id, back), p_device: 'Counter PC', p_food_prepared: true });
     }
     if (index % 4 === 0) {   // a bill that is void: it may not count anywhere
       const order = await rpc(cashier, 'create_order', { p_key: uuid(), p_order: { order_type: 'Takeaway', lines: [{ itemId: 8005, name: 'x', qty: 2, price: 690 }] }, p_device: 'Counter PC' });

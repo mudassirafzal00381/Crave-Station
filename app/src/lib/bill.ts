@@ -13,9 +13,9 @@ export function unitPrice(basePaisa: number, modifiers: { price: number }[] = []
 }
 
 /** Lines with the same item, size and modifiers merge; others stay apart. */
-export function lineKey(line: Pick<OrderLine, 'name' | 'modifiers' | 'desc'>): string {
+export function lineKey(line: Pick<OrderLine, 'name' | 'modifiers' | 'desc' | 'note'>): string {
   const mods = (line.modifiers ?? []).map(m => `${m.group ?? ''}:${m.name}`).sort().join(',');
-  return `${line.name}|${mods}|${line.desc ?? ''}`;
+  return `${line.name}|${mods}|${line.desc ?? ''}${line.note ? `|${line.note}` : ''}`;
 }
 
 export function mergeLines(lines: OrderLine[]): OrderLine[] {

@@ -10,6 +10,7 @@ import { Field, Input } from '../ui/Field';
 import { QueryState } from '../ui/QueryState';
 import { StaffNav } from '../ui/SubNav';
 import { toastError } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const STATUS: [Attendance, string][] = [['present', 'Present'], ['late', 'Late'], ['absent', 'Absent']];
 
@@ -36,7 +37,7 @@ export default function AttendancePage() {
       </div>
       <QueryState isLoading={employees.isLoading || rows.isLoading} error={employees.error ?? rows.error} onRetry={() => { void employees.refetch(); void rows.refetch(); }}>
         {(employees.data ?? []).filter(e => e.active).length === 0 ? <p className="muted">Add the employees first (Employees and salary).</p> : (
-          <div className="card" style={{ overflowX: 'auto' }}><table className="list">
+          <div className="card"><Table>
             <thead><tr><th>Employee</th><th>{date}</th><th>Month {month}</th></tr></thead>
             <tbody>
               {employees.data!.filter(e => e.active).map(e => {
@@ -54,7 +55,7 @@ export default function AttendancePage() {
                 );
               })}
             </tbody>
-          </table></div>
+          </Table></div>
         )}
       </QueryState>
     </div>

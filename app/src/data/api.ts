@@ -135,7 +135,7 @@ export async function retireCategory(id: number): Promise<void> {
   check(await db.from('menu_categories').update({ deleted_at: nowIso() }).eq('id', id).select('id'));
 }
 
-export async function saveMenuItem(i: Omit<MenuItem, 'updatedAt'> & { isNew: boolean }): Promise<void> {
+export async function saveMenuItem(i: Omit<MenuItem, 'updatedAt' | 'favourite'> & { isNew: boolean }): Promise<void> {
   const row = {
     name: i.name.trim(), cat: i.category, price: toRupees(i.price), discount: toRupees(i.salePrice),
     desc_text: i.description, img: i.img, available: i.available, variants: variantsToJson(i.variants),
@@ -202,6 +202,12 @@ export async function saveDeal(d: {
   }
 }
 
+/** The star of an item or deal (migration 0030). */
+export async function setFavourite(a: { kind: 'item' | 'deal'; id: number; favourite: boolean }): Promise<void> {
+  const row = { favourite: a.favourite };
+  check(a.kind === 'item' ? await db.from('menu_items').update(row).eq('id', a.id).select('id') : await db.from('deals').update(row).eq('id', a.id).select('id'));
+}
+
 export async function retireDeal(id: number): Promise<void> {
   check(await db.from('deals').update({ deleted_at: nowIso() }).eq('id', id).select('id'));
 }
@@ -230,6 +236,9 @@ export function validateNewOrder(o: NewOrder): string | null {
   return null;
 }
 
+/** What the cashier typed for one line goes to the kitchen with the description of the line. */
+const withNote = ({ note, ...l }: OrderLine): OrderLine => (note?.trim() ? { ...l, desc: [l.desc, note.trim()].filter(Boolean).join(' — ') } : l);
+
 /** The key was already used for a different cart: the first send had arrived after all. */
 export class AlreadySentError extends Error {
   order: Order;
@@ -246,6 +255,7 @@ export class AlreadySentError extends Error {
 export async function submitOrder(o: NewOrder, key: string): Promise<Order> {
   const problem = validateNewOrder(o);
   if (problem) throw new Error(problem);
+  o = { ...o, lines: o.lines.map(withNote) };
   const tableId = o.orderType === 'Dine-in' ? o.tableId : null;
   const delivery = o.orderType === 'Delivery';
   const total = computeBill({ lines: o.lines }).sub;

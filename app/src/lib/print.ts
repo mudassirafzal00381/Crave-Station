@@ -54,8 +54,9 @@ export async function printHtml(html: string, target: PrintTarget = 'receipt'): 
     setTimeout(resolve, 1500);
   });
   try {
-    frame.contentWindow?.focus();
+    // No focus() on the hidden frame: the keys of the till would go there and do nothing.
     frame.contentWindow?.print();
+    window.focus();
   } finally {
     setTimeout(() => frame.remove(), 60_000);
   }

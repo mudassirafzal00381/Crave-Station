@@ -2,7 +2,7 @@
 // database of db/harness.ts behind it (see mockSupabase.ts).
 import { expect, test } from '@playwright/test';
 import { CASHIER, MANAGER, MockSupabase, OWNER } from './mockSupabase';
-import { managerApproves, nav, ownerSignIn, pinLogin, signIn, takeawayOrder } from './steps';
+import { confirm, discount, group, managerApproves, nav, openPay, ownerSignIn, paid, papers, payCash, pinLogin, screens, send, signIn, signOut, table, takeawayOrder, tap } from './steps';
 
 test('wrong PIN is refused', async ({ page }) => {
   await MockSupabase.start(page);
@@ -14,8 +14,7 @@ test('wrong PIN is refused', async ({ page }) => {
 test('sign out ends the session on this device only', async ({ page }) => {
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await signOut(page);
   expect(mock.logoutScopes).toEqual(['local']);
 });
 
@@ -36,31 +35,32 @@ test('dine-in → kitchen → bill with a big discount approved by the manager �
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   // A cashier does not see the manager screens.
-  for (const l of ['Menu', 'Staff', 'Reports']) await expect(page.getByRole('link', { name: l, exact: true })).toHaveCount(0);
+  expect(await screens(page)).toEqual(['Order screen', 'Bills', 'Shift', 'Losses']);
 
-  await page.getByRole('button', { name: 'Table 2, free' }).click();
-  await expect(page.getByLabel('Table')).toHaveValue('2');
-  await page.getByRole('tab', { name: 'Test Pizza' }).click();
-  await page.getByRole('button', { name: /Chicken Tikka Pizza/ }).click();
+  await table(page, 'Table 2, free');
+  await expect(page.getByTestId('cart').getByRole('heading', { name: 'Table 2' })).toBeVisible();
+  await group(page, 'Test Pizza');
+  await tap(page, /Chicken Tikka Pizza/);
   await page.getByRole('dialog').getByRole('button', { name: /Medium/ }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  await page.getByRole('button', { name: /Zinger Burger/ }).click();
+  await group(page, 'Test Burgers');
+  await tap(page, /Zinger Burger/);
   await expect(page.getByTestId('cart-subtotal')).toHaveText('Rs. 1,750');
-  await page.getByRole('button', { name: 'Send to kitchen' }).click();
-  await expect(page.getByRole('button', { name: 'Table 2, occupied' })).toBeVisible();
+  await send(page);
 
-  await nav(page, 'Kitchen');
+  await page.getByRole('button', { name: /^Kitchen/ }).click();
   const ticket = page.getByTestId('kitchen-ticket').filter({ hasText: 'TABLE 2' });
   await ticket.getByRole('button', { name: 'Start preparing' }).click();
   await ticket.getByRole('button', { name: 'Mark ready ✓' }).click();
   await expect.poll(async () => (await mock.sql('select status from orders'))[0]?.status).toBe('ready');
 
   // 250 of 1,750 is above the 10% limit: reason and manager PIN.
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').filter({ hasText: 'Table 2' }).click();
+  await page.keyboard.press('Escape');
+  await table(page, 'Table 2, occupied');
+  await openPay(page);
+  await page.getByRole('button', { name: '% Discount' }).click();
   await page.getByLabel('Discount (Rs.)').fill('250');
   await expect(page.getByTestId('bill-total')).toHaveText('Rs. 1,500');
-  const settle = page.getByRole('button', { name: 'Settle & show receipt' });
+  const settle = page.getByRole('button', { name: 'Confirm ✓' });
   await expect(settle).toBeDisabled();
   await page.getByLabel('Reason').selectOption('regular_customer');
   await page.getByLabel('Cash received (Rs.)').fill('2000');
@@ -71,10 +71,14 @@ test('dine-in → kitchen → bill with a big discount approved by the manager �
   expect(await mock.sql('select id from bills')).toHaveLength(0);
   await managerApproves(page, 'Approve and make bill');
 
-  await expect(page).toHaveURL(/\/receipt\//);
-  const receipt = page.frameLocator('[data-testid="receipt-frame"]').locator('body');
-  for (const text of ['Crave Station', 'Discount', '1,500', 'Paid by Cash', 'Change']) await expect(receipt).toContainText(text);
-  await expect(receipt).not.toContainText('DUPLICATE');
+  // Back on the empty order screen with the change to give, and the receipt is printed by itself.
+  await paid(page);
+  await expect(page.getByTestId('last-change')).toHaveText('Rs. 500');
+  await expect(page.getByTestId('cart-line')).toHaveCount(0);
+  await expect.poll(async () => (await papers(page)).length).toBe(1);
+  const receipt = (await papers(page))[0]!;
+  for (const text of ['Crave Station', 'Discount', '1,500', 'Paid by Cash', 'Change']) expect(receipt).toContain(text);
+  expect(receipt).not.toContain('DUPLICATE');
 
   const [bill] = await mock.sql('select invoice_no, total::float, discount::float, status, cashier_name, table_id::int from bill_list');
   expect(bill).toMatchObject({ total: 1500, discount: 250, status: 'paid', cashier_name: CASHIER.name, table_id: 2 });
@@ -87,14 +91,15 @@ test('cancel an item, split payment, then a refund in the bill history', async (
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
+  await table(page, /Takeaway/);
 
   // The fries are cancelled with the manager's PIN; the record stays.
   await page.getByRole('button', { name: 'Cancel items' }).click();
   await page.getByRole('button', { name: 'Cancel Fries' }).click();
   await page.getByRole('dialog').getByLabel('Reason').selectOption('customer_changed_mind');
   await managerApproves(page, 'Cancel these items');
+  await expect(page.getByTestId('cart-total')).toHaveText('Rs. 750');
+  await openPay(page);
   await expect(page.getByTestId('bill-total')).toHaveText('Rs. 750');
 
   await page.getByRole('button', { name: 'Split payment' }).click();
@@ -102,9 +107,9 @@ test('cancel an item, split payment, then a refund in the bill history', async (
   await page.getByLabel('Method 2', { exact: true }).selectOption('easypaisa');
   await expect(page.getByTestId('split-left')).toHaveText('Left: Rs. 250');
   await page.getByLabel('Amount 2').fill('250');
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  const receipt = page.frameLocator('[data-testid="receipt-frame"]').locator('body');
-  await expect(receipt).toContainText('Paid by Easypaisa');
+  await confirm(page);
+  await paid(page);
+  await expect.poll(async () => (await papers(page)).join()).toContain('Paid by Easypaisa');
 
   await nav(page, 'Bills');
   await page.getByTestId('bill-row').getByRole('link').click();
@@ -131,7 +136,8 @@ test('cancel an item, split payment, then a refund in the bill history', async (
   ]);
 
   // Opened again, the receipt is a copy.
-  await page.getByRole('link', { name: 'Receipt copy' }).click();
+  await page.getByRole('button', { name: 'Receipt copy' }).click();
+  const receipt = page.frameLocator('[data-testid="receipt-frame"]').locator('body');
   await expect(receipt).toContainText('DUPLICATE');
   await expect(receipt).toContainText('Refunded');
 });
@@ -140,9 +146,11 @@ test('bill made first and paid later; a void bill stays in the history', async (
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByRole('button', { name: 'Make bill, take payment later' }).click();
+  await openPay(page);
+  await page.getByRole('button', { name: 'Print bill, pay later' }).click();
+  await expect(page.getByTestId('last-done')).toContainText('0001 printed');
+  await nav(page, 'Bills');
+  await page.getByTestId('bill-row').getByRole('link').click();
   await expect(page.getByTestId('bill-status')).toHaveText('Not paid');
 
   await page.getByRole('button', { name: 'Void' }).click();
@@ -150,18 +158,18 @@ test('bill made first and paid later; a void bill stays in the history', async (
   await page.getByRole('dialog').getByLabel(/Keep the order open/).check();
   await managerApproves(page, 'Void this bill');
   await expect(page.getByTestId('bill-status')).toHaveText('Void');
-  await expect(page.getByRole('button', { name: 'Settle & show receipt' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Take payment' })).toHaveCount(0);
 
-  // The corrected bill gets the next number; this time it is paid from the list.
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByRole('button', { name: 'Make bill, take payment later' }).click();
-  await expect(page.getByTestId('bill-status')).toHaveText('Not paid');
-  await nav(page, 'Billing');
-  await page.getByTestId('unpaid-bill').click();
+  // The corrected bill gets the next number; this time it is paid from the table map.
+  await nav(page, 'Order screen');
+  await table(page, /Takeaway/);
+  await openPay(page);
+  await page.getByRole('button', { name: 'Print bill, pay later' }).click();
+  await expect(page.getByTestId('last-done')).toContainText('0002 printed');
+  await table(page, /not paid/);
   await page.getByRole('button', { name: 'JazzCash' }).click();
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
+  await confirm(page);
+  await paid(page);
   expect(await mock.sql(`select right(invoice_no, 4) n, status from bill_list order by day_seq`)).toEqual([{ n: '0001', status: 'void' }, { n: '0002', status: 'paid' }]);
   await nav(page, 'Bills');
   await expect(page.getByTestId('bill-row')).toHaveCount(2);
@@ -171,12 +179,9 @@ test('connection lost while settling: the cashier goes on, and it stays one bill
   const mock = await MockSupabase.start(page);
   await signIn(page, CASHIER);
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
   mock.loseAnswerOf = 'sync_push';
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  // The bill did arrive, only its answer got lost: the receipt shows the number of the device, and the same key is sent again.
-  await expect(page).toHaveURL(/\/receipt\//);
+  await payCash(page);
+  // The bill did arrive, only its answer got lost: the receipt has the number of the device, and the same key is sent again.
   await expect(page.getByTestId('pending')).toHaveCount(0, { timeout: 20_000 });
   expect((await mock.sql('select (select count(*)::int from bills) b, (select count(*)::int from payments) p'))[0]).toEqual({ b: 1, p: 1 });
 });
@@ -185,12 +190,10 @@ test('manager: report per cashier and day close', async ({ page }) => {
   const mock = await MockSupabase.start(page);
   await signIn(page, MANAGER);
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByLabel('Discount (Rs.)').fill('100');
-  await page.getByLabel('Reason').selectOption('promotion');
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
+  await openPay(page);
+  await discount(page, '100', 'promotion');
+  await confirm(page);
+  await paid(page);
 
   await nav(page, 'Reports');
   await expect(page.getByTestId('day-sales')).toHaveText('Rs. 900');
@@ -239,13 +242,11 @@ test('owner sets an approval PIN and the discount limit', async ({ page }) => {
 
   // From now on the owner can approve with it: 100 of 1,000 is above the new 5% limit.
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await page.getByLabel('Discount (Rs.)').fill('100');
-  await page.getByLabel('Reason').selectOption('promotion');
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
+  await openPay(page);
+  await discount(page, '100', 'promotion');
+  await confirm(page);
   await page.getByLabel('Approved by').selectOption({ label: 'BOSS (Owner)' });
   await managerApproves(page, 'Approve and make bill', '6402');
-  await expect(page).toHaveURL(/\/receipt\//);
+  await paid(page);
   expect((await mock.sql('select approved_by_name from bill_adjustments'))[0]!.approved_by_name).toBe(OWNER.name);
 });

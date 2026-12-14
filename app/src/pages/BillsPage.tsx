@@ -14,6 +14,7 @@ import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
 import { QueryState } from '../ui/QueryState';
 import { useMoney } from '../ui/money';
+import { Table } from '../ui/Table';
 
 export function BillsPage() {
   const { profile } = useAuth();
@@ -34,9 +35,9 @@ export function BillsPage() {
       </div>
       {profile?.role === 'cashier' && <p className="small muted">Cashiers see the bills of the last 24 hours.</p>}
       <QueryState isLoading={bills.isLoading} error={bills.error} onRetry={() => void bills.refetch()}>
-        <div className="card" style={{ overflowX: 'auto' }}>
+        <div className="card">
           {list.length === 0 ? <p className="muted center">No bills found.</p> : (
-            <table className="list">
+            <Table>
               <thead><tr><th>Bill</th><th>Time</th><th>Type</th><th>Cashier</th><th>Paid by</th><th className="right">Discount</th><th className="right">Total</th><th>Status</th></tr></thead>
               <tbody>
                 {list.map(b => (
@@ -52,7 +53,7 @@ export function BillsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
       </QueryState>

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { CASHIER, MANAGER, MockSupabase } from './mockSupabase';
-import { nav, pinLogin, signIn, signOut } from './steps';
+import { group, nav, payCash, pinLogin, signIn, signOut, tap } from './steps';
 
 const BURGER = 9201, BURGER_PRICE = 550;
 
@@ -53,19 +53,16 @@ async function internet(mock: MockSupabase, context: BrowserContext, on: boolean
 
 /** Takeaway, paid in cash, with the kitchen ticket printed on this device. */
 async function sell(page: Page, qty: number) {
-  await nav(page, 'Tables');
-  await page.getByRole('button', { name: '+ Takeaway' }).click();
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
-  for (let i = 0; i < qty; i++) await page.getByRole('button', { name: /Zinger Burger/ }).first().click();
+  if (!/\/pos$/.test(page.url())) await nav(page, 'Order screen');
+  await group(page, 'Test Burgers');
+  for (let i = 0; i < qty; i++) await tap(page, /Zinger Burger/);
   await page.getByRole('button', { name: 'Send to kitchen' }).click();
   await page.getByRole('button', { name: 'Print kitchen ticket' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').click();
-  await expect(page.getByTestId('bill-total')).toHaveText(`Rs. ${(qty * BURGER_PRICE).toLocaleString('en-US')}`);
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
-  await page.getByRole('button', { name: 'Print receipt' }).click();
+  const before = (await papers(page)).length;
+  await payCash(page);
+  await expect(page.getByTestId('last-done')).toContainText(`Rs. ${(qty * BURGER_PRICE).toLocaleString('en-US')}`);
+  await expect.poll(async () => (await papers(page)).length).toBe(before + 1);   // the receipt comes by itself
 }
 const count = async (mock: MockSupabase, from: string) => (await mock.sql<{ n: number }>(`select count(*)::int n from ${from}`))[0]!.n;
 
@@ -86,7 +83,7 @@ test('20 bills without internet, the page dies while they are sent: exactly 20 b
   const qty = (i: number) => (i % 3) + 1;
   for (let i = 1; i <= 20; i++) {
     await sell(page, qty(i));
-    await expect(page.getByRole('heading', { name: `Receipt A-${String(i).padStart(4, '0')}` })).toBeVisible();
+    await expect(page.getByTestId('last-done')).toContainText(`A-${String(i).padStart(4, '0')}`);
   }
   await nav(page, 'Shift');
   await page.getByRole('button', { name: 'Cash expense' }).click();
@@ -213,8 +210,7 @@ test('signing in without internet: only with a PIN used here today; sent when th
   expect(await mock.sql('select cashier_name, total::float from bills')).toEqual([{ cashier_name: CASHIER.name, total: 550 }]);
   // The owner hears about the old price, and this device now has the new one.
   expect(await mock.sql("select amount::float from owner_alerts where kind = 'offline_price'")).toEqual([{ amount: -50 }]);
-  await nav(page, 'Take Order');
-  await page.getByRole('tab', { name: 'Test Burgers' }).click();
+  await group(page, 'Test Burgers');
   await expect(page.getByRole('button', { name: /Zinger Burger/ })).toContainText('600');
 });
 

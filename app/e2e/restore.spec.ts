@@ -3,7 +3,7 @@
 // restored into an empty Postgres by the code GitHub runs (backup/lib.mjs).
 import { expect, test } from '@playwright/test';
 import { CASHIER, MockSupabase, totp } from './mockSupabase';
-import { nav, ownerPassword, signIn, takeawayOrder } from './steps';
+import { nav, ownerPassword, payCash, signIn, takeawayOrder } from './steps';
 
 test.setTimeout(240_000);
 
@@ -29,10 +29,7 @@ test('the app runs on a restored backup: owner, old bills, and a new sale', asyn
   await page.goto('/login');
   await signIn(page, CASHIER);
   await takeawayOrder(page);
-  await nav(page, 'Billing');
-  await page.getByTestId('open-bill').last().click();
-  await page.getByRole('button', { name: 'Settle & show receipt' }).click();
-  await expect(page).toHaveURL(/\/receipt\//);
+  await payCash(page);
   await expect.poll(async () => (await mock.sql<{ n: number }>('select count(*)::int as n from bills'))[0]!.n).toBe(old!.n + 1);
   const [sale] = await mock.sql<{ seq: number; total: number }>('select day_seq as seq, total::float as total from bills order by created_at desc limit 1');
   expect(sale!.seq).toBe(old!.seq + 1);

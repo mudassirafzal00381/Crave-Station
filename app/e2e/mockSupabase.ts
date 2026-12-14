@@ -121,6 +121,21 @@ const ident = (s: string) => {
 const ARRAYS = new Set(['p_categories', 'p_skip']);
 const RESERVED = new Set(['select', 'order', 'limit', 'offset']);
 
+/** No test may ever reach a printer of this PC: what would be printed is kept as text, see papers() in steps.ts. */
+const noPrinter = () => {
+  const real = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!.get!;
+  Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get(this: HTMLIFrameElement) {
+    const w = real.call(this) as Window | null;
+    const text = this.srcdoc;
+    if (w && text) w.print = () => {
+      const papers = JSON.parse(localStorage.getItem('e2e-prints') ?? '[]') as string[];
+      localStorage.setItem('e2e-prints', JSON.stringify([...papers, new DOMParser().parseFromString(text, 'text/html').body.innerText.replace(/\s+/g, ' ')]));
+    };
+    return w;
+  } });
+  window.print = () => undefined;
+};
+
 export class MockSupabase {
   /** Scope of every sign-out request ('local' = this device only). */
   logoutScopes: (string | null)[] = [];
@@ -152,6 +167,7 @@ export class MockSupabase {
 
   /** One more browser on the same database. */
   async attach(page: Page): Promise<void> {
+    await page.addInitScript(noPrinter);
     await page.route(`${MOCK_SUPABASE_URL}/**`, route => this.handle(route));
     await page.routeWebSocket(/\/realtime\/v1\/websocket/, ws => this.socket(ws));
   }
@@ -229,6 +245,10 @@ export class MockSupabase {
         const set = Object.keys(body).map(k => `${ident(k)} = r.${ident(k)}`).join(', ');
         return await json(200, await as(this.db, user, `update public.business_settings b set ${set}
           from jsonb_populate_record(null::public.business_settings, $1) r where b.id = 1 returning b.id`, [JSON.stringify(body)]));
+      }
+      if (/^\/rest\/v1\/(menu_items|deals)$/.test(url.pathname) && req.method() === 'PATCH') {
+        const { favourite } = req.postDataJSON() as { favourite: boolean };
+        return await json(200, await as(this.db, user, `update public.${ident(url.pathname.slice(9))} set favourite = $1 where id = $2 returning id`, [favourite, Number(url.searchParams.get('id')!.slice(3))]));
       }
       return await json(404, { message: `mock: no handler for ${req.method()} ${url.pathname}` });
     } catch (e) {

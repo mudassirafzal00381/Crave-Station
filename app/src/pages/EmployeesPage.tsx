@@ -18,6 +18,7 @@ import { QueryState } from '../ui/QueryState';
 import { ReasonPrompt } from '../ui/ReasonPrompt';
 import { StaffNav } from '../ui/SubNav';
 import { toast } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const useSave = <T,>(fn: (v: T) => Promise<unknown>, done: () => void) => {
   const qc = useQueryClient();
@@ -108,7 +109,7 @@ function HistoryModal({ employee, onClose }: { employee: Employee; onClose: () =
     <Modal title={`Payments of ${employee.name}`} onClose={onClose} wide>
       <QueryState isLoading={q.isLoading} error={q.error} onRetry={() => void q.refetch()}>
         {(q.data ?? []).length === 0 ? <p className="muted">No payments yet.</p> : (
-          <div style={{ overflowX: 'auto' }}><table className="list">
+          <div><Table>
             <thead><tr><th>Day</th><th>What</th><th className="right">Paid</th><th className="right">Advance deducted</th><th>How</th><th>Note</th><th>By</th><th></th></tr></thead>
             <tbody>
               {q.data!.map(p => (
@@ -120,7 +121,7 @@ function HistoryModal({ employee, onClose }: { employee: Employee; onClose: () =
                 </tr>
               ))}
             </tbody>
-          </table></div>
+          </Table></div>
         )}
       </QueryState>
     </Modal>
@@ -154,7 +155,7 @@ export default function EmployeesPage() {
       </div>
       <QueryState isLoading={employees.isLoading || paid.isLoading} error={employees.error ?? paid.error} onRetry={() => { void employees.refetch(); void paid.refetch(); }}>
         {list.length === 0 ? <p className="muted">No employees yet. Add everybody who gets a salary, also those who do not use this app.</p> : (
-          <div className="card" style={{ overflowX: 'auto' }}><table className="list">
+          <div className="card"><Table>
             <thead><tr><th>Name</th><th className="right">Salary</th><th className="right">Paid {month}</th><th className="right">Still due</th><th className="right">Open advance</th><th></th></tr></thead>
             <tbody>
               {list.map(e => {
@@ -179,7 +180,7 @@ export default function EmployeesPage() {
               <tr><td><strong>Total</strong></td><td className="right"><strong>{money(sum(e => e.salary))}</strong></td><td className="right"><strong>{money(sum(e => paidOf(e.id)))}</strong></td>
                 <td className="right"><strong>{money(sum(e => Math.max(0, e.salary - paidOf(e.id))))}</strong></td><td className="right"><strong>{money(sum(e => e.advance))}</strong></td><td></td></tr>
             </tbody>
-          </table></div>
+          </Table></div>
         )}
       </QueryState>
       {open?.what === 'new' && <EmployeeModal onClose={done} />}

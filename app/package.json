@@ -11,7 +11,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:coverage": "node scripts/coverage.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project chromium --project offline && playwright test --project speed --workers=1",
     "demo": "node scripts/demo.mjs"
   },
   "dependencies": {

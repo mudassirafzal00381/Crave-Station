@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  retireCategory, retireDeal, retireMenuItem, saveCategory, saveDeal, saveMenuItem, saveModifierGroup, saveModifierOption, saveSize,
+  retireCategory, retireDeal, retireMenuItem, saveCategory, saveDeal, saveMenuItem, saveModifierGroup, saveModifierOption, saveSize, setFavourite,
   type DealComponentDraft,
 } from '../data/api';
 import { keys, useCosts, useMenu } from '../data/queries';
@@ -21,6 +21,7 @@ import { QueryState } from '../ui/QueryState';
 import { RecipeModal, type RecipeTarget } from '../ui/RecipeModal';
 import { useMoney } from '../ui/money';
 import { toast, toastError } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 type Tab = 'items' | 'categories' | 'sizes' | 'modifiers' | 'deals';
 const rs = (p: number) => (p ? String(toRupees(p)) : '');
@@ -77,7 +78,7 @@ function ItemEditor({ menu, item, onClose }: { menu: MenuData; item: MenuItem | 
   return (
     <Modal title={item ? `Edit ${item.name}` : 'New menu item'} onClose={onClose} wide>
       <div className="stack">
-        <div className="grid" style={{ gridTemplateColumns: '2fr 1fr' }}>
+        <div className="form-grid">
           <Field label="Name"><Input value={f.name} maxLength={80} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Category">
             <Select value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>
@@ -98,7 +99,7 @@ function ItemEditor({ menu, item, onClose }: { menu: MenuData; item: MenuItem | 
             ))}
           </div>
         ) : (
-          <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <div className="form-grid">
             <Field label="Price"><Input inputMode="decimal" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} /></Field>
             <Field label="Sale price (optional, replaces price)"><Input inputMode="decimal" value={f.salePrice} onChange={e => setF({ ...f, salePrice: e.target.value })} /></Field>
           </div>
@@ -128,7 +129,7 @@ function ItemsTab({ menu }: { menu: MenuData }) {
         return (
           <div key={c.id} className="card">
             <h2>{c.name}</h2>
-            <table className="list"><tbody>
+            <Table><tbody>
               {items.map(i => (
                 <tr key={i.id} data-testid="menu-item">
                   <td><strong>{i.name}</strong>{!i.available && <span className="badge" style={{ marginLeft: 6 }}>Off</span>}
@@ -137,19 +138,28 @@ function ItemsTab({ menu }: { menu: MenuData }) {
                     <div key={v.code || v.label} data-testid="cost-line"><strong>{v.code || v.label} {money(v.price)}</strong> · <CostText kind="item" id={i.id} size={v.code} /></div>
                   ))}</td>
                   <td className="right"><div className="row" style={{ justifyContent: 'flex-end' }}>
+                    <StarButton kind="item" id={i.id} name={i.name} on={i.favourite} />
                     <Button onClick={() => setRecipe({ kind: 'item', id: i.id, name: i.name, sizes: i.variants.length ? i.variants : [{ code: '', label: '' }] })}>Recipe</Button>
                     <Button onClick={() => setEdit(i)}>Edit</Button>
                     <Button variant="danger" onClick={() => { if (window.confirm(`Remove ${i.name} from the menu?`)) retire.mutate(i.id); }}>Remove</Button>
                   </div></td>
                 </tr>
               ))}
-            </tbody></table>
+            </tbody></Table>
           </div>
         );
       })}
       {recipe && <RecipeModal target={recipe} onClose={() => setRecipe(null)} />}
       {edit && <ItemEditor menu={menu} item={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
     </div>
+  );
+}
+
+/** Puts an item or deal in the first group of the order screen. */
+function StarButton({ kind, id, name, on }: { kind: 'item' | 'deal'; id: number; name: string; on: boolean }) {
+  const save = useSave(setFavourite);
+  return (
+    <Button selected={on} busy={save.isPending} aria-label={`Favourite: ${name}`} onClick={() => save.mutate({ kind, id, favourite: !on })}>{on ? '★ Favourite' : '☆ Favourite'}</Button>
   );
 }
 
@@ -165,7 +175,7 @@ function CategoriesTab({ menu }: { menu: MenuData }) {
         <Input placeholder="New category name" value={name} maxLength={60} onChange={e => setName(e.target.value)} aria-label="New category name" />
         <Button variant="primary" busy={save.isPending} disabled={!name.trim()} onClick={() => save.mutate({ name })}>Add</Button>
       </div>
-      <table className="list"><tbody>
+      <Table><tbody>
         {menu.categories.map(c => (
           <tr key={c.id}>
             <td>{editing?.id === c.id
@@ -181,7 +191,7 @@ function CategoriesTab({ menu }: { menu: MenuData }) {
             </div></td>
           </tr>
         ))}
-      </tbody></table>
+      </tbody></Table>
     </div>
   );
 }
@@ -192,7 +202,7 @@ function SizesTab({ menu }: { menu: MenuData }) {
   const save = useSave(({ s, isNew }: { s: MenuSize; isNew: boolean }) => saveSize(s, isNew), () => setDraft({ code: '', label: '', inches: '', sort: '' }));
   return (
     <div className="card stack">
-      <table className="list">
+      <Table>
         <thead><tr><th>Code</th><th>Label</th><th>Inches</th><th>Active</th></tr></thead>
         <tbody>
           {menu.sizes.map(s => (
@@ -200,8 +210,8 @@ function SizesTab({ menu }: { menu: MenuData }) {
               <td><Check label={s.active ? 'Yes' : 'No'} checked={s.active} onChange={e => save.mutate({ s: { ...s, active: e.target.checked }, isNew: false })} /></td></tr>
           ))}
         </tbody>
-      </table>
-      <div className="grid" style={{ gridTemplateColumns: '1fr 2fr 1fr 1fr auto', alignItems: 'end' }}>
+      </Table>
+      <div className="form-grid">
         <Field label="Code"><Input value={draft.code} maxLength={4} onChange={e => setDraft({ ...draft, code: e.target.value.toUpperCase() })} /></Field>
         <Field label="Label"><Input value={draft.label} onChange={e => setDraft({ ...draft, label: e.target.value })} /></Field>
         <Field label="Inches"><Input inputMode="decimal" value={draft.inches} onChange={e => setDraft({ ...draft, inches: e.target.value })} /></Field>
@@ -294,9 +304,9 @@ function ModifiersTab({ menu }: { menu: MenuData }) {
           <div className="row between wrap">
             <div><h2 style={{ margin: 0 }}>{g.name} {!g.active && <span className="badge">Off</span>}</h2>
               <span className="small muted">{g.maxSelect === 1 ? 'choose one' : g.maxSelect ? `up to ${g.maxSelect}` : 'any'} · {g.categories.join(', ') || 'no category'}</span></div>
-            <div className="row"><Button onClick={() => setGroupEdit(g)}>Edit group</Button><Button onClick={() => setOptEdit({ group: g, option: null })}>+ Option</Button></div>
+            <div className="row wrap"><Button onClick={() => setGroupEdit(g)}>Edit group</Button><Button onClick={() => setOptEdit({ group: g, option: null })}>+ Option</Button></div>
           </div>
-          <table className="list"><tbody>
+          <Table><tbody>
             {g.options.map(o => (
               <tr key={o.id}>
                 <td>{o.name} {!o.active && <span className="badge">Off</span>} {o.priceTbd && <span className="badge badge-amber">PRICE_TBD</span>}</td>
@@ -309,7 +319,7 @@ function ModifiersTab({ menu }: { menu: MenuData }) {
                 </div></td>
               </tr>
             ))}
-          </tbody></table>
+          </tbody></Table>
         </div>
       ))}
       {recipe && <RecipeModal target={recipe} onClose={() => setRecipe(null)} />}
@@ -338,14 +348,14 @@ function DealEditor({ menu, deal, onClose }: { menu: MenuData; deal: Deal | null
   return (
     <Modal title={deal ? `Edit ${deal.name}` : 'New deal'} onClose={onClose} wide>
       <div className="stack">
-        <div className="grid" style={{ gridTemplateColumns: '2fr 1fr 1fr' }}>
+        <div className="form-grid">
           <Field label="Name"><Input value={f.name} maxLength={80} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Category"><Input value={f.category} onChange={e => setF({ ...f, category: e.target.value })} /></Field>
           <Field label="Deal price"><Input inputMode="decimal" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} /></Field>
         </div>
         <h3>What the deal includes</h3>
         {parts.map((p, i) => (
-          <div key={i} className="grid" style={{ gridTemplateColumns: '2fr 1fr 80px 2fr auto', alignItems: 'end' }}>
+          <div key={i} className="form-grid">
             <Field label="Item">
               <Select value={p.menuItemId != null ? String(p.menuItemId) : `cat:${p.category ?? ''}`} onChange={e => pickTarget(i, e.target.value)}>
                 <optgroup label="Any item of a category">{menu.categories.map(c => <option key={c.id} value={`cat:${c.name}`}>Any {c.name}</option>)}</optgroup>
@@ -386,19 +396,20 @@ function DealsTab({ menu }: { menu: MenuData }) {
   return (
     <div className="stack">
       <div><Button variant="primary" size="lg" onClick={() => setEdit('new')}>+ New deal</Button></div>
-      <div className="card"><table className="list"><tbody>
+      <div className="card"><Table><tbody>
         {menu.deals.map(d => (
           <tr key={d.id}>
             <td><strong>{d.name}</strong> {d.priceTbd && <span className="badge badge-amber">PRICE_TBD</span>}
               <div className="small muted">{(d.components.filter(c => c.active).map(c => `${c.qty > 1 ? c.qty + '× ' : ''}${c.label}`).join(' + ')) || d.items.join(' + ')}</div></td>
             <td className="small"><strong>{money(d.price)}</strong> · <CostText kind="deal" id={d.id} size="" /></td>
             <td className="right"><div className="row" style={{ justifyContent: 'flex-end' }}>
+              <StarButton kind="deal" id={d.id} name={d.name} on={d.favourite} />
               <Button onClick={() => setEdit(d)}>Edit</Button>
               <Button variant="danger" onClick={() => { if (window.confirm(`Remove deal ${d.name}?`)) retire.mutate(d.id); }}>Remove</Button>
             </div></td>
           </tr>
         ))}
-      </tbody></table></div>
+      </tbody></Table></div>
       {edit && <DealEditor menu={menu} deal={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
     </div>
   );

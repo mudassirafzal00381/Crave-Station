@@ -14,6 +14,7 @@ import { QueryState } from '../ui/QueryState';
 import { StockReports } from '../ui/StockReports';
 import { useMoney } from '../ui/money';
 import { toast } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 function CloseDayModal({ date, onClose }: { date: string; onClose: () => void }) {
   const qc = useQueryClient();
@@ -94,7 +95,7 @@ export default function ReportsPage() {
         </QueryState>
       </section>
 
-      <section className="card stack" aria-label="Per cashier" style={{ overflowX: 'auto' }}>
+      <section className="card stack" aria-label="Per cashier">
         <h2>Voids, refunds and discounts per cashier</h2>
         <div className="row wrap">
           <Field label="From"><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
@@ -102,7 +103,7 @@ export default function ReportsPage() {
         </div>
         <QueryState isLoading={report.isLoading} error={report.error} onRetry={() => void report.refetch()}>
           {(report.data ?? []).length === 0 ? <p className="muted">Nothing in these days.</p> : (
-            <table className="list">
+            <Table>
               <thead><tr><th>Day</th><th>Cashier</th><th>Voids</th><th>Refunds</th><th>Discounts</th><th>Cancelled items</th></tr></thead>
               <tbody>
                 {report.data!.map((r, i) => (
@@ -112,18 +113,18 @@ export default function ReportsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </QueryState>
       </section>
 
       <StockReports from={from} to={to} />
 
-      <section className="card stack" aria-label="Closed days" style={{ overflowX: 'auto' }}>
+      <section className="card stack" aria-label="Closed days">
         <h2>Closed days</h2>
         <QueryState isLoading={closes.isLoading} error={closes.error} onRetry={() => void closes.refetch()}>
           {(closes.data ?? []).length === 0 ? <p className="muted">No day has been closed yet.</p> : (
-            <table className="list">
+            <Table>
               <thead><tr><th>Day</th><th>Bills</th><th className="right">Sales</th><th className="right">Refunds</th><th className="right">Cash</th><th>Closed by</th><th>Note</th></tr></thead>
               <tbody>
                 {closes.data!.map(c => (
@@ -133,7 +134,7 @@ export default function ReportsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </QueryState>
       </section>

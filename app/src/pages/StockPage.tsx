@@ -17,6 +17,7 @@ import { useMoney } from '../ui/money';
 import { QueryState } from '../ui/QueryState';
 import { StockNav } from '../ui/StockNav';
 import { toast } from '../ui/toast';
+import { Table } from '../ui/Table';
 
 const useStockSave = <T,>(fn: (v: T) => Promise<unknown>, done: () => void) => {
   const qc = useQueryClient();
@@ -79,7 +80,7 @@ function HistoryModal({ ingredient: i, onClose }: { ingredient: Ingredient; onCl
     <Modal title={`History: ${i.name}`} onClose={onClose} wide>
       <QueryState isLoading={moves.isLoading} error={moves.error} onRetry={() => void moves.refetch()}>
         {(moves.data ?? []).length === 0 ? <p className="muted">Nothing has moved yet.</p> : (
-          <div style={{ overflowX: 'auto' }}><table className="list">
+          <div><Table>
             <thead><tr><th>When</th><th>What</th><th className="right">Quantity</th><th>Reason</th><th>By</th></tr></thead>
             <tbody>{moves.data!.map(m => (
               <tr key={m.id} data-testid="stock-move">
@@ -87,7 +88,7 @@ function HistoryModal({ ingredient: i, onClose }: { ingredient: Ingredient; onCl
                 <td className="right">{m.qty > 0 ? '+' : ''}{formatQty(m.qty, i.unit)}</td><td className="small">{m.reason}</td><td className="small">{m.userName}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </Table></div>
         )}
       </QueryState>
     </Modal>
@@ -112,9 +113,9 @@ function LevelsTab({ list }: { list: Ingredient[] }) {
         <div className="grow"><Input type="search" placeholder="Search ingredient or category…" aria-label="Search ingredients" value={search} onChange={e => setSearch(e.target.value)} /></div>
         <Check label="Only low or below zero" checked={alertsOnly} onChange={e => setAlertsOnly(e.target.checked)} />
       </div>
-      <div className="card" style={{ overflowX: 'auto' }}>
+      <div className="card">
         {list.length === 0 ? <p className="muted">No ingredients yet. Add them here, or load a file under Import.</p> : shown.length === 0 ? <p className="muted">Nothing found.</p> : (
-          <table className="list">
+          <Table>
             <thead><tr><th>Ingredient</th><th className="right">In stock</th><th>Status</th><th className="right">Warn at</th><th className="right">Average cost</th><th /></tr></thead>
             <tbody>{shown.map(i => (
               <tr key={i.id} data-testid="ingredient-row">
@@ -129,7 +130,7 @@ function LevelsTab({ list }: { list: Ingredient[] }) {
                 </div></td>
               </tr>
             ))}</tbody>
-          </table>
+          </Table>
         )}
       </div>
       {modal === 'new' && <IngredientModal ingredient={null} categories={categories} onClose={close} />}
@@ -143,11 +144,11 @@ function ExpiringTab() {
   const batches = useExpiring();
   const brand = useBrand();
   return (
-    <section className="card stack" aria-label="Expiring soon" style={{ overflowX: 'auto' }}>
+    <section className="card stack" aria-label="Expiring soon">
       <p className="muted">Deliveries with an expiry date within {brand.expiryWarningDays} days. What is left is an estimate: the oldest delivery counts as used first.</p>
       <QueryState isLoading={batches.isLoading} error={batches.error} onRetry={() => void batches.refetch()}>
         {(batches.data ?? []).length === 0 ? <p>Nothing expires soon.</p> : (
-          <table className="list">
+          <Table>
             <thead><tr><th>Ingredient</th><th>Expires</th><th /><th className="right">Left (about)</th><th>Supplier</th><th>Received</th></tr></thead>
             <tbody>{batches.data!.map(b => (
               <tr key={b.id} data-testid="batch-row">
@@ -156,7 +157,7 @@ function ExpiringTab() {
                 <td className="right">{formatQty(b.left, b.unit)}</td><td className="small">{b.supplierName}</td><td className="small">{b.receivedOn}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </Table>
         )}
       </QueryState>
     </section>
@@ -167,11 +168,11 @@ function GapsTab() {
   const gaps = useGaps();
   const brand = useBrand();
   return (
-    <section className="card stack" aria-label="Sold without a recipe" style={{ overflowX: 'auto' }}>
+    <section className="card stack" aria-label="Sold without a recipe">
       <p className="muted">These were sold, but nothing was taken from the stock. Add the recipe (Menu), then count the stock once: earlier sales are not deducted afterwards.</p>
       <QueryState isLoading={gaps.isLoading} error={gaps.error} onRetry={() => void gaps.refetch()}>
         {(gaps.data ?? []).length === 0 ? <p>Nothing. Every sale had a recipe.</p> : (
-          <table className="list">
+          <Table>
             <thead><tr><th>Item</th><th>Size</th><th className="right">Sold</th><th>Why</th><th>Last sold</th></tr></thead>
             <tbody>{gaps.data!.map(g => (
               <tr key={`${g.name}|${g.size}|${g.reason}`} data-testid="gap-row">
@@ -180,7 +181,7 @@ function GapsTab() {
                 <td className="small">{dateTimeText(new Date(g.lastSold), brand.timezone)}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </Table>
         )}
       </QueryState>
     </section>
