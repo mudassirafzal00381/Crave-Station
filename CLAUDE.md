@@ -90,10 +90,10 @@ The cashier has one screen, /pos, with drawers and windows on top of it; no new 
   (org `hafizg00381@gmail.com's Org`). **The project in use is
   `erldcdaxnhxasrudbiyi`** ("Crave Station", Mumbai). **Everything is live since
   2026-12-14:** migrations 0001–0031, the Edge Function `crave-auth` (version 3) and the new app on
-  `main`. So never edit 0001–0031. From 0019 on orders and payments need an open shift. The owner signs in with
+  `main`. So never edit 0001–0033. From 0019 on orders and payments need an open shift. The owner signs in with
   username and password; the authenticator code is optional since 0031 (owner's decision, 2026-12-14). The schema `golive_backup_20261214` is the copy of the live tables from
   just before the go-live (no access for app users): delete it only with the owner's yes. `push-alerts` is
-  not deployed (optional, needs keys). **0032 (invoice numbers that run on, part payment) is written and tested, not live yet**; apply it before the app that goes with it. **0033 (starting recipes, costs and opening stock, all ESTIMATES) is live since 2026-12-15**, before 0032: never edit it; correct numbers in the app (Menu → Recipe, Stock → Import, Stocktake). The same numbers: docs/stock-estimate/*.csv, made by scripts/stock-estimate.mjs. Next new migration number is 0034. Invoice numbers run on for ever since 0032 (INV-000007 …); payment method `online` is shown as "Bank transfer". Inserts into the legacy
+  not deployed (optional, needs keys). **0032 (invoice numbers that run on, part payment) is live since 2026-12-15** with the app that goes with it. **0033 (starting recipes, costs and opening stock, all ESTIMATES) is live since 2026-12-15**; correct numbers in the app (Menu → Recipe, Stock → Import, Stocktake). The same numbers: docs/stock-estimate/*.csv, made by scripts/stock-estimate.mjs. Next new migration number is 0034. Invoice numbers run on for ever since 0032 (first one INV-000009); payment method `online` is shown as "Bank transfer". Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission

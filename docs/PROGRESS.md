@@ -47,13 +47,16 @@ Migration **0033** (live) fills in 56 ingredients with costs, low-stock limits a
 
 ## The client's list for the receipt (2026-12-14)
 
-**Not live yet:** waits for the owner's yes (first migration 0032, then the push to `main`).
+**Live since 2026-12-15** (owner's yes the same day): migration 0032, then the push to `main`. Checked on the live
+project in a rolled-back transaction: next number INV-000009, a part of Rs 100 leaves the bill open and takes no
+stock, the rest pays it and takes the stock, a wrong sum is refused. The 8 bills from before are unchanged.
+All tests: 393 unit and database tests; 60 browser tests (one hung while loading a page, passed alone) and 9 speed tests.
 
 - **Receipt (80 mm):** every item with unit price ("Rs 150 each") and total, discount on its own line, a box
   **Payment status PAID / UNPAID / PARTIAL**, payment method, paid amount (the cash handed over), change or balance to
   pay, order type, DUPLICATE on a copy, cashier from the signed-in account, device number. It is always made from
   the recorded bill and its payments; the app and the database offer no way to edit them.
-- **Invoice number:** runs on for ever (INV-000007, …) and never starts again (migration 0032). Older bills keep
+- **Invoice number:** runs on for ever (INV-000009, …) and never starts again (migration 0032). Older bills keep
   their number. Without internet the receipt has the number of the device (B-0007); the INV number follows when it is sent.
 - **Part payment (new):** PAY → **Pay a part**. The bill stays open with the balance; the table stays taken. Voiding a
   part-paid bill gives the part back in new rows. A day can only be closed when no bill is open, also no part-paid one.
