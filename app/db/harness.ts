@@ -34,9 +34,9 @@ export const migrationFiles = () => readdirSync(MIGRATIONS).filter(f => f.endsWi
 export const migrationSql = (file: string) => readFileSync(MIGRATIONS + file, 'utf8');
 
 /** The files with the menu and brand of this client; a new client leaves them out (docs/NEW_CLIENT_SETUP.md). */
-export const CLIENT_ONLY = [6, 8, 9, 28, 29];
-/** The tests were written with the menu of 0008. The menu on sale (0028, 0029) has its own test, newMenu.db.test.ts. */
-const MENU_ON_SALE = [28, 29];
+export const CLIENT_ONLY = [6, 8, 9, 28, 29, 33];
+/** The tests were written with the menu of 0008. The menu on sale (0028, 0029) and its recipes (0033) have their own tests, newMenu and menuRecipes.db.test.ts. */
+const MENU_ON_SALE = [28, 29, 33];
 
 /** All migrations up to and including `last` (a number such as 12), or all of them, without those in `skip`. */
 export async function createDb(last = Infinity, skip: number[] = MENU_ON_SALE): Promise<PGlite> {

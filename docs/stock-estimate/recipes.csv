@@ -1,0 +1,1657 @@
+type,name,size,ingredient,quantity,unit
+item,Chicken Tikka Pizza,S,Flour (maida),110,g
+item,Chicken Tikka Pizza,S,Yeast,1,g
+item,Chicken Tikka Pizza,S,Cooking oil,8,ml
+item,Chicken Tikka Pizza,S,Pizza sauce,35,g
+item,Chicken Tikka Pizza,S,Mozzarella cheese,60,g
+item,Chicken Tikka Pizza,S,Pizza box small,1,pcs
+item,Chicken Tikka Pizza,S,Onion,15,g
+item,Chicken Tikka Pizza,S,Capsicum,15,g
+item,Chicken Tikka Pizza,S,Tomato,10,g
+item,Chicken Tikka Pizza,S,Boneless chicken,50,g
+item,Chicken Tikka Pizza,S,Chicken spice mix,3,g
+item,Chicken Tikka Pizza,M,Flour (maida),200,g
+item,Chicken Tikka Pizza,M,Yeast,2,g
+item,Chicken Tikka Pizza,M,Cooking oil,14,ml
+item,Chicken Tikka Pizza,M,Pizza sauce,60,g
+item,Chicken Tikka Pizza,M,Mozzarella cheese,110,g
+item,Chicken Tikka Pizza,M,Pizza box medium,1,pcs
+item,Chicken Tikka Pizza,M,Onion,25,g
+item,Chicken Tikka Pizza,M,Capsicum,25,g
+item,Chicken Tikka Pizza,M,Tomato,20,g
+item,Chicken Tikka Pizza,M,Boneless chicken,90,g
+item,Chicken Tikka Pizza,M,Chicken spice mix,5,g
+item,Chicken Tikka Pizza,L,Flour (maida),300,g
+item,Chicken Tikka Pizza,L,Yeast,3,g
+item,Chicken Tikka Pizza,L,Cooking oil,20,ml
+item,Chicken Tikka Pizza,L,Pizza sauce,90,g
+item,Chicken Tikka Pizza,L,Mozzarella cheese,160,g
+item,Chicken Tikka Pizza,L,Pizza box large,1,pcs
+item,Chicken Tikka Pizza,L,Onion,40,g
+item,Chicken Tikka Pizza,L,Capsicum,40,g
+item,Chicken Tikka Pizza,L,Tomato,30,g
+item,Chicken Tikka Pizza,L,Boneless chicken,140,g
+item,Chicken Tikka Pizza,L,Chicken spice mix,8,g
+item,Chicken Tikka Pizza,P,Flour (maida),450,g
+item,Chicken Tikka Pizza,P,Yeast,4.5,g
+item,Chicken Tikka Pizza,P,Cooking oil,30,ml
+item,Chicken Tikka Pizza,P,Pizza sauce,130,g
+item,Chicken Tikka Pizza,P,Mozzarella cheese,250,g
+item,Chicken Tikka Pizza,P,Pizza box family,1,pcs
+item,Chicken Tikka Pizza,P,Onion,60,g
+item,Chicken Tikka Pizza,P,Capsicum,60,g
+item,Chicken Tikka Pizza,P,Tomato,45,g
+item,Chicken Tikka Pizza,P,Boneless chicken,220,g
+item,Chicken Tikka Pizza,P,Chicken spice mix,12,g
+item,Chicken Fajita Pizza,S,Flour (maida),110,g
+item,Chicken Fajita Pizza,S,Yeast,1,g
+item,Chicken Fajita Pizza,S,Cooking oil,8,ml
+item,Chicken Fajita Pizza,S,Pizza sauce,35,g
+item,Chicken Fajita Pizza,S,Mozzarella cheese,60,g
+item,Chicken Fajita Pizza,S,Pizza box small,1,pcs
+item,Chicken Fajita Pizza,S,Onion,15,g
+item,Chicken Fajita Pizza,S,Capsicum,20,g
+item,Chicken Fajita Pizza,S,Tomato,10,g
+item,Chicken Fajita Pizza,S,Boneless chicken,50,g
+item,Chicken Fajita Pizza,S,Chicken spice mix,3,g
+item,Chicken Fajita Pizza,M,Flour (maida),200,g
+item,Chicken Fajita Pizza,M,Yeast,2,g
+item,Chicken Fajita Pizza,M,Cooking oil,14,ml
+item,Chicken Fajita Pizza,M,Pizza sauce,60,g
+item,Chicken Fajita Pizza,M,Mozzarella cheese,110,g
+item,Chicken Fajita Pizza,M,Pizza box medium,1,pcs
+item,Chicken Fajita Pizza,M,Onion,25,g
+item,Chicken Fajita Pizza,M,Capsicum,35,g
+item,Chicken Fajita Pizza,M,Tomato,20,g
+item,Chicken Fajita Pizza,M,Boneless chicken,90,g
+item,Chicken Fajita Pizza,M,Chicken spice mix,5,g
+item,Chicken Fajita Pizza,L,Flour (maida),300,g
+item,Chicken Fajita Pizza,L,Yeast,3,g
+item,Chicken Fajita Pizza,L,Cooking oil,20,ml
+item,Chicken Fajita Pizza,L,Pizza sauce,90,g
+item,Chicken Fajita Pizza,L,Mozzarella cheese,160,g
+item,Chicken Fajita Pizza,L,Pizza box large,1,pcs
+item,Chicken Fajita Pizza,L,Onion,40,g
+item,Chicken Fajita Pizza,L,Capsicum,55,g
+item,Chicken Fajita Pizza,L,Tomato,30,g
+item,Chicken Fajita Pizza,L,Boneless chicken,140,g
+item,Chicken Fajita Pizza,L,Chicken spice mix,8,g
+item,Chicken Fajita Pizza,P,Flour (maida),450,g
+item,Chicken Fajita Pizza,P,Yeast,4.5,g
+item,Chicken Fajita Pizza,P,Cooking oil,30,ml
+item,Chicken Fajita Pizza,P,Pizza sauce,130,g
+item,Chicken Fajita Pizza,P,Mozzarella cheese,250,g
+item,Chicken Fajita Pizza,P,Pizza box family,1,pcs
+item,Chicken Fajita Pizza,P,Onion,60,g
+item,Chicken Fajita Pizza,P,Capsicum,80,g
+item,Chicken Fajita Pizza,P,Tomato,45,g
+item,Chicken Fajita Pizza,P,Boneless chicken,220,g
+item,Chicken Fajita Pizza,P,Chicken spice mix,12,g
+item,Chicken Tandoori Pizza,S,Flour (maida),110,g
+item,Chicken Tandoori Pizza,S,Yeast,1,g
+item,Chicken Tandoori Pizza,S,Cooking oil,8,ml
+item,Chicken Tandoori Pizza,S,Pizza sauce,35,g
+item,Chicken Tandoori Pizza,S,Mozzarella cheese,60,g
+item,Chicken Tandoori Pizza,S,Pizza box small,1,pcs
+item,Chicken Tandoori Pizza,S,Onion,15,g
+item,Chicken Tandoori Pizza,S,Capsicum,15,g
+item,Chicken Tandoori Pizza,S,Tomato,10,g
+item,Chicken Tandoori Pizza,S,Boneless chicken,50,g
+item,Chicken Tandoori Pizza,S,Chicken spice mix,3,g
+item,Chicken Tandoori Pizza,M,Flour (maida),200,g
+item,Chicken Tandoori Pizza,M,Yeast,2,g
+item,Chicken Tandoori Pizza,M,Cooking oil,14,ml
+item,Chicken Tandoori Pizza,M,Pizza sauce,60,g
+item,Chicken Tandoori Pizza,M,Mozzarella cheese,110,g
+item,Chicken Tandoori Pizza,M,Pizza box medium,1,pcs
+item,Chicken Tandoori Pizza,M,Onion,25,g
+item,Chicken Tandoori Pizza,M,Capsicum,25,g
+item,Chicken Tandoori Pizza,M,Tomato,20,g
+item,Chicken Tandoori Pizza,M,Boneless chicken,90,g
+item,Chicken Tandoori Pizza,M,Chicken spice mix,5,g
+item,Chicken Tandoori Pizza,L,Flour (maida),300,g
+item,Chicken Tandoori Pizza,L,Yeast,3,g
+item,Chicken Tandoori Pizza,L,Cooking oil,20,ml
+item,Chicken Tandoori Pizza,L,Pizza sauce,90,g
+item,Chicken Tandoori Pizza,L,Mozzarella cheese,160,g
+item,Chicken Tandoori Pizza,L,Pizza box large,1,pcs
+item,Chicken Tandoori Pizza,L,Onion,40,g
+item,Chicken Tandoori Pizza,L,Capsicum,40,g
+item,Chicken Tandoori Pizza,L,Tomato,30,g
+item,Chicken Tandoori Pizza,L,Boneless chicken,140,g
+item,Chicken Tandoori Pizza,L,Chicken spice mix,8,g
+item,Chicken Tandoori Pizza,P,Flour (maida),450,g
+item,Chicken Tandoori Pizza,P,Yeast,4.5,g
+item,Chicken Tandoori Pizza,P,Cooking oil,30,ml
+item,Chicken Tandoori Pizza,P,Pizza sauce,130,g
+item,Chicken Tandoori Pizza,P,Mozzarella cheese,250,g
+item,Chicken Tandoori Pizza,P,Pizza box family,1,pcs
+item,Chicken Tandoori Pizza,P,Onion,60,g
+item,Chicken Tandoori Pizza,P,Capsicum,60,g
+item,Chicken Tandoori Pizza,P,Tomato,45,g
+item,Chicken Tandoori Pizza,P,Boneless chicken,220,g
+item,Chicken Tandoori Pizza,P,Chicken spice mix,12,g
+item,Chicken Bar B Q Pizza,S,Flour (maida),110,g
+item,Chicken Bar B Q Pizza,S,Yeast,1,g
+item,Chicken Bar B Q Pizza,S,Cooking oil,8,ml
+item,Chicken Bar B Q Pizza,S,Pizza sauce,35,g
+item,Chicken Bar B Q Pizza,S,Mozzarella cheese,60,g
+item,Chicken Bar B Q Pizza,S,Pizza box small,1,pcs
+item,Chicken Bar B Q Pizza,S,Onion,15,g
+item,Chicken Bar B Q Pizza,S,Capsicum,15,g
+item,Chicken Bar B Q Pizza,S,Tomato,10,g
+item,Chicken Bar B Q Pizza,S,Boneless chicken,50,g
+item,Chicken Bar B Q Pizza,S,Chicken spice mix,3,g
+item,Chicken Bar B Q Pizza,S,B.B.Q sauce,12,g
+item,Chicken Bar B Q Pizza,M,Flour (maida),200,g
+item,Chicken Bar B Q Pizza,M,Yeast,2,g
+item,Chicken Bar B Q Pizza,M,Cooking oil,14,ml
+item,Chicken Bar B Q Pizza,M,Pizza sauce,60,g
+item,Chicken Bar B Q Pizza,M,Mozzarella cheese,110,g
+item,Chicken Bar B Q Pizza,M,Pizza box medium,1,pcs
+item,Chicken Bar B Q Pizza,M,Onion,25,g
+item,Chicken Bar B Q Pizza,M,Capsicum,25,g
+item,Chicken Bar B Q Pizza,M,Tomato,20,g
+item,Chicken Bar B Q Pizza,M,Boneless chicken,90,g
+item,Chicken Bar B Q Pizza,M,Chicken spice mix,5,g
+item,Chicken Bar B Q Pizza,M,B.B.Q sauce,22,g
+item,Chicken Bar B Q Pizza,L,Flour (maida),300,g
+item,Chicken Bar B Q Pizza,L,Yeast,3,g
+item,Chicken Bar B Q Pizza,L,Cooking oil,20,ml
+item,Chicken Bar B Q Pizza,L,Pizza sauce,90,g
+item,Chicken Bar B Q Pizza,L,Mozzarella cheese,160,g
+item,Chicken Bar B Q Pizza,L,Pizza box large,1,pcs
+item,Chicken Bar B Q Pizza,L,Onion,40,g
+item,Chicken Bar B Q Pizza,L,Capsicum,40,g
+item,Chicken Bar B Q Pizza,L,Tomato,30,g
+item,Chicken Bar B Q Pizza,L,Boneless chicken,140,g
+item,Chicken Bar B Q Pizza,L,Chicken spice mix,8,g
+item,Chicken Bar B Q Pizza,L,B.B.Q sauce,35,g
+item,Chicken Bar B Q Pizza,P,Flour (maida),450,g
+item,Chicken Bar B Q Pizza,P,Yeast,4.5,g
+item,Chicken Bar B Q Pizza,P,Cooking oil,30,ml
+item,Chicken Bar B Q Pizza,P,Pizza sauce,130,g
+item,Chicken Bar B Q Pizza,P,Mozzarella cheese,250,g
+item,Chicken Bar B Q Pizza,P,Pizza box family,1,pcs
+item,Chicken Bar B Q Pizza,P,Onion,60,g
+item,Chicken Bar B Q Pizza,P,Capsicum,60,g
+item,Chicken Bar B Q Pizza,P,Tomato,45,g
+item,Chicken Bar B Q Pizza,P,Boneless chicken,220,g
+item,Chicken Bar B Q Pizza,P,Chicken spice mix,12,g
+item,Chicken Bar B Q Pizza,P,B.B.Q sauce,50,g
+item,Chicken Hot & Spicy Pizza,S,Flour (maida),110,g
+item,Chicken Hot & Spicy Pizza,S,Yeast,1,g
+item,Chicken Hot & Spicy Pizza,S,Cooking oil,8,ml
+item,Chicken Hot & Spicy Pizza,S,Pizza sauce,35,g
+item,Chicken Hot & Spicy Pizza,S,Mozzarella cheese,60,g
+item,Chicken Hot & Spicy Pizza,S,Pizza box small,1,pcs
+item,Chicken Hot & Spicy Pizza,S,Onion,15,g
+item,Chicken Hot & Spicy Pizza,S,Capsicum,15,g
+item,Chicken Hot & Spicy Pizza,S,Tomato,10,g
+item,Chicken Hot & Spicy Pizza,S,Boneless chicken,50,g
+item,Chicken Hot & Spicy Pizza,S,Chicken spice mix,3,g
+item,Chicken Hot & Spicy Pizza,S,Hot sauce,8,g
+item,Chicken Hot & Spicy Pizza,M,Flour (maida),200,g
+item,Chicken Hot & Spicy Pizza,M,Yeast,2,g
+item,Chicken Hot & Spicy Pizza,M,Cooking oil,14,ml
+item,Chicken Hot & Spicy Pizza,M,Pizza sauce,60,g
+item,Chicken Hot & Spicy Pizza,M,Mozzarella cheese,110,g
+item,Chicken Hot & Spicy Pizza,M,Pizza box medium,1,pcs
+item,Chicken Hot & Spicy Pizza,M,Onion,25,g
+item,Chicken Hot & Spicy Pizza,M,Capsicum,25,g
+item,Chicken Hot & Spicy Pizza,M,Tomato,20,g
+item,Chicken Hot & Spicy Pizza,M,Boneless chicken,90,g
+item,Chicken Hot & Spicy Pizza,M,Chicken spice mix,5,g
+item,Chicken Hot & Spicy Pizza,M,Hot sauce,15,g
+item,Chicken Hot & Spicy Pizza,L,Flour (maida),300,g
+item,Chicken Hot & Spicy Pizza,L,Yeast,3,g
+item,Chicken Hot & Spicy Pizza,L,Cooking oil,20,ml
+item,Chicken Hot & Spicy Pizza,L,Pizza sauce,90,g
+item,Chicken Hot & Spicy Pizza,L,Mozzarella cheese,160,g
+item,Chicken Hot & Spicy Pizza,L,Pizza box large,1,pcs
+item,Chicken Hot & Spicy Pizza,L,Onion,40,g
+item,Chicken Hot & Spicy Pizza,L,Capsicum,40,g
+item,Chicken Hot & Spicy Pizza,L,Tomato,30,g
+item,Chicken Hot & Spicy Pizza,L,Boneless chicken,140,g
+item,Chicken Hot & Spicy Pizza,L,Chicken spice mix,8,g
+item,Chicken Hot & Spicy Pizza,L,Hot sauce,22,g
+item,Chicken Hot & Spicy Pizza,P,Flour (maida),450,g
+item,Chicken Hot & Spicy Pizza,P,Yeast,4.5,g
+item,Chicken Hot & Spicy Pizza,P,Cooking oil,30,ml
+item,Chicken Hot & Spicy Pizza,P,Pizza sauce,130,g
+item,Chicken Hot & Spicy Pizza,P,Mozzarella cheese,250,g
+item,Chicken Hot & Spicy Pizza,P,Pizza box family,1,pcs
+item,Chicken Hot & Spicy Pizza,P,Onion,60,g
+item,Chicken Hot & Spicy Pizza,P,Capsicum,60,g
+item,Chicken Hot & Spicy Pizza,P,Tomato,45,g
+item,Chicken Hot & Spicy Pizza,P,Boneless chicken,220,g
+item,Chicken Hot & Spicy Pizza,P,Chicken spice mix,12,g
+item,Chicken Hot & Spicy Pizza,P,Hot sauce,35,g
+item,Chicken Supreme Pizza,S,Flour (maida),110,g
+item,Chicken Supreme Pizza,S,Yeast,1,g
+item,Chicken Supreme Pizza,S,Cooking oil,8,ml
+item,Chicken Supreme Pizza,S,Pizza sauce,35,g
+item,Chicken Supreme Pizza,S,Mozzarella cheese,60,g
+item,Chicken Supreme Pizza,S,Pizza box small,1,pcs
+item,Chicken Supreme Pizza,S,Onion,15,g
+item,Chicken Supreme Pizza,S,Capsicum,15,g
+item,Chicken Supreme Pizza,S,Tomato,10,g
+item,Chicken Supreme Pizza,S,Boneless chicken,50,g
+item,Chicken Supreme Pizza,S,Chicken spice mix,3,g
+item,Chicken Supreme Pizza,S,Olives,5,g
+item,Chicken Supreme Pizza,S,Mushroom,10,g
+item,Chicken Supreme Pizza,M,Flour (maida),200,g
+item,Chicken Supreme Pizza,M,Yeast,2,g
+item,Chicken Supreme Pizza,M,Cooking oil,14,ml
+item,Chicken Supreme Pizza,M,Pizza sauce,60,g
+item,Chicken Supreme Pizza,M,Mozzarella cheese,110,g
+item,Chicken Supreme Pizza,M,Pizza box medium,1,pcs
+item,Chicken Supreme Pizza,M,Onion,25,g
+item,Chicken Supreme Pizza,M,Capsicum,25,g
+item,Chicken Supreme Pizza,M,Tomato,20,g
+item,Chicken Supreme Pizza,M,Boneless chicken,90,g
+item,Chicken Supreme Pizza,M,Chicken spice mix,5,g
+item,Chicken Supreme Pizza,M,Olives,10,g
+item,Chicken Supreme Pizza,M,Mushroom,20,g
+item,Chicken Supreme Pizza,L,Flour (maida),300,g
+item,Chicken Supreme Pizza,L,Yeast,3,g
+item,Chicken Supreme Pizza,L,Cooking oil,20,ml
+item,Chicken Supreme Pizza,L,Pizza sauce,90,g
+item,Chicken Supreme Pizza,L,Mozzarella cheese,160,g
+item,Chicken Supreme Pizza,L,Pizza box large,1,pcs
+item,Chicken Supreme Pizza,L,Onion,40,g
+item,Chicken Supreme Pizza,L,Capsicum,40,g
+item,Chicken Supreme Pizza,L,Tomato,30,g
+item,Chicken Supreme Pizza,L,Boneless chicken,140,g
+item,Chicken Supreme Pizza,L,Chicken spice mix,8,g
+item,Chicken Supreme Pizza,L,Olives,15,g
+item,Chicken Supreme Pizza,L,Mushroom,30,g
+item,Chicken Supreme Pizza,P,Flour (maida),450,g
+item,Chicken Supreme Pizza,P,Yeast,4.5,g
+item,Chicken Supreme Pizza,P,Cooking oil,30,ml
+item,Chicken Supreme Pizza,P,Pizza sauce,130,g
+item,Chicken Supreme Pizza,P,Mozzarella cheese,250,g
+item,Chicken Supreme Pizza,P,Pizza box family,1,pcs
+item,Chicken Supreme Pizza,P,Onion,60,g
+item,Chicken Supreme Pizza,P,Capsicum,60,g
+item,Chicken Supreme Pizza,P,Tomato,45,g
+item,Chicken Supreme Pizza,P,Boneless chicken,220,g
+item,Chicken Supreme Pizza,P,Chicken spice mix,12,g
+item,Chicken Supreme Pizza,P,Olives,25,g
+item,Chicken Supreme Pizza,P,Mushroom,45,g
+item,Chicken Mughlai Pizza,S,Flour (maida),110,g
+item,Chicken Mughlai Pizza,S,Yeast,1,g
+item,Chicken Mughlai Pizza,S,Cooking oil,8,ml
+item,Chicken Mughlai Pizza,S,Pizza sauce,35,g
+item,Chicken Mughlai Pizza,S,Mozzarella cheese,60,g
+item,Chicken Mughlai Pizza,S,Pizza box small,1,pcs
+item,Chicken Mughlai Pizza,S,Onion,15,g
+item,Chicken Mughlai Pizza,S,Capsicum,15,g
+item,Chicken Mughlai Pizza,S,Tomato,10,g
+item,Chicken Mughlai Pizza,S,Boneless chicken,50,g
+item,Chicken Mughlai Pizza,S,Chicken spice mix,3,g
+item,Chicken Mughlai Pizza,S,Cream,10,ml
+item,Chicken Mughlai Pizza,M,Flour (maida),200,g
+item,Chicken Mughlai Pizza,M,Yeast,2,g
+item,Chicken Mughlai Pizza,M,Cooking oil,14,ml
+item,Chicken Mughlai Pizza,M,Pizza sauce,60,g
+item,Chicken Mughlai Pizza,M,Mozzarella cheese,110,g
+item,Chicken Mughlai Pizza,M,Pizza box medium,1,pcs
+item,Chicken Mughlai Pizza,M,Onion,25,g
+item,Chicken Mughlai Pizza,M,Capsicum,25,g
+item,Chicken Mughlai Pizza,M,Tomato,20,g
+item,Chicken Mughlai Pizza,M,Boneless chicken,90,g
+item,Chicken Mughlai Pizza,M,Chicken spice mix,5,g
+item,Chicken Mughlai Pizza,M,Cream,20,ml
+item,Chicken Mughlai Pizza,L,Flour (maida),300,g
+item,Chicken Mughlai Pizza,L,Yeast,3,g
+item,Chicken Mughlai Pizza,L,Cooking oil,20,ml
+item,Chicken Mughlai Pizza,L,Pizza sauce,90,g
+item,Chicken Mughlai Pizza,L,Mozzarella cheese,160,g
+item,Chicken Mughlai Pizza,L,Pizza box large,1,pcs
+item,Chicken Mughlai Pizza,L,Onion,40,g
+item,Chicken Mughlai Pizza,L,Capsicum,40,g
+item,Chicken Mughlai Pizza,L,Tomato,30,g
+item,Chicken Mughlai Pizza,L,Boneless chicken,140,g
+item,Chicken Mughlai Pizza,L,Chicken spice mix,8,g
+item,Chicken Mughlai Pizza,L,Cream,30,ml
+item,Chicken Mughlai Pizza,P,Flour (maida),450,g
+item,Chicken Mughlai Pizza,P,Yeast,4.5,g
+item,Chicken Mughlai Pizza,P,Cooking oil,30,ml
+item,Chicken Mughlai Pizza,P,Pizza sauce,130,g
+item,Chicken Mughlai Pizza,P,Mozzarella cheese,250,g
+item,Chicken Mughlai Pizza,P,Pizza box family,1,pcs
+item,Chicken Mughlai Pizza,P,Onion,60,g
+item,Chicken Mughlai Pizza,P,Capsicum,60,g
+item,Chicken Mughlai Pizza,P,Tomato,45,g
+item,Chicken Mughlai Pizza,P,Boneless chicken,220,g
+item,Chicken Mughlai Pizza,P,Chicken spice mix,12,g
+item,Chicken Mughlai Pizza,P,Cream,45,ml
+item,Chicken Afghani Pizza,S,Flour (maida),110,g
+item,Chicken Afghani Pizza,S,Yeast,1,g
+item,Chicken Afghani Pizza,S,Cooking oil,8,ml
+item,Chicken Afghani Pizza,S,Pizza sauce,35,g
+item,Chicken Afghani Pizza,S,Mozzarella cheese,60,g
+item,Chicken Afghani Pizza,S,Pizza box small,1,pcs
+item,Chicken Afghani Pizza,S,Onion,15,g
+item,Chicken Afghani Pizza,S,Capsicum,15,g
+item,Chicken Afghani Pizza,S,Tomato,10,g
+item,Chicken Afghani Pizza,S,Boneless chicken,50,g
+item,Chicken Afghani Pizza,S,Chicken spice mix,3,g
+item,Chicken Afghani Pizza,S,Cream,10,ml
+item,Chicken Afghani Pizza,M,Flour (maida),200,g
+item,Chicken Afghani Pizza,M,Yeast,2,g
+item,Chicken Afghani Pizza,M,Cooking oil,14,ml
+item,Chicken Afghani Pizza,M,Pizza sauce,60,g
+item,Chicken Afghani Pizza,M,Mozzarella cheese,110,g
+item,Chicken Afghani Pizza,M,Pizza box medium,1,pcs
+item,Chicken Afghani Pizza,M,Onion,25,g
+item,Chicken Afghani Pizza,M,Capsicum,25,g
+item,Chicken Afghani Pizza,M,Tomato,20,g
+item,Chicken Afghani Pizza,M,Boneless chicken,90,g
+item,Chicken Afghani Pizza,M,Chicken spice mix,5,g
+item,Chicken Afghani Pizza,M,Cream,20,ml
+item,Chicken Afghani Pizza,L,Flour (maida),300,g
+item,Chicken Afghani Pizza,L,Yeast,3,g
+item,Chicken Afghani Pizza,L,Cooking oil,20,ml
+item,Chicken Afghani Pizza,L,Pizza sauce,90,g
+item,Chicken Afghani Pizza,L,Mozzarella cheese,160,g
+item,Chicken Afghani Pizza,L,Pizza box large,1,pcs
+item,Chicken Afghani Pizza,L,Onion,40,g
+item,Chicken Afghani Pizza,L,Capsicum,40,g
+item,Chicken Afghani Pizza,L,Tomato,30,g
+item,Chicken Afghani Pizza,L,Boneless chicken,140,g
+item,Chicken Afghani Pizza,L,Chicken spice mix,8,g
+item,Chicken Afghani Pizza,L,Cream,30,ml
+item,Chicken Afghani Pizza,P,Flour (maida),450,g
+item,Chicken Afghani Pizza,P,Yeast,4.5,g
+item,Chicken Afghani Pizza,P,Cooking oil,30,ml
+item,Chicken Afghani Pizza,P,Pizza sauce,130,g
+item,Chicken Afghani Pizza,P,Mozzarella cheese,250,g
+item,Chicken Afghani Pizza,P,Pizza box family,1,pcs
+item,Chicken Afghani Pizza,P,Onion,60,g
+item,Chicken Afghani Pizza,P,Capsicum,60,g
+item,Chicken Afghani Pizza,P,Tomato,45,g
+item,Chicken Afghani Pizza,P,Boneless chicken,220,g
+item,Chicken Afghani Pizza,P,Chicken spice mix,12,g
+item,Chicken Afghani Pizza,P,Cream,45,ml
+item,Chicken Achari Pizza,S,Flour (maida),110,g
+item,Chicken Achari Pizza,S,Yeast,1,g
+item,Chicken Achari Pizza,S,Cooking oil,8,ml
+item,Chicken Achari Pizza,S,Pizza sauce,35,g
+item,Chicken Achari Pizza,S,Mozzarella cheese,60,g
+item,Chicken Achari Pizza,S,Pizza box small,1,pcs
+item,Chicken Achari Pizza,S,Onion,15,g
+item,Chicken Achari Pizza,S,Capsicum,15,g
+item,Chicken Achari Pizza,S,Tomato,10,g
+item,Chicken Achari Pizza,S,Boneless chicken,50,g
+item,Chicken Achari Pizza,S,Chicken spice mix,5,g
+item,Chicken Achari Pizza,M,Flour (maida),200,g
+item,Chicken Achari Pizza,M,Yeast,2,g
+item,Chicken Achari Pizza,M,Cooking oil,14,ml
+item,Chicken Achari Pizza,M,Pizza sauce,60,g
+item,Chicken Achari Pizza,M,Mozzarella cheese,110,g
+item,Chicken Achari Pizza,M,Pizza box medium,1,pcs
+item,Chicken Achari Pizza,M,Onion,25,g
+item,Chicken Achari Pizza,M,Capsicum,25,g
+item,Chicken Achari Pizza,M,Tomato,20,g
+item,Chicken Achari Pizza,M,Boneless chicken,90,g
+item,Chicken Achari Pizza,M,Chicken spice mix,8,g
+item,Chicken Achari Pizza,L,Flour (maida),300,g
+item,Chicken Achari Pizza,L,Yeast,3,g
+item,Chicken Achari Pizza,L,Cooking oil,20,ml
+item,Chicken Achari Pizza,L,Pizza sauce,90,g
+item,Chicken Achari Pizza,L,Mozzarella cheese,160,g
+item,Chicken Achari Pizza,L,Pizza box large,1,pcs
+item,Chicken Achari Pizza,L,Onion,40,g
+item,Chicken Achari Pizza,L,Capsicum,40,g
+item,Chicken Achari Pizza,L,Tomato,30,g
+item,Chicken Achari Pizza,L,Boneless chicken,140,g
+item,Chicken Achari Pizza,L,Chicken spice mix,12,g
+item,Chicken Achari Pizza,P,Flour (maida),450,g
+item,Chicken Achari Pizza,P,Yeast,4.5,g
+item,Chicken Achari Pizza,P,Cooking oil,30,ml
+item,Chicken Achari Pizza,P,Pizza sauce,130,g
+item,Chicken Achari Pizza,P,Mozzarella cheese,250,g
+item,Chicken Achari Pizza,P,Pizza box family,1,pcs
+item,Chicken Achari Pizza,P,Onion,60,g
+item,Chicken Achari Pizza,P,Capsicum,60,g
+item,Chicken Achari Pizza,P,Tomato,45,g
+item,Chicken Achari Pizza,P,Boneless chicken,220,g
+item,Chicken Achari Pizza,P,Chicken spice mix,18,g
+item,Chicken Peri Peri Pizza,S,Flour (maida),110,g
+item,Chicken Peri Peri Pizza,S,Yeast,1,g
+item,Chicken Peri Peri Pizza,S,Cooking oil,8,ml
+item,Chicken Peri Peri Pizza,S,Pizza sauce,35,g
+item,Chicken Peri Peri Pizza,S,Mozzarella cheese,60,g
+item,Chicken Peri Peri Pizza,S,Pizza box small,1,pcs
+item,Chicken Peri Peri Pizza,S,Onion,15,g
+item,Chicken Peri Peri Pizza,S,Capsicum,15,g
+item,Chicken Peri Peri Pizza,S,Tomato,10,g
+item,Chicken Peri Peri Pizza,S,Boneless chicken,50,g
+item,Chicken Peri Peri Pizza,S,Chicken spice mix,3,g
+item,Chicken Peri Peri Pizza,S,Hot sauce,8,g
+item,Chicken Peri Peri Pizza,S,Mayonnaise,12,g
+item,Chicken Peri Peri Pizza,M,Flour (maida),200,g
+item,Chicken Peri Peri Pizza,M,Yeast,2,g
+item,Chicken Peri Peri Pizza,M,Cooking oil,14,ml
+item,Chicken Peri Peri Pizza,M,Pizza sauce,60,g
+item,Chicken Peri Peri Pizza,M,Mozzarella cheese,110,g
+item,Chicken Peri Peri Pizza,M,Pizza box medium,1,pcs
+item,Chicken Peri Peri Pizza,M,Onion,25,g
+item,Chicken Peri Peri Pizza,M,Capsicum,25,g
+item,Chicken Peri Peri Pizza,M,Tomato,20,g
+item,Chicken Peri Peri Pizza,M,Boneless chicken,90,g
+item,Chicken Peri Peri Pizza,M,Chicken spice mix,5,g
+item,Chicken Peri Peri Pizza,M,Hot sauce,15,g
+item,Chicken Peri Peri Pizza,M,Mayonnaise,22,g
+item,Chicken Peri Peri Pizza,L,Flour (maida),300,g
+item,Chicken Peri Peri Pizza,L,Yeast,3,g
+item,Chicken Peri Peri Pizza,L,Cooking oil,20,ml
+item,Chicken Peri Peri Pizza,L,Pizza sauce,90,g
+item,Chicken Peri Peri Pizza,L,Mozzarella cheese,160,g
+item,Chicken Peri Peri Pizza,L,Pizza box large,1,pcs
+item,Chicken Peri Peri Pizza,L,Onion,40,g
+item,Chicken Peri Peri Pizza,L,Capsicum,40,g
+item,Chicken Peri Peri Pizza,L,Tomato,30,g
+item,Chicken Peri Peri Pizza,L,Boneless chicken,140,g
+item,Chicken Peri Peri Pizza,L,Chicken spice mix,8,g
+item,Chicken Peri Peri Pizza,L,Hot sauce,22,g
+item,Chicken Peri Peri Pizza,L,Mayonnaise,35,g
+item,Chicken Peri Peri Pizza,P,Flour (maida),450,g
+item,Chicken Peri Peri Pizza,P,Yeast,4.5,g
+item,Chicken Peri Peri Pizza,P,Cooking oil,30,ml
+item,Chicken Peri Peri Pizza,P,Pizza sauce,130,g
+item,Chicken Peri Peri Pizza,P,Mozzarella cheese,250,g
+item,Chicken Peri Peri Pizza,P,Pizza box family,1,pcs
+item,Chicken Peri Peri Pizza,P,Onion,60,g
+item,Chicken Peri Peri Pizza,P,Capsicum,60,g
+item,Chicken Peri Peri Pizza,P,Tomato,45,g
+item,Chicken Peri Peri Pizza,P,Boneless chicken,220,g
+item,Chicken Peri Peri Pizza,P,Chicken spice mix,12,g
+item,Chicken Peri Peri Pizza,P,Hot sauce,35,g
+item,Chicken Peri Peri Pizza,P,Mayonnaise,50,g
+item,Cheese Lover Pizza,S,Flour (maida),110,g
+item,Cheese Lover Pizza,S,Yeast,1,g
+item,Cheese Lover Pizza,S,Cooking oil,8,ml
+item,Cheese Lover Pizza,S,Pizza sauce,35,g
+item,Cheese Lover Pizza,S,Mozzarella cheese,80,g
+item,Cheese Lover Pizza,S,Pizza box small,1,pcs
+item,Cheese Lover Pizza,M,Flour (maida),200,g
+item,Cheese Lover Pizza,M,Yeast,2,g
+item,Cheese Lover Pizza,M,Cooking oil,14,ml
+item,Cheese Lover Pizza,M,Pizza sauce,60,g
+item,Cheese Lover Pizza,M,Mozzarella cheese,150,g
+item,Cheese Lover Pizza,M,Pizza box medium,1,pcs
+item,Cheese Lover Pizza,L,Flour (maida),300,g
+item,Cheese Lover Pizza,L,Yeast,3,g
+item,Cheese Lover Pizza,L,Cooking oil,20,ml
+item,Cheese Lover Pizza,L,Pizza sauce,90,g
+item,Cheese Lover Pizza,L,Mozzarella cheese,220,g
+item,Cheese Lover Pizza,L,Pizza box large,1,pcs
+item,Cheese Lover Pizza,P,Flour (maida),450,g
+item,Cheese Lover Pizza,P,Yeast,4.5,g
+item,Cheese Lover Pizza,P,Cooking oil,30,ml
+item,Cheese Lover Pizza,P,Pizza sauce,130,g
+item,Cheese Lover Pizza,P,Mozzarella cheese,340,g
+item,Cheese Lover Pizza,P,Pizza box family,1,pcs
+item,Vegetable Pizza,S,Flour (maida),110,g
+item,Vegetable Pizza,S,Yeast,1,g
+item,Vegetable Pizza,S,Cooking oil,8,ml
+item,Vegetable Pizza,S,Pizza sauce,35,g
+item,Vegetable Pizza,S,Mozzarella cheese,60,g
+item,Vegetable Pizza,S,Pizza box small,1,pcs
+item,Vegetable Pizza,S,Onion,15,g
+item,Vegetable Pizza,S,Capsicum,15,g
+item,Vegetable Pizza,S,Tomato,10,g
+item,Vegetable Pizza,S,Olives,5,g
+item,Vegetable Pizza,S,Mushroom,10,g
+item,Vegetable Pizza,S,Sweet corn,10,g
+item,Vegetable Pizza,M,Flour (maida),200,g
+item,Vegetable Pizza,M,Yeast,2,g
+item,Vegetable Pizza,M,Cooking oil,14,ml
+item,Vegetable Pizza,M,Pizza sauce,60,g
+item,Vegetable Pizza,M,Mozzarella cheese,110,g
+item,Vegetable Pizza,M,Pizza box medium,1,pcs
+item,Vegetable Pizza,M,Onion,25,g
+item,Vegetable Pizza,M,Capsicum,25,g
+item,Vegetable Pizza,M,Tomato,20,g
+item,Vegetable Pizza,M,Olives,10,g
+item,Vegetable Pizza,M,Mushroom,20,g
+item,Vegetable Pizza,M,Sweet corn,20,g
+item,Vegetable Pizza,L,Flour (maida),300,g
+item,Vegetable Pizza,L,Yeast,3,g
+item,Vegetable Pizza,L,Cooking oil,20,ml
+item,Vegetable Pizza,L,Pizza sauce,90,g
+item,Vegetable Pizza,L,Mozzarella cheese,160,g
+item,Vegetable Pizza,L,Pizza box large,1,pcs
+item,Vegetable Pizza,L,Onion,40,g
+item,Vegetable Pizza,L,Capsicum,40,g
+item,Vegetable Pizza,L,Tomato,30,g
+item,Vegetable Pizza,L,Olives,15,g
+item,Vegetable Pizza,L,Mushroom,30,g
+item,Vegetable Pizza,L,Sweet corn,30,g
+item,Vegetable Pizza,P,Flour (maida),450,g
+item,Vegetable Pizza,P,Yeast,4.5,g
+item,Vegetable Pizza,P,Cooking oil,30,ml
+item,Vegetable Pizza,P,Pizza sauce,130,g
+item,Vegetable Pizza,P,Mozzarella cheese,250,g
+item,Vegetable Pizza,P,Pizza box family,1,pcs
+item,Vegetable Pizza,P,Onion,60,g
+item,Vegetable Pizza,P,Capsicum,60,g
+item,Vegetable Pizza,P,Tomato,45,g
+item,Vegetable Pizza,P,Olives,25,g
+item,Vegetable Pizza,P,Mushroom,45,g
+item,Vegetable Pizza,P,Sweet corn,45,g
+item,Crave Station Special Pizza,M,Flour (maida),200,g
+item,Crave Station Special Pizza,M,Yeast,2,g
+item,Crave Station Special Pizza,M,Cooking oil,14,ml
+item,Crave Station Special Pizza,M,Pizza sauce,60,g
+item,Crave Station Special Pizza,M,Mozzarella cheese,150,g
+item,Crave Station Special Pizza,M,Pizza box medium,1,pcs
+item,Crave Station Special Pizza,M,Onion,25,g
+item,Crave Station Special Pizza,M,Capsicum,25,g
+item,Crave Station Special Pizza,M,Tomato,20,g
+item,Crave Station Special Pizza,M,Boneless chicken,90,g
+item,Crave Station Special Pizza,M,Chicken spice mix,5,g
+item,Crave Station Special Pizza,M,Olives,10,g
+item,Crave Station Special Pizza,M,Mushroom,20,g
+item,Crave Station Special Pizza,M,Mayonnaise,22,g
+item,Crave Station Special Pizza,L,Flour (maida),300,g
+item,Crave Station Special Pizza,L,Yeast,3,g
+item,Crave Station Special Pizza,L,Cooking oil,20,ml
+item,Crave Station Special Pizza,L,Pizza sauce,90,g
+item,Crave Station Special Pizza,L,Mozzarella cheese,220,g
+item,Crave Station Special Pizza,L,Pizza box large,1,pcs
+item,Crave Station Special Pizza,L,Onion,40,g
+item,Crave Station Special Pizza,L,Capsicum,40,g
+item,Crave Station Special Pizza,L,Tomato,30,g
+item,Crave Station Special Pizza,L,Boneless chicken,140,g
+item,Crave Station Special Pizza,L,Chicken spice mix,8,g
+item,Crave Station Special Pizza,L,Olives,15,g
+item,Crave Station Special Pizza,L,Mushroom,30,g
+item,Crave Station Special Pizza,L,Mayonnaise,35,g
+item,Crave Station Special Pizza,P,Flour (maida),450,g
+item,Crave Station Special Pizza,P,Yeast,4.5,g
+item,Crave Station Special Pizza,P,Cooking oil,30,ml
+item,Crave Station Special Pizza,P,Pizza sauce,130,g
+item,Crave Station Special Pizza,P,Mozzarella cheese,340,g
+item,Crave Station Special Pizza,P,Pizza box family,1,pcs
+item,Crave Station Special Pizza,P,Onion,60,g
+item,Crave Station Special Pizza,P,Capsicum,60,g
+item,Crave Station Special Pizza,P,Tomato,45,g
+item,Crave Station Special Pizza,P,Boneless chicken,220,g
+item,Crave Station Special Pizza,P,Chicken spice mix,12,g
+item,Crave Station Special Pizza,P,Olives,25,g
+item,Crave Station Special Pizza,P,Mushroom,45,g
+item,Crave Station Special Pizza,P,Mayonnaise,50,g
+item,Chicken Crown Crust Pizza,S,Flour (maida),110,g
+item,Chicken Crown Crust Pizza,S,Yeast,1,g
+item,Chicken Crown Crust Pizza,S,Cooking oil,8,ml
+item,Chicken Crown Crust Pizza,S,Pizza sauce,35,g
+item,Chicken Crown Crust Pizza,S,Mozzarella cheese,80,g
+item,Chicken Crown Crust Pizza,S,Pizza box small,1,pcs
+item,Chicken Crown Crust Pizza,S,Onion,15,g
+item,Chicken Crown Crust Pizza,S,Capsicum,15,g
+item,Chicken Crown Crust Pizza,S,Tomato,10,g
+item,Chicken Crown Crust Pizza,S,Boneless chicken,50,g
+item,Chicken Crown Crust Pizza,S,Chicken spice mix,3,g
+item,Chicken Crown Crust Pizza,S,Mayonnaise,12,g
+item,Chicken Crown Crust Pizza,M,Flour (maida),200,g
+item,Chicken Crown Crust Pizza,M,Yeast,2,g
+item,Chicken Crown Crust Pizza,M,Cooking oil,14,ml
+item,Chicken Crown Crust Pizza,M,Pizza sauce,60,g
+item,Chicken Crown Crust Pizza,M,Mozzarella cheese,150,g
+item,Chicken Crown Crust Pizza,M,Pizza box medium,1,pcs
+item,Chicken Crown Crust Pizza,M,Onion,25,g
+item,Chicken Crown Crust Pizza,M,Capsicum,25,g
+item,Chicken Crown Crust Pizza,M,Tomato,20,g
+item,Chicken Crown Crust Pizza,M,Boneless chicken,90,g
+item,Chicken Crown Crust Pizza,M,Chicken spice mix,5,g
+item,Chicken Crown Crust Pizza,M,Mayonnaise,22,g
+item,Chicken Crown Crust Pizza,L,Flour (maida),300,g
+item,Chicken Crown Crust Pizza,L,Yeast,3,g
+item,Chicken Crown Crust Pizza,L,Cooking oil,20,ml
+item,Chicken Crown Crust Pizza,L,Pizza sauce,90,g
+item,Chicken Crown Crust Pizza,L,Mozzarella cheese,220,g
+item,Chicken Crown Crust Pizza,L,Pizza box large,1,pcs
+item,Chicken Crown Crust Pizza,L,Onion,40,g
+item,Chicken Crown Crust Pizza,L,Capsicum,40,g
+item,Chicken Crown Crust Pizza,L,Tomato,30,g
+item,Chicken Crown Crust Pizza,L,Boneless chicken,140,g
+item,Chicken Crown Crust Pizza,L,Chicken spice mix,8,g
+item,Chicken Crown Crust Pizza,L,Mayonnaise,35,g
+item,Chicken Crown Crust Pizza,P,Flour (maida),450,g
+item,Chicken Crown Crust Pizza,P,Yeast,4.5,g
+item,Chicken Crown Crust Pizza,P,Cooking oil,30,ml
+item,Chicken Crown Crust Pizza,P,Pizza sauce,130,g
+item,Chicken Crown Crust Pizza,P,Mozzarella cheese,340,g
+item,Chicken Crown Crust Pizza,P,Pizza box family,1,pcs
+item,Chicken Crown Crust Pizza,P,Onion,60,g
+item,Chicken Crown Crust Pizza,P,Capsicum,60,g
+item,Chicken Crown Crust Pizza,P,Tomato,45,g
+item,Chicken Crown Crust Pizza,P,Boneless chicken,220,g
+item,Chicken Crown Crust Pizza,P,Chicken spice mix,12,g
+item,Chicken Crown Crust Pizza,P,Mayonnaise,50,g
+item,Chicken Gola Kabab Pizza,S,Flour (maida),110,g
+item,Chicken Gola Kabab Pizza,S,Yeast,1,g
+item,Chicken Gola Kabab Pizza,S,Cooking oil,8,ml
+item,Chicken Gola Kabab Pizza,S,Pizza sauce,35,g
+item,Chicken Gola Kabab Pizza,S,Mozzarella cheese,60,g
+item,Chicken Gola Kabab Pizza,S,Pizza box small,1,pcs
+item,Chicken Gola Kabab Pizza,S,Onion,15,g
+item,Chicken Gola Kabab Pizza,S,Capsicum,15,g
+item,Chicken Gola Kabab Pizza,S,Tomato,10,g
+item,Chicken Gola Kabab Pizza,S,Seekh kabab (raw),2,pcs
+item,Chicken Gola Kabab Pizza,S,Mayonnaise,12,g
+item,Chicken Gola Kabab Pizza,M,Flour (maida),200,g
+item,Chicken Gola Kabab Pizza,M,Yeast,2,g
+item,Chicken Gola Kabab Pizza,M,Cooking oil,14,ml
+item,Chicken Gola Kabab Pizza,M,Pizza sauce,60,g
+item,Chicken Gola Kabab Pizza,M,Mozzarella cheese,110,g
+item,Chicken Gola Kabab Pizza,M,Pizza box medium,1,pcs
+item,Chicken Gola Kabab Pizza,M,Onion,25,g
+item,Chicken Gola Kabab Pizza,M,Capsicum,25,g
+item,Chicken Gola Kabab Pizza,M,Tomato,20,g
+item,Chicken Gola Kabab Pizza,M,Seekh kabab (raw),4,pcs
+item,Chicken Gola Kabab Pizza,M,Mayonnaise,22,g
+item,Chicken Gola Kabab Pizza,L,Flour (maida),300,g
+item,Chicken Gola Kabab Pizza,L,Yeast,3,g
+item,Chicken Gola Kabab Pizza,L,Cooking oil,20,ml
+item,Chicken Gola Kabab Pizza,L,Pizza sauce,90,g
+item,Chicken Gola Kabab Pizza,L,Mozzarella cheese,160,g
+item,Chicken Gola Kabab Pizza,L,Pizza box large,1,pcs
+item,Chicken Gola Kabab Pizza,L,Onion,40,g
+item,Chicken Gola Kabab Pizza,L,Capsicum,40,g
+item,Chicken Gola Kabab Pizza,L,Tomato,30,g
+item,Chicken Gola Kabab Pizza,L,Seekh kabab (raw),6,pcs
+item,Chicken Gola Kabab Pizza,L,Mayonnaise,35,g
+item,Chicken Gola Kabab Pizza,P,Flour (maida),450,g
+item,Chicken Gola Kabab Pizza,P,Yeast,4.5,g
+item,Chicken Gola Kabab Pizza,P,Cooking oil,30,ml
+item,Chicken Gola Kabab Pizza,P,Pizza sauce,130,g
+item,Chicken Gola Kabab Pizza,P,Mozzarella cheese,250,g
+item,Chicken Gola Kabab Pizza,P,Pizza box family,1,pcs
+item,Chicken Gola Kabab Pizza,P,Onion,60,g
+item,Chicken Gola Kabab Pizza,P,Capsicum,60,g
+item,Chicken Gola Kabab Pizza,P,Tomato,45,g
+item,Chicken Gola Kabab Pizza,P,Seekh kabab (raw),10,pcs
+item,Chicken Gola Kabab Pizza,P,Mayonnaise,50,g
+item,Chicken Lasagna Pizza,M,Flour (maida),200,g
+item,Chicken Lasagna Pizza,M,Yeast,2,g
+item,Chicken Lasagna Pizza,M,Cooking oil,14,ml
+item,Chicken Lasagna Pizza,M,Pizza sauce,60,g
+item,Chicken Lasagna Pizza,M,Mozzarella cheese,150,g
+item,Chicken Lasagna Pizza,M,Pizza box medium,1,pcs
+item,Chicken Lasagna Pizza,M,Onion,25,g
+item,Chicken Lasagna Pizza,M,Capsicum,25,g
+item,Chicken Lasagna Pizza,M,Tomato,20,g
+item,Chicken Lasagna Pizza,M,Boneless chicken,90,g
+item,Chicken Lasagna Pizza,M,Chicken spice mix,5,g
+item,Chicken Lasagna Pizza,M,Pasta (dry),45,g
+item,Chicken Lasagna Pizza,M,White sauce mix,12,g
+item,Chicken Lasagna Pizza,L,Flour (maida),300,g
+item,Chicken Lasagna Pizza,L,Yeast,3,g
+item,Chicken Lasagna Pizza,L,Cooking oil,20,ml
+item,Chicken Lasagna Pizza,L,Pizza sauce,90,g
+item,Chicken Lasagna Pizza,L,Mozzarella cheese,220,g
+item,Chicken Lasagna Pizza,L,Pizza box large,1,pcs
+item,Chicken Lasagna Pizza,L,Onion,40,g
+item,Chicken Lasagna Pizza,L,Capsicum,40,g
+item,Chicken Lasagna Pizza,L,Tomato,30,g
+item,Chicken Lasagna Pizza,L,Boneless chicken,140,g
+item,Chicken Lasagna Pizza,L,Chicken spice mix,8,g
+item,Chicken Lasagna Pizza,L,Pasta (dry),70,g
+item,Chicken Lasagna Pizza,L,White sauce mix,18,g
+item,Chicken Lasagna Pizza,P,Flour (maida),450,g
+item,Chicken Lasagna Pizza,P,Yeast,4.5,g
+item,Chicken Lasagna Pizza,P,Cooking oil,30,ml
+item,Chicken Lasagna Pizza,P,Pizza sauce,130,g
+item,Chicken Lasagna Pizza,P,Mozzarella cheese,340,g
+item,Chicken Lasagna Pizza,P,Pizza box family,1,pcs
+item,Chicken Lasagna Pizza,P,Onion,60,g
+item,Chicken Lasagna Pizza,P,Capsicum,60,g
+item,Chicken Lasagna Pizza,P,Tomato,45,g
+item,Chicken Lasagna Pizza,P,Boneless chicken,220,g
+item,Chicken Lasagna Pizza,P,Chicken spice mix,12,g
+item,Chicken Lasagna Pizza,P,Pasta (dry),110,g
+item,Chicken Lasagna Pizza,P,White sauce mix,28,g
+item,Chicken Behari Pizza,S,Flour (maida),110,g
+item,Chicken Behari Pizza,S,Yeast,1,g
+item,Chicken Behari Pizza,S,Cooking oil,8,ml
+item,Chicken Behari Pizza,S,Pizza sauce,35,g
+item,Chicken Behari Pizza,S,Mozzarella cheese,60,g
+item,Chicken Behari Pizza,S,Pizza box small,1,pcs
+item,Chicken Behari Pizza,S,Onion,15,g
+item,Chicken Behari Pizza,S,Capsicum,15,g
+item,Chicken Behari Pizza,S,Tomato,10,g
+item,Chicken Behari Pizza,S,Boneless chicken,50,g
+item,Chicken Behari Pizza,S,Chicken spice mix,3,g
+item,Chicken Behari Pizza,S,Olives,5,g
+item,Chicken Behari Pizza,S,Mayonnaise,12,g
+item,Chicken Behari Pizza,M,Flour (maida),200,g
+item,Chicken Behari Pizza,M,Yeast,2,g
+item,Chicken Behari Pizza,M,Cooking oil,14,ml
+item,Chicken Behari Pizza,M,Pizza sauce,60,g
+item,Chicken Behari Pizza,M,Mozzarella cheese,110,g
+item,Chicken Behari Pizza,M,Pizza box medium,1,pcs
+item,Chicken Behari Pizza,M,Onion,25,g
+item,Chicken Behari Pizza,M,Capsicum,25,g
+item,Chicken Behari Pizza,M,Tomato,20,g
+item,Chicken Behari Pizza,M,Boneless chicken,90,g
+item,Chicken Behari Pizza,M,Chicken spice mix,5,g
+item,Chicken Behari Pizza,M,Olives,10,g
+item,Chicken Behari Pizza,M,Mayonnaise,22,g
+item,Chicken Behari Pizza,L,Flour (maida),300,g
+item,Chicken Behari Pizza,L,Yeast,3,g
+item,Chicken Behari Pizza,L,Cooking oil,20,ml
+item,Chicken Behari Pizza,L,Pizza sauce,90,g
+item,Chicken Behari Pizza,L,Mozzarella cheese,160,g
+item,Chicken Behari Pizza,L,Pizza box large,1,pcs
+item,Chicken Behari Pizza,L,Onion,40,g
+item,Chicken Behari Pizza,L,Capsicum,40,g
+item,Chicken Behari Pizza,L,Tomato,30,g
+item,Chicken Behari Pizza,L,Boneless chicken,140,g
+item,Chicken Behari Pizza,L,Chicken spice mix,8,g
+item,Chicken Behari Pizza,L,Olives,15,g
+item,Chicken Behari Pizza,L,Mayonnaise,35,g
+item,Chicken Behari Pizza,P,Flour (maida),450,g
+item,Chicken Behari Pizza,P,Yeast,4.5,g
+item,Chicken Behari Pizza,P,Cooking oil,30,ml
+item,Chicken Behari Pizza,P,Pizza sauce,130,g
+item,Chicken Behari Pizza,P,Mozzarella cheese,250,g
+item,Chicken Behari Pizza,P,Pizza box family,1,pcs
+item,Chicken Behari Pizza,P,Onion,60,g
+item,Chicken Behari Pizza,P,Capsicum,60,g
+item,Chicken Behari Pizza,P,Tomato,45,g
+item,Chicken Behari Pizza,P,Boneless chicken,220,g
+item,Chicken Behari Pizza,P,Chicken spice mix,12,g
+item,Chicken Behari Pizza,P,Olives,25,g
+item,Chicken Behari Pizza,P,Mayonnaise,50,g
+item,Chicken Shahi Pizza,S,Flour (maida),110,g
+item,Chicken Shahi Pizza,S,Yeast,1,g
+item,Chicken Shahi Pizza,S,Cooking oil,8,ml
+item,Chicken Shahi Pizza,S,Pizza sauce,35,g
+item,Chicken Shahi Pizza,S,Mozzarella cheese,60,g
+item,Chicken Shahi Pizza,S,Pizza box small,1,pcs
+item,Chicken Shahi Pizza,S,Onion,15,g
+item,Chicken Shahi Pizza,S,Capsicum,15,g
+item,Chicken Shahi Pizza,S,Tomato,10,g
+item,Chicken Shahi Pizza,S,Boneless chicken,50,g
+item,Chicken Shahi Pizza,S,Chicken spice mix,3,g
+item,Chicken Shahi Pizza,S,Cream,10,ml
+item,Chicken Shahi Pizza,S,Olives,5,g
+item,Chicken Shahi Pizza,M,Flour (maida),200,g
+item,Chicken Shahi Pizza,M,Yeast,2,g
+item,Chicken Shahi Pizza,M,Cooking oil,14,ml
+item,Chicken Shahi Pizza,M,Pizza sauce,60,g
+item,Chicken Shahi Pizza,M,Mozzarella cheese,110,g
+item,Chicken Shahi Pizza,M,Pizza box medium,1,pcs
+item,Chicken Shahi Pizza,M,Onion,25,g
+item,Chicken Shahi Pizza,M,Capsicum,25,g
+item,Chicken Shahi Pizza,M,Tomato,20,g
+item,Chicken Shahi Pizza,M,Boneless chicken,90,g
+item,Chicken Shahi Pizza,M,Chicken spice mix,5,g
+item,Chicken Shahi Pizza,M,Cream,20,ml
+item,Chicken Shahi Pizza,M,Olives,10,g
+item,Chicken Shahi Pizza,L,Flour (maida),300,g
+item,Chicken Shahi Pizza,L,Yeast,3,g
+item,Chicken Shahi Pizza,L,Cooking oil,20,ml
+item,Chicken Shahi Pizza,L,Pizza sauce,90,g
+item,Chicken Shahi Pizza,L,Mozzarella cheese,160,g
+item,Chicken Shahi Pizza,L,Pizza box large,1,pcs
+item,Chicken Shahi Pizza,L,Onion,40,g
+item,Chicken Shahi Pizza,L,Capsicum,40,g
+item,Chicken Shahi Pizza,L,Tomato,30,g
+item,Chicken Shahi Pizza,L,Boneless chicken,140,g
+item,Chicken Shahi Pizza,L,Chicken spice mix,8,g
+item,Chicken Shahi Pizza,L,Cream,30,ml
+item,Chicken Shahi Pizza,L,Olives,15,g
+item,Chicken Shahi Pizza,P,Flour (maida),450,g
+item,Chicken Shahi Pizza,P,Yeast,4.5,g
+item,Chicken Shahi Pizza,P,Cooking oil,30,ml
+item,Chicken Shahi Pizza,P,Pizza sauce,130,g
+item,Chicken Shahi Pizza,P,Mozzarella cheese,250,g
+item,Chicken Shahi Pizza,P,Pizza box family,1,pcs
+item,Chicken Shahi Pizza,P,Onion,60,g
+item,Chicken Shahi Pizza,P,Capsicum,60,g
+item,Chicken Shahi Pizza,P,Tomato,45,g
+item,Chicken Shahi Pizza,P,Boneless chicken,220,g
+item,Chicken Shahi Pizza,P,Chicken spice mix,12,g
+item,Chicken Shahi Pizza,P,Cream,45,ml
+item,Chicken Shahi Pizza,P,Olives,25,g
+item,Chicken Bonfire Pizza,S,Flour (maida),110,g
+item,Chicken Bonfire Pizza,S,Yeast,1,g
+item,Chicken Bonfire Pizza,S,Cooking oil,8,ml
+item,Chicken Bonfire Pizza,S,Pizza sauce,35,g
+item,Chicken Bonfire Pizza,S,Mozzarella cheese,60,g
+item,Chicken Bonfire Pizza,S,Pizza box small,1,pcs
+item,Chicken Bonfire Pizza,S,Onion,15,g
+item,Chicken Bonfire Pizza,S,Capsicum,15,g
+item,Chicken Bonfire Pizza,S,Tomato,10,g
+item,Chicken Bonfire Pizza,S,Boneless chicken,50,g
+item,Chicken Bonfire Pizza,S,Chicken spice mix,3,g
+item,Chicken Bonfire Pizza,S,Hot sauce,8,g
+item,Chicken Bonfire Pizza,S,Olives,5,g
+item,Chicken Bonfire Pizza,M,Flour (maida),200,g
+item,Chicken Bonfire Pizza,M,Yeast,2,g
+item,Chicken Bonfire Pizza,M,Cooking oil,14,ml
+item,Chicken Bonfire Pizza,M,Pizza sauce,60,g
+item,Chicken Bonfire Pizza,M,Mozzarella cheese,110,g
+item,Chicken Bonfire Pizza,M,Pizza box medium,1,pcs
+item,Chicken Bonfire Pizza,M,Onion,25,g
+item,Chicken Bonfire Pizza,M,Capsicum,25,g
+item,Chicken Bonfire Pizza,M,Tomato,20,g
+item,Chicken Bonfire Pizza,M,Boneless chicken,90,g
+item,Chicken Bonfire Pizza,M,Chicken spice mix,5,g
+item,Chicken Bonfire Pizza,M,Hot sauce,15,g
+item,Chicken Bonfire Pizza,M,Olives,10,g
+item,Chicken Bonfire Pizza,L,Flour (maida),300,g
+item,Chicken Bonfire Pizza,L,Yeast,3,g
+item,Chicken Bonfire Pizza,L,Cooking oil,20,ml
+item,Chicken Bonfire Pizza,L,Pizza sauce,90,g
+item,Chicken Bonfire Pizza,L,Mozzarella cheese,160,g
+item,Chicken Bonfire Pizza,L,Pizza box large,1,pcs
+item,Chicken Bonfire Pizza,L,Onion,40,g
+item,Chicken Bonfire Pizza,L,Capsicum,40,g
+item,Chicken Bonfire Pizza,L,Tomato,30,g
+item,Chicken Bonfire Pizza,L,Boneless chicken,140,g
+item,Chicken Bonfire Pizza,L,Chicken spice mix,8,g
+item,Chicken Bonfire Pizza,L,Hot sauce,22,g
+item,Chicken Bonfire Pizza,L,Olives,15,g
+item,Chicken Bonfire Pizza,P,Flour (maida),450,g
+item,Chicken Bonfire Pizza,P,Yeast,4.5,g
+item,Chicken Bonfire Pizza,P,Cooking oil,30,ml
+item,Chicken Bonfire Pizza,P,Pizza sauce,130,g
+item,Chicken Bonfire Pizza,P,Mozzarella cheese,250,g
+item,Chicken Bonfire Pizza,P,Pizza box family,1,pcs
+item,Chicken Bonfire Pizza,P,Onion,60,g
+item,Chicken Bonfire Pizza,P,Capsicum,60,g
+item,Chicken Bonfire Pizza,P,Tomato,45,g
+item,Chicken Bonfire Pizza,P,Boneless chicken,220,g
+item,Chicken Bonfire Pizza,P,Chicken spice mix,12,g
+item,Chicken Bonfire Pizza,P,Hot sauce,35,g
+item,Chicken Bonfire Pizza,P,Olives,25,g
+item,Chicken Special Tikka Pizza,S,Flour (maida),110,g
+item,Chicken Special Tikka Pizza,S,Yeast,1,g
+item,Chicken Special Tikka Pizza,S,Cooking oil,8,ml
+item,Chicken Special Tikka Pizza,S,Pizza sauce,35,g
+item,Chicken Special Tikka Pizza,S,Mozzarella cheese,60,g
+item,Chicken Special Tikka Pizza,S,Pizza box small,1,pcs
+item,Chicken Special Tikka Pizza,S,Onion,15,g
+item,Chicken Special Tikka Pizza,S,Capsicum,15,g
+item,Chicken Special Tikka Pizza,S,Tomato,10,g
+item,Chicken Special Tikka Pizza,S,Boneless chicken,50,g
+item,Chicken Special Tikka Pizza,S,Chicken spice mix,3,g
+item,Chicken Special Tikka Pizza,S,Olives,5,g
+item,Chicken Special Tikka Pizza,S,Mayonnaise,12,g
+item,Chicken Special Tikka Pizza,M,Flour (maida),200,g
+item,Chicken Special Tikka Pizza,M,Yeast,2,g
+item,Chicken Special Tikka Pizza,M,Cooking oil,14,ml
+item,Chicken Special Tikka Pizza,M,Pizza sauce,60,g
+item,Chicken Special Tikka Pizza,M,Mozzarella cheese,110,g
+item,Chicken Special Tikka Pizza,M,Pizza box medium,1,pcs
+item,Chicken Special Tikka Pizza,M,Onion,25,g
+item,Chicken Special Tikka Pizza,M,Capsicum,25,g
+item,Chicken Special Tikka Pizza,M,Tomato,20,g
+item,Chicken Special Tikka Pizza,M,Boneless chicken,90,g
+item,Chicken Special Tikka Pizza,M,Chicken spice mix,5,g
+item,Chicken Special Tikka Pizza,M,Olives,10,g
+item,Chicken Special Tikka Pizza,M,Mayonnaise,22,g
+item,Chicken Special Tikka Pizza,L,Flour (maida),300,g
+item,Chicken Special Tikka Pizza,L,Yeast,3,g
+item,Chicken Special Tikka Pizza,L,Cooking oil,20,ml
+item,Chicken Special Tikka Pizza,L,Pizza sauce,90,g
+item,Chicken Special Tikka Pizza,L,Mozzarella cheese,160,g
+item,Chicken Special Tikka Pizza,L,Pizza box large,1,pcs
+item,Chicken Special Tikka Pizza,L,Onion,40,g
+item,Chicken Special Tikka Pizza,L,Capsicum,40,g
+item,Chicken Special Tikka Pizza,L,Tomato,30,g
+item,Chicken Special Tikka Pizza,L,Boneless chicken,140,g
+item,Chicken Special Tikka Pizza,L,Chicken spice mix,8,g
+item,Chicken Special Tikka Pizza,L,Olives,15,g
+item,Chicken Special Tikka Pizza,L,Mayonnaise,35,g
+item,Chicken Special Tikka Pizza,P,Flour (maida),450,g
+item,Chicken Special Tikka Pizza,P,Yeast,4.5,g
+item,Chicken Special Tikka Pizza,P,Cooking oil,30,ml
+item,Chicken Special Tikka Pizza,P,Pizza sauce,130,g
+item,Chicken Special Tikka Pizza,P,Mozzarella cheese,250,g
+item,Chicken Special Tikka Pizza,P,Pizza box family,1,pcs
+item,Chicken Special Tikka Pizza,P,Onion,60,g
+item,Chicken Special Tikka Pizza,P,Capsicum,60,g
+item,Chicken Special Tikka Pizza,P,Tomato,45,g
+item,Chicken Special Tikka Pizza,P,Boneless chicken,220,g
+item,Chicken Special Tikka Pizza,P,Chicken spice mix,12,g
+item,Chicken Special Tikka Pizza,P,Olives,25,g
+item,Chicken Special Tikka Pizza,P,Mayonnaise,50,g
+item,Chicken Special Fajita Pizza,S,Flour (maida),110,g
+item,Chicken Special Fajita Pizza,S,Yeast,1,g
+item,Chicken Special Fajita Pizza,S,Cooking oil,8,ml
+item,Chicken Special Fajita Pizza,S,Pizza sauce,35,g
+item,Chicken Special Fajita Pizza,S,Mozzarella cheese,60,g
+item,Chicken Special Fajita Pizza,S,Pizza box small,1,pcs
+item,Chicken Special Fajita Pizza,S,Onion,15,g
+item,Chicken Special Fajita Pizza,S,Capsicum,15,g
+item,Chicken Special Fajita Pizza,S,Tomato,10,g
+item,Chicken Special Fajita Pizza,S,Boneless chicken,50,g
+item,Chicken Special Fajita Pizza,S,Chicken spice mix,3,g
+item,Chicken Special Fajita Pizza,S,Olives,5,g
+item,Chicken Special Fajita Pizza,S,Mushroom,10,g
+item,Chicken Special Fajita Pizza,M,Flour (maida),200,g
+item,Chicken Special Fajita Pizza,M,Yeast,2,g
+item,Chicken Special Fajita Pizza,M,Cooking oil,14,ml
+item,Chicken Special Fajita Pizza,M,Pizza sauce,60,g
+item,Chicken Special Fajita Pizza,M,Mozzarella cheese,110,g
+item,Chicken Special Fajita Pizza,M,Pizza box medium,1,pcs
+item,Chicken Special Fajita Pizza,M,Onion,25,g
+item,Chicken Special Fajita Pizza,M,Capsicum,25,g
+item,Chicken Special Fajita Pizza,M,Tomato,20,g
+item,Chicken Special Fajita Pizza,M,Boneless chicken,90,g
+item,Chicken Special Fajita Pizza,M,Chicken spice mix,5,g
+item,Chicken Special Fajita Pizza,M,Olives,10,g
+item,Chicken Special Fajita Pizza,M,Mushroom,20,g
+item,Chicken Special Fajita Pizza,L,Flour (maida),300,g
+item,Chicken Special Fajita Pizza,L,Yeast,3,g
+item,Chicken Special Fajita Pizza,L,Cooking oil,20,ml
+item,Chicken Special Fajita Pizza,L,Pizza sauce,90,g
+item,Chicken Special Fajita Pizza,L,Mozzarella cheese,160,g
+item,Chicken Special Fajita Pizza,L,Pizza box large,1,pcs
+item,Chicken Special Fajita Pizza,L,Onion,40,g
+item,Chicken Special Fajita Pizza,L,Capsicum,40,g
+item,Chicken Special Fajita Pizza,L,Tomato,30,g
+item,Chicken Special Fajita Pizza,L,Boneless chicken,140,g
+item,Chicken Special Fajita Pizza,L,Chicken spice mix,8,g
+item,Chicken Special Fajita Pizza,L,Olives,15,g
+item,Chicken Special Fajita Pizza,L,Mushroom,30,g
+item,Chicken Special Fajita Pizza,P,Flour (maida),450,g
+item,Chicken Special Fajita Pizza,P,Yeast,4.5,g
+item,Chicken Special Fajita Pizza,P,Cooking oil,30,ml
+item,Chicken Special Fajita Pizza,P,Pizza sauce,130,g
+item,Chicken Special Fajita Pizza,P,Mozzarella cheese,250,g
+item,Chicken Special Fajita Pizza,P,Pizza box family,1,pcs
+item,Chicken Special Fajita Pizza,P,Onion,60,g
+item,Chicken Special Fajita Pizza,P,Capsicum,60,g
+item,Chicken Special Fajita Pizza,P,Tomato,45,g
+item,Chicken Special Fajita Pizza,P,Boneless chicken,220,g
+item,Chicken Special Fajita Pizza,P,Chicken spice mix,12,g
+item,Chicken Special Fajita Pizza,P,Olives,25,g
+item,Chicken Special Fajita Pizza,P,Mushroom,45,g
+item,Chicken Malai Boti Pizza,S,Flour (maida),110,g
+item,Chicken Malai Boti Pizza,S,Yeast,1,g
+item,Chicken Malai Boti Pizza,S,Cooking oil,8,ml
+item,Chicken Malai Boti Pizza,S,Pizza sauce,35,g
+item,Chicken Malai Boti Pizza,S,Mozzarella cheese,60,g
+item,Chicken Malai Boti Pizza,S,Pizza box small,1,pcs
+item,Chicken Malai Boti Pizza,S,Onion,15,g
+item,Chicken Malai Boti Pizza,S,Capsicum,15,g
+item,Chicken Malai Boti Pizza,S,Tomato,10,g
+item,Chicken Malai Boti Pizza,S,Boneless chicken,50,g
+item,Chicken Malai Boti Pizza,S,Chicken spice mix,3,g
+item,Chicken Malai Boti Pizza,S,Cream,10,ml
+item,Chicken Malai Boti Pizza,S,Mayonnaise,12,g
+item,Chicken Malai Boti Pizza,M,Flour (maida),200,g
+item,Chicken Malai Boti Pizza,M,Yeast,2,g
+item,Chicken Malai Boti Pizza,M,Cooking oil,14,ml
+item,Chicken Malai Boti Pizza,M,Pizza sauce,60,g
+item,Chicken Malai Boti Pizza,M,Mozzarella cheese,110,g
+item,Chicken Malai Boti Pizza,M,Pizza box medium,1,pcs
+item,Chicken Malai Boti Pizza,M,Onion,25,g
+item,Chicken Malai Boti Pizza,M,Capsicum,25,g
+item,Chicken Malai Boti Pizza,M,Tomato,20,g
+item,Chicken Malai Boti Pizza,M,Boneless chicken,90,g
+item,Chicken Malai Boti Pizza,M,Chicken spice mix,5,g
+item,Chicken Malai Boti Pizza,M,Cream,20,ml
+item,Chicken Malai Boti Pizza,M,Mayonnaise,22,g
+item,Chicken Malai Boti Pizza,L,Flour (maida),300,g
+item,Chicken Malai Boti Pizza,L,Yeast,3,g
+item,Chicken Malai Boti Pizza,L,Cooking oil,20,ml
+item,Chicken Malai Boti Pizza,L,Pizza sauce,90,g
+item,Chicken Malai Boti Pizza,L,Mozzarella cheese,160,g
+item,Chicken Malai Boti Pizza,L,Pizza box large,1,pcs
+item,Chicken Malai Boti Pizza,L,Onion,40,g
+item,Chicken Malai Boti Pizza,L,Capsicum,40,g
+item,Chicken Malai Boti Pizza,L,Tomato,30,g
+item,Chicken Malai Boti Pizza,L,Boneless chicken,140,g
+item,Chicken Malai Boti Pizza,L,Chicken spice mix,8,g
+item,Chicken Malai Boti Pizza,L,Cream,30,ml
+item,Chicken Malai Boti Pizza,L,Mayonnaise,35,g
+item,Chicken Malai Boti Pizza,P,Flour (maida),450,g
+item,Chicken Malai Boti Pizza,P,Yeast,4.5,g
+item,Chicken Malai Boti Pizza,P,Cooking oil,30,ml
+item,Chicken Malai Boti Pizza,P,Pizza sauce,130,g
+item,Chicken Malai Boti Pizza,P,Mozzarella cheese,250,g
+item,Chicken Malai Boti Pizza,P,Pizza box family,1,pcs
+item,Chicken Malai Boti Pizza,P,Onion,60,g
+item,Chicken Malai Boti Pizza,P,Capsicum,60,g
+item,Chicken Malai Boti Pizza,P,Tomato,45,g
+item,Chicken Malai Boti Pizza,P,Boneless chicken,220,g
+item,Chicken Malai Boti Pizza,P,Chicken spice mix,12,g
+item,Chicken Malai Boti Pizza,P,Cream,45,ml
+item,Chicken Malai Boti Pizza,P,Mayonnaise,50,g
+item,Crave Station Kababish Pizza,S,Flour (maida),110,g
+item,Crave Station Kababish Pizza,S,Yeast,1,g
+item,Crave Station Kababish Pizza,S,Cooking oil,8,ml
+item,Crave Station Kababish Pizza,S,Pizza sauce,35,g
+item,Crave Station Kababish Pizza,S,Mozzarella cheese,60,g
+item,Crave Station Kababish Pizza,S,Pizza box small,1,pcs
+item,Crave Station Kababish Pizza,S,Onion,15,g
+item,Crave Station Kababish Pizza,S,Capsicum,15,g
+item,Crave Station Kababish Pizza,S,Tomato,10,g
+item,Crave Station Kababish Pizza,S,Boneless chicken,50,g
+item,Crave Station Kababish Pizza,S,Chicken spice mix,3,g
+item,Crave Station Kababish Pizza,S,Seekh kabab (raw),1,pcs
+item,Crave Station Kababish Pizza,S,Mayonnaise,12,g
+item,Crave Station Kababish Pizza,M,Flour (maida),200,g
+item,Crave Station Kababish Pizza,M,Yeast,2,g
+item,Crave Station Kababish Pizza,M,Cooking oil,14,ml
+item,Crave Station Kababish Pizza,M,Pizza sauce,60,g
+item,Crave Station Kababish Pizza,M,Mozzarella cheese,110,g
+item,Crave Station Kababish Pizza,M,Pizza box medium,1,pcs
+item,Crave Station Kababish Pizza,M,Onion,25,g
+item,Crave Station Kababish Pizza,M,Capsicum,25,g
+item,Crave Station Kababish Pizza,M,Tomato,20,g
+item,Crave Station Kababish Pizza,M,Boneless chicken,90,g
+item,Crave Station Kababish Pizza,M,Chicken spice mix,5,g
+item,Crave Station Kababish Pizza,M,Seekh kabab (raw),2,pcs
+item,Crave Station Kababish Pizza,M,Mayonnaise,22,g
+item,Crave Station Kababish Pizza,L,Flour (maida),300,g
+item,Crave Station Kababish Pizza,L,Yeast,3,g
+item,Crave Station Kababish Pizza,L,Cooking oil,20,ml
+item,Crave Station Kababish Pizza,L,Pizza sauce,90,g
+item,Crave Station Kababish Pizza,L,Mozzarella cheese,160,g
+item,Crave Station Kababish Pizza,L,Pizza box large,1,pcs
+item,Crave Station Kababish Pizza,L,Onion,40,g
+item,Crave Station Kababish Pizza,L,Capsicum,40,g
+item,Crave Station Kababish Pizza,L,Tomato,30,g
+item,Crave Station Kababish Pizza,L,Boneless chicken,140,g
+item,Crave Station Kababish Pizza,L,Chicken spice mix,8,g
+item,Crave Station Kababish Pizza,L,Seekh kabab (raw),3,pcs
+item,Crave Station Kababish Pizza,L,Mayonnaise,35,g
+item,Crave Station Kababish Pizza,P,Flour (maida),450,g
+item,Crave Station Kababish Pizza,P,Yeast,4.5,g
+item,Crave Station Kababish Pizza,P,Cooking oil,30,ml
+item,Crave Station Kababish Pizza,P,Pizza sauce,130,g
+item,Crave Station Kababish Pizza,P,Mozzarella cheese,250,g
+item,Crave Station Kababish Pizza,P,Pizza box family,1,pcs
+item,Crave Station Kababish Pizza,P,Onion,60,g
+item,Crave Station Kababish Pizza,P,Capsicum,60,g
+item,Crave Station Kababish Pizza,P,Tomato,45,g
+item,Crave Station Kababish Pizza,P,Boneless chicken,220,g
+item,Crave Station Kababish Pizza,P,Chicken spice mix,12,g
+item,Crave Station Kababish Pizza,P,Seekh kabab (raw),5,pcs
+item,Crave Station Kababish Pizza,P,Mayonnaise,50,g
+item,Crave Station Extreme Kabab Crust,M,Flour (maida),200,g
+item,Crave Station Extreme Kabab Crust,M,Yeast,2,g
+item,Crave Station Extreme Kabab Crust,M,Cooking oil,14,ml
+item,Crave Station Extreme Kabab Crust,M,Pizza sauce,60,g
+item,Crave Station Extreme Kabab Crust,M,Mozzarella cheese,150,g
+item,Crave Station Extreme Kabab Crust,M,Pizza box medium,1,pcs
+item,Crave Station Extreme Kabab Crust,M,Onion,25,g
+item,Crave Station Extreme Kabab Crust,M,Capsicum,25,g
+item,Crave Station Extreme Kabab Crust,M,Tomato,20,g
+item,Crave Station Extreme Kabab Crust,M,Boneless chicken,90,g
+item,Crave Station Extreme Kabab Crust,M,Chicken spice mix,5,g
+item,Crave Station Extreme Kabab Crust,M,Seekh kabab (raw),2,pcs
+item,Crave Station Extreme Kabab Crust,M,Mayonnaise,22,g
+item,Crave Station Extreme Kabab Crust,L,Flour (maida),300,g
+item,Crave Station Extreme Kabab Crust,L,Yeast,3,g
+item,Crave Station Extreme Kabab Crust,L,Cooking oil,20,ml
+item,Crave Station Extreme Kabab Crust,L,Pizza sauce,90,g
+item,Crave Station Extreme Kabab Crust,L,Mozzarella cheese,220,g
+item,Crave Station Extreme Kabab Crust,L,Pizza box large,1,pcs
+item,Crave Station Extreme Kabab Crust,L,Onion,40,g
+item,Crave Station Extreme Kabab Crust,L,Capsicum,40,g
+item,Crave Station Extreme Kabab Crust,L,Tomato,30,g
+item,Crave Station Extreme Kabab Crust,L,Boneless chicken,140,g
+item,Crave Station Extreme Kabab Crust,L,Chicken spice mix,8,g
+item,Crave Station Extreme Kabab Crust,L,Seekh kabab (raw),3,pcs
+item,Crave Station Extreme Kabab Crust,L,Mayonnaise,35,g
+item,Crave Station Extreme Kabab Crust,P,Flour (maida),450,g
+item,Crave Station Extreme Kabab Crust,P,Yeast,4.5,g
+item,Crave Station Extreme Kabab Crust,P,Cooking oil,30,ml
+item,Crave Station Extreme Kabab Crust,P,Pizza sauce,130,g
+item,Crave Station Extreme Kabab Crust,P,Mozzarella cheese,340,g
+item,Crave Station Extreme Kabab Crust,P,Pizza box family,1,pcs
+item,Crave Station Extreme Kabab Crust,P,Onion,60,g
+item,Crave Station Extreme Kabab Crust,P,Capsicum,60,g
+item,Crave Station Extreme Kabab Crust,P,Tomato,45,g
+item,Crave Station Extreme Kabab Crust,P,Boneless chicken,220,g
+item,Crave Station Extreme Kabab Crust,P,Chicken spice mix,12,g
+item,Crave Station Extreme Kabab Crust,P,Seekh kabab (raw),5,pcs
+item,Crave Station Extreme Kabab Crust,P,Mayonnaise,50,g
+item,Double Extreme Pizza,M,Flour (maida),200,g
+item,Double Extreme Pizza,M,Yeast,2,g
+item,Double Extreme Pizza,M,Cooking oil,14,ml
+item,Double Extreme Pizza,M,Pizza sauce,60,g
+item,Double Extreme Pizza,M,Mozzarella cheese,150,g
+item,Double Extreme Pizza,M,Pizza box medium,1,pcs
+item,Double Extreme Pizza,M,Onion,25,g
+item,Double Extreme Pizza,M,Capsicum,25,g
+item,Double Extreme Pizza,M,Tomato,20,g
+item,Double Extreme Pizza,M,Boneless chicken,180,g
+item,Double Extreme Pizza,M,Chicken spice mix,10,g
+item,Double Extreme Pizza,M,Olives,10,g
+item,Double Extreme Pizza,M,Mushroom,20,g
+item,Double Extreme Pizza,M,Mayonnaise,22,g
+item,Double Extreme Pizza,L,Flour (maida),300,g
+item,Double Extreme Pizza,L,Yeast,3,g
+item,Double Extreme Pizza,L,Cooking oil,20,ml
+item,Double Extreme Pizza,L,Pizza sauce,90,g
+item,Double Extreme Pizza,L,Mozzarella cheese,220,g
+item,Double Extreme Pizza,L,Pizza box large,1,pcs
+item,Double Extreme Pizza,L,Onion,40,g
+item,Double Extreme Pizza,L,Capsicum,40,g
+item,Double Extreme Pizza,L,Tomato,30,g
+item,Double Extreme Pizza,L,Boneless chicken,280,g
+item,Double Extreme Pizza,L,Chicken spice mix,16,g
+item,Double Extreme Pizza,L,Olives,15,g
+item,Double Extreme Pizza,L,Mushroom,30,g
+item,Double Extreme Pizza,L,Mayonnaise,35,g
+item,Fries,S,Frozen fries,150,g
+item,Fries,S,Cooking oil,15,ml
+item,Fries,S,Ketchup,15,g
+item,Fries,S,Food box,1,pcs
+item,Fries,L,Frozen fries,270,g
+item,Fries,L,Cooking oil,27,ml
+item,Fries,L,Ketchup,15,g
+item,Fries,L,Food box,1,pcs
+item,Fries,P,Frozen fries,350,g
+item,Fries,P,Cooking oil,35,ml
+item,Fries,P,Ketchup,15,g
+item,Fries,P,Food box,1,pcs
+item,Loaded Fries,S,Frozen fries,180,g
+item,Loaded Fries,S,Cooking oil,18,ml
+item,Loaded Fries,S,Ketchup,15,g
+item,Loaded Fries,S,Food box,1,pcs
+item,Loaded Fries,S,Boneless chicken,60,g
+item,Loaded Fries,S,Cheese slice,2,pcs
+item,Loaded Fries,S,Mayonnaise,25,g
+item,Loaded Fries,S,Chicken spice mix,3,g
+item,Loaded Fries,L,Frozen fries,360,g
+item,Loaded Fries,L,Cooking oil,36,ml
+item,Loaded Fries,L,Ketchup,30,g
+item,Loaded Fries,L,Food box,1,pcs
+item,Loaded Fries,L,Boneless chicken,120,g
+item,Loaded Fries,L,Cheese slice,4,pcs
+item,Loaded Fries,L,Mayonnaise,50,g
+item,Loaded Fries,L,Chicken spice mix,6,g
+item,Zinger Fries,S,Frozen fries,180,g
+item,Zinger Fries,S,Cooking oil,43,ml
+item,Zinger Fries,S,Ketchup,15,g
+item,Zinger Fries,S,Food box,1,pcs
+item,Zinger Fries,S,Boneless chicken,100,g
+item,Zinger Fries,S,Breading flour,30,g
+item,Zinger Fries,S,Chicken spice mix,4,g
+item,Zinger Fries,S,Cheese slice,1,pcs
+item,Zinger Fries,S,Mayonnaise,25,g
+item,Zinger Fries,L,Frozen fries,360,g
+item,Zinger Fries,L,Cooking oil,86,ml
+item,Zinger Fries,L,Ketchup,30,g
+item,Zinger Fries,L,Food box,1,pcs
+item,Zinger Fries,L,Boneless chicken,200,g
+item,Zinger Fries,L,Breading flour,60,g
+item,Zinger Fries,L,Chicken spice mix,8,g
+item,Zinger Fries,L,Cheese slice,2,pcs
+item,Zinger Fries,L,Mayonnaise,50,g
+item,Alfredo Pasta,S,Pasta (dry),100,g
+item,Alfredo Pasta,S,Boneless chicken,80,g
+item,Alfredo Pasta,S,White sauce mix,15,g
+item,Alfredo Pasta,S,Milk,80,ml
+item,Alfredo Pasta,S,Cream,40,ml
+item,Alfredo Pasta,S,Mozzarella cheese,25,g
+item,Alfredo Pasta,S,Cooking oil,8,ml
+item,Alfredo Pasta,S,Chicken spice mix,4,g
+item,Alfredo Pasta,S,Food box,1,pcs
+item,Alfredo Pasta,L,Pasta (dry),200,g
+item,Alfredo Pasta,L,Boneless chicken,160,g
+item,Alfredo Pasta,L,White sauce mix,30,g
+item,Alfredo Pasta,L,Milk,160,ml
+item,Alfredo Pasta,L,Cream,80,ml
+item,Alfredo Pasta,L,Mozzarella cheese,50,g
+item,Alfredo Pasta,L,Cooking oil,16,ml
+item,Alfredo Pasta,L,Chicken spice mix,8,g
+item,Alfredo Pasta,L,Food box,1,pcs
+item,Creamy Pasta,S,Pasta (dry),100,g
+item,Creamy Pasta,S,Boneless chicken,80,g
+item,Creamy Pasta,S,White sauce mix,15,g
+item,Creamy Pasta,S,Milk,80,ml
+item,Creamy Pasta,S,Cream,55,ml
+item,Creamy Pasta,S,Mozzarella cheese,25,g
+item,Creamy Pasta,S,Cooking oil,8,ml
+item,Creamy Pasta,S,Chicken spice mix,4,g
+item,Creamy Pasta,S,Food box,1,pcs
+item,Creamy Pasta,L,Pasta (dry),200,g
+item,Creamy Pasta,L,Boneless chicken,160,g
+item,Creamy Pasta,L,White sauce mix,30,g
+item,Creamy Pasta,L,Milk,160,ml
+item,Creamy Pasta,L,Cream,110,ml
+item,Creamy Pasta,L,Mozzarella cheese,50,g
+item,Creamy Pasta,L,Cooking oil,16,ml
+item,Creamy Pasta,L,Chicken spice mix,8,g
+item,Creamy Pasta,L,Food box,1,pcs
+item,Crispy Pasta,S,Pasta (dry),100,g
+item,Crispy Pasta,S,Boneless chicken,80,g
+item,Crispy Pasta,S,White sauce mix,15,g
+item,Crispy Pasta,S,Milk,80,ml
+item,Crispy Pasta,S,Cream,40,ml
+item,Crispy Pasta,S,Mozzarella cheese,25,g
+item,Crispy Pasta,S,Cooking oil,23,ml
+item,Crispy Pasta,S,Chicken spice mix,4,g
+item,Crispy Pasta,S,Food box,1,pcs
+item,Crispy Pasta,S,Breading flour,25,g
+item,Crispy Pasta,L,Pasta (dry),200,g
+item,Crispy Pasta,L,Boneless chicken,160,g
+item,Crispy Pasta,L,White sauce mix,30,g
+item,Crispy Pasta,L,Milk,160,ml
+item,Crispy Pasta,L,Cream,80,ml
+item,Crispy Pasta,L,Mozzarella cheese,50,g
+item,Crispy Pasta,L,Cooking oil,46,ml
+item,Crispy Pasta,L,Chicken spice mix,8,g
+item,Crispy Pasta,L,Food box,1,pcs
+item,Crispy Pasta,L,Breading flour,50,g
+item,Crave Station Special Pasta,S,Pasta (dry),100,g
+item,Crave Station Special Pasta,S,Boneless chicken,80,g
+item,Crave Station Special Pasta,S,White sauce mix,15,g
+item,Crave Station Special Pasta,S,Milk,80,ml
+item,Crave Station Special Pasta,S,Cream,40,ml
+item,Crave Station Special Pasta,S,Mozzarella cheese,45,g
+item,Crave Station Special Pasta,S,Cooking oil,8,ml
+item,Crave Station Special Pasta,S,Chicken spice mix,4,g
+item,Crave Station Special Pasta,S,Food box,1,pcs
+item,Crave Station Special Pasta,S,Olives,8,g
+item,Crave Station Special Pasta,S,Mushroom,15,g
+item,Crave Station Special Pasta,L,Pasta (dry),200,g
+item,Crave Station Special Pasta,L,Boneless chicken,160,g
+item,Crave Station Special Pasta,L,White sauce mix,30,g
+item,Crave Station Special Pasta,L,Milk,160,ml
+item,Crave Station Special Pasta,L,Cream,80,ml
+item,Crave Station Special Pasta,L,Mozzarella cheese,90,g
+item,Crave Station Special Pasta,L,Cooking oil,16,ml
+item,Crave Station Special Pasta,L,Chicken spice mix,8,g
+item,Crave Station Special Pasta,L,Food box,1,pcs
+item,Crave Station Special Pasta,L,Olives,16,g
+item,Crave Station Special Pasta,L,Mushroom,30,g
+item,Zinger Burger,,Boneless chicken,100,g
+item,Zinger Burger,,Breading flour,30,g
+item,Zinger Burger,,Chicken spice mix,4,g
+item,Zinger Burger,,Cooking oil,25,ml
+item,Zinger Burger,,Burger bun,1,pcs
+item,Zinger Burger,,Mayonnaise,20,g
+item,Zinger Burger,,Ketchup,8,g
+item,Zinger Burger,,Lettuce,12,g
+item,Zinger Burger,,Wrapping paper,1,pcs
+item,Zinger Cheese Burger,,Boneless chicken,100,g
+item,Zinger Cheese Burger,,Breading flour,30,g
+item,Zinger Cheese Burger,,Chicken spice mix,4,g
+item,Zinger Cheese Burger,,Cooking oil,25,ml
+item,Zinger Cheese Burger,,Burger bun,1,pcs
+item,Zinger Cheese Burger,,Mayonnaise,20,g
+item,Zinger Cheese Burger,,Ketchup,8,g
+item,Zinger Cheese Burger,,Lettuce,12,g
+item,Zinger Cheese Burger,,Wrapping paper,1,pcs
+item,Zinger Cheese Burger,,Cheese slice,1,pcs
+item,Patty Burger,,Chicken patty,1,pcs
+item,Patty Burger,,Cooking oil,10,ml
+item,Patty Burger,,Burger bun,1,pcs
+item,Patty Burger,,Mayonnaise,20,g
+item,Patty Burger,,Ketchup,8,g
+item,Patty Burger,,Lettuce,12,g
+item,Patty Burger,,Wrapping paper,1,pcs
+item,Chicken Cheese Patty Burger,,Chicken patty,1,pcs
+item,Chicken Cheese Patty Burger,,Cooking oil,10,ml
+item,Chicken Cheese Patty Burger,,Burger bun,1,pcs
+item,Chicken Cheese Patty Burger,,Mayonnaise,20,g
+item,Chicken Cheese Patty Burger,,Ketchup,8,g
+item,Chicken Cheese Patty Burger,,Lettuce,12,g
+item,Chicken Cheese Patty Burger,,Wrapping paper,1,pcs
+item,Chicken Cheese Patty Burger,,Cheese slice,1,pcs
+item,Grilled Burger,,Boneless chicken,90,g
+item,Grilled Burger,,Chicken spice mix,5,g
+item,Grilled Burger,,Cooking oil,8,ml
+item,Grilled Burger,,Burger bun,1,pcs
+item,Grilled Burger,,Mayonnaise,20,g
+item,Grilled Burger,,Ketchup,8,g
+item,Grilled Burger,,Lettuce,12,g
+item,Grilled Burger,,Wrapping paper,1,pcs
+item,Tower Burger,,Boneless chicken,100,g
+item,Tower Burger,,Breading flour,30,g
+item,Tower Burger,,Chicken spice mix,4,g
+item,Tower Burger,,Cooking oil,35,ml
+item,Tower Burger,,Chicken patty,1,pcs
+item,Tower Burger,,Burger bun,1,pcs
+item,Tower Burger,,Mayonnaise,20,g
+item,Tower Burger,,Ketchup,8,g
+item,Tower Burger,,Lettuce,12,g
+item,Tower Burger,,Wrapping paper,1,pcs
+item,Tower Burger,,Cheese slice,1,pcs
+item,Pizza Burger,,Chicken patty,1,pcs
+item,Pizza Burger,,Cooking oil,10,ml
+item,Pizza Burger,,Burger bun,1,pcs
+item,Pizza Burger,,Mayonnaise,20,g
+item,Pizza Burger,,Ketchup,8,g
+item,Pizza Burger,,Lettuce,12,g
+item,Pizza Burger,,Wrapping paper,1,pcs
+item,Pizza Burger,,Mozzarella cheese,25,g
+item,Pizza Burger,,Pizza sauce,15,g
+item,Hot & Spicy Burger,,Chicken patty,1,pcs
+item,Hot & Spicy Burger,,Cooking oil,10,ml
+item,Hot & Spicy Burger,,Burger bun,1,pcs
+item,Hot & Spicy Burger,,Mayonnaise,20,g
+item,Hot & Spicy Burger,,Ketchup,8,g
+item,Hot & Spicy Burger,,Lettuce,12,g
+item,Hot & Spicy Burger,,Wrapping paper,1,pcs
+item,Hot & Spicy Burger,,Hot sauce,12,g
+item,Malai Boti Burger,,Boneless chicken,90,g
+item,Malai Boti Burger,,Chicken spice mix,5,g
+item,Malai Boti Burger,,Cooking oil,8,ml
+item,Malai Boti Burger,,Burger bun,1,pcs
+item,Malai Boti Burger,,Mayonnaise,20,g
+item,Malai Boti Burger,,Ketchup,8,g
+item,Malai Boti Burger,,Lettuce,12,g
+item,Malai Boti Burger,,Wrapping paper,1,pcs
+item,Malai Boti Burger,,Cream,10,ml
+item,Double Zinger Burger,,Boneless chicken,200,g
+item,Double Zinger Burger,,Breading flour,60,g
+item,Double Zinger Burger,,Chicken spice mix,8,g
+item,Double Zinger Burger,,Cooking oil,50,ml
+item,Double Zinger Burger,,Burger bun,1,pcs
+item,Double Zinger Burger,,Mayonnaise,20,g
+item,Double Zinger Burger,,Ketchup,8,g
+item,Double Zinger Burger,,Lettuce,12,g
+item,Double Zinger Burger,,Wrapping paper,1,pcs
+item,Crave Station Special Pizza Burger,,Chicken patty,1,pcs
+item,Crave Station Special Pizza Burger,,Cooking oil,10,ml
+item,Crave Station Special Pizza Burger,,Burger bun,1,pcs
+item,Crave Station Special Pizza Burger,,Mayonnaise,20,g
+item,Crave Station Special Pizza Burger,,Ketchup,8,g
+item,Crave Station Special Pizza Burger,,Lettuce,12,g
+item,Crave Station Special Pizza Burger,,Wrapping paper,1,pcs
+item,Crave Station Special Pizza Burger,,Mozzarella cheese,25,g
+item,Crave Station Special Pizza Burger,,Pizza sauce,15,g
+item,Crave Station Special Pizza Burger,,Cheese slice,1,pcs
+item,Crave Station Special Zinger Burger,,Boneless chicken,100,g
+item,Crave Station Special Zinger Burger,,Breading flour,30,g
+item,Crave Station Special Zinger Burger,,Chicken spice mix,4,g
+item,Crave Station Special Zinger Burger,,Cooking oil,25,ml
+item,Crave Station Special Zinger Burger,,Burger bun,1,pcs
+item,Crave Station Special Zinger Burger,,Mayonnaise,20,g
+item,Crave Station Special Zinger Burger,,Ketchup,8,g
+item,Crave Station Special Zinger Burger,,Lettuce,12,g
+item,Crave Station Special Zinger Burger,,Wrapping paper,1,pcs
+item,Crave Station Special Zinger Burger,,Cheese slice,1,pcs
+item,Crave Station Special Zinger Burger,,Hot sauce,10,g
+item,Beef Burger,,Beef patty,1,pcs
+item,Beef Burger,,Cooking oil,10,ml
+item,Beef Burger,,Burger bun,1,pcs
+item,Beef Burger,,Mayonnaise,20,g
+item,Beef Burger,,Ketchup,8,g
+item,Beef Burger,,Lettuce,12,g
+item,Beef Burger,,Wrapping paper,1,pcs
+item,Beef Cheese Burger,,Beef patty,1,pcs
+item,Beef Cheese Burger,,Cooking oil,10,ml
+item,Beef Cheese Burger,,Burger bun,1,pcs
+item,Beef Cheese Burger,,Mayonnaise,20,g
+item,Beef Cheese Burger,,Ketchup,8,g
+item,Beef Cheese Burger,,Lettuce,12,g
+item,Beef Cheese Burger,,Wrapping paper,1,pcs
+item,Beef Cheese Burger,,Cheese slice,1,pcs
+item,Special Beef Burger,,Beef patty,2,pcs
+item,Special Beef Burger,,Cooking oil,20,ml
+item,Special Beef Burger,,Burger bun,1,pcs
+item,Special Beef Burger,,Mayonnaise,20,g
+item,Special Beef Burger,,Ketchup,8,g
+item,Special Beef Burger,,Lettuce,12,g
+item,Special Beef Burger,,Wrapping paper,1,pcs
+item,Special Beef Burger,,Cheese slice,2,pcs
+item,Malai Boti Roll,,Boneless chicken,90,g
+item,Malai Boti Roll,,Chicken spice mix,5,g
+item,Malai Boti Roll,,Cooking oil,8,ml
+item,Malai Boti Roll,,Paratha,1,pcs
+item,Malai Boti Roll,,Mayonnaise,20,g
+item,Malai Boti Roll,,Onion,15,g
+item,Malai Boti Roll,,Cabbage,25,g
+item,Malai Boti Roll,,Wrapping paper,1,pcs
+item,Malai Boti Roll,,Cream,10,ml
+item,Behari Malai Boti Roll,,Boneless chicken,105,g
+item,Behari Malai Boti Roll,,Chicken spice mix,5,g
+item,Behari Malai Boti Roll,,Cooking oil,8,ml
+item,Behari Malai Boti Roll,,Paratha,1,pcs
+item,Behari Malai Boti Roll,,Mayonnaise,20,g
+item,Behari Malai Boti Roll,,Onion,15,g
+item,Behari Malai Boti Roll,,Cabbage,25,g
+item,Behari Malai Boti Roll,,Wrapping paper,1,pcs
+item,Behari Malai Boti Roll,,Cream,10,ml
+item,Behari Cheese Roll,,Boneless chicken,90,g
+item,Behari Cheese Roll,,Chicken spice mix,5,g
+item,Behari Cheese Roll,,Cooking oil,8,ml
+item,Behari Cheese Roll,,Paratha,1,pcs
+item,Behari Cheese Roll,,Mayonnaise,20,g
+item,Behari Cheese Roll,,Onion,15,g
+item,Behari Cheese Roll,,Cabbage,25,g
+item,Behari Cheese Roll,,Wrapping paper,1,pcs
+item,Behari Cheese Roll,,Cheese slice,1,pcs
+item,Behari Shawarma,,Boneless chicken,90,g
+item,Behari Shawarma,,Chicken spice mix,5,g
+item,Behari Shawarma,,Cooking oil,8,ml
+item,Behari Shawarma,,Shawarma bread,1,pcs
+item,Behari Shawarma,,Mayonnaise,20,g
+item,Behari Shawarma,,Onion,15,g
+item,Behari Shawarma,,Cabbage,25,g
+item,Behari Shawarma,,Wrapping paper,1,pcs
+item,Chicken Roll,,Boneless chicken,90,g
+item,Chicken Roll,,Chicken spice mix,5,g
+item,Chicken Roll,,Cooking oil,8,ml
+item,Chicken Roll,,Paratha,1,pcs
+item,Chicken Roll,,Mayonnaise,20,g
+item,Chicken Roll,,Onion,15,g
+item,Chicken Roll,,Cabbage,25,g
+item,Chicken Roll,,Wrapping paper,1,pcs
+item,Zinger Paratha,,Boneless chicken,100,g
+item,Zinger Paratha,,Breading flour,30,g
+item,Zinger Paratha,,Chicken spice mix,4,g
+item,Zinger Paratha,,Cooking oil,25,ml
+item,Zinger Paratha,,Paratha,1,pcs
+item,Zinger Paratha,,Mayonnaise,20,g
+item,Zinger Paratha,,Onion,15,g
+item,Zinger Paratha,,Cabbage,25,g
+item,Zinger Paratha,,Wrapping paper,1,pcs
+item,Behari Roll,,Boneless chicken,90,g
+item,Behari Roll,,Chicken spice mix,5,g
+item,Behari Roll,,Cooking oil,8,ml
+item,Behari Roll,,Paratha,1,pcs
+item,Behari Roll,,Mayonnaise,20,g
+item,Behari Roll,,Onion,15,g
+item,Behari Roll,,Cabbage,25,g
+item,Behari Roll,,Wrapping paper,1,pcs
+item,Chicken Cheese Shawarma,,Boneless chicken,63,g
+item,Chicken Cheese Shawarma,,Chicken spice mix,3.5,g
+item,Chicken Cheese Shawarma,,Cooking oil,5.6,ml
+item,Chicken Cheese Shawarma,,Shawarma bread,1,pcs
+item,Chicken Cheese Shawarma,,Mayonnaise,20,g
+item,Chicken Cheese Shawarma,,Onion,15,g
+item,Chicken Cheese Shawarma,,Cabbage,25,g
+item,Chicken Cheese Shawarma,,Wrapping paper,1,pcs
+item,Chicken Cheese Shawarma,,Cheese slice,1,pcs
+item,Chicken Shawarma,,Boneless chicken,63,g
+item,Chicken Shawarma,,Chicken spice mix,3.5,g
+item,Chicken Shawarma,,Cooking oil,5.6,ml
+item,Chicken Shawarma,,Shawarma bread,1,pcs
+item,Chicken Shawarma,,Mayonnaise,20,g
+item,Chicken Shawarma,,Onion,15,g
+item,Chicken Shawarma,,Cabbage,25,g
+item,Chicken Shawarma,,Wrapping paper,1,pcs
+item,Zinger Shawarma,,Boneless chicken,100,g
+item,Zinger Shawarma,,Breading flour,30,g
+item,Zinger Shawarma,,Chicken spice mix,4,g
+item,Zinger Shawarma,,Cooking oil,25,ml
+item,Zinger Shawarma,,Shawarma bread,1,pcs
+item,Zinger Shawarma,,Mayonnaise,20,g
+item,Zinger Shawarma,,Onion,15,g
+item,Zinger Shawarma,,Cabbage,25,g
+item,Zinger Shawarma,,Wrapping paper,1,pcs
+item,Zinger Cheese Shawarma,,Boneless chicken,100,g
+item,Zinger Cheese Shawarma,,Breading flour,30,g
+item,Zinger Cheese Shawarma,,Chicken spice mix,4,g
+item,Zinger Cheese Shawarma,,Cooking oil,25,ml
+item,Zinger Cheese Shawarma,,Shawarma bread,1,pcs
+item,Zinger Cheese Shawarma,,Mayonnaise,20,g
+item,Zinger Cheese Shawarma,,Onion,15,g
+item,Zinger Cheese Shawarma,,Cabbage,25,g
+item,Zinger Cheese Shawarma,,Wrapping paper,1,pcs
+item,Zinger Cheese Shawarma,,Cheese slice,1,pcs
+item,Turkish Roll,,Boneless chicken,90,g
+item,Turkish Roll,,Chicken spice mix,5,g
+item,Turkish Roll,,Cooking oil,8,ml
+item,Turkish Roll,,Paratha,1,pcs
+item,Turkish Roll,,Mayonnaise,20,g
+item,Turkish Roll,,Onion,15,g
+item,Turkish Roll,,Cabbage,25,g
+item,Turkish Roll,,Wrapping paper,1,pcs
+item,Turkish Roll,,Mozzarella cheese,20,g
+item,Hot Wings (10 Pcs),,Chicken wing,10,pcs
+item,Hot Wings (10 Pcs),,Breading flour,80,g
+item,Hot Wings (10 Pcs),,Cooking oil,70,ml
+item,Hot Wings (10 Pcs),,Chicken spice mix,10,g
+item,Hot Wings (10 Pcs),,Hot sauce,30,g
+item,Hot Wings (10 Pcs),,Food box,1,pcs
+item,Hot Wings (10 Pcs),,Mayonnaise,25,g
+item,Hot Wings (10 Pcs),,Dip cup,1,pcs
+item,B.B.Q Wings (10 Pcs),,Chicken wing,10,pcs
+item,B.B.Q Wings (10 Pcs),,Breading flour,80,g
+item,B.B.Q Wings (10 Pcs),,Cooking oil,70,ml
+item,B.B.Q Wings (10 Pcs),,Chicken spice mix,10,g
+item,B.B.Q Wings (10 Pcs),,B.B.Q sauce,50,g
+item,B.B.Q Wings (10 Pcs),,Food box,1,pcs
+item,B.B.Q Wings (10 Pcs),,Mayonnaise,25,g
+item,B.B.Q Wings (10 Pcs),,Dip cup,1,pcs
+item,Nuggets (10 Pcs),,Chicken nugget,10,pcs
+item,Nuggets (10 Pcs),,Cooking oil,40,ml
+item,Nuggets (10 Pcs),,Food box,1,pcs
+item,Nuggets (10 Pcs),,Mayonnaise,25,g
+item,Nuggets (10 Pcs),,Dip cup,1,pcs
+item,Hot Shot (10 Pcs),,Boneless chicken,150,g
+item,Hot Shot (10 Pcs),,Breading flour,50,g
+item,Hot Shot (10 Pcs),,Cooking oil,50,ml
+item,Hot Shot (10 Pcs),,Chicken spice mix,5,g
+item,Hot Shot (10 Pcs),,Food box,1,pcs
+item,Hot Shot (10 Pcs),,Mayonnaise,25,g
+item,Hot Shot (10 Pcs),,Dip cup,1,pcs
+item,Leg Piece,,Chicken leg piece,1,pcs
+item,Leg Piece,,Breading flour,35,g
+item,Leg Piece,,Cooking oil,30,ml
+item,Leg Piece,,Chicken spice mix,5,g
+item,Leg Piece,,Food box,1,pcs
+item,Chest Piece,,Chicken chest piece,1,pcs
+item,Chest Piece,,Breading flour,40,g
+item,Chest Piece,,Cooking oil,30,ml
+item,Chest Piece,,Chicken spice mix,5,g
+item,Chest Piece,,Food box,1,pcs
+item,Chapli Kabab,,Chapli kabab (raw),1,pcs
+item,Chapli Kabab,,Cooking oil,12,ml
+item,Chapli Kabab,,Wrapping paper,1,pcs
+item,Seekh Kabab,,Seekh kabab (raw),1,pcs
+item,Seekh Kabab,,Cooking oil,4,ml
+item,Seekh Kabab,,Wrapping paper,1,pcs
+item,Nuggets (5 Pcs),,Chicken nugget,5,pcs
+item,Nuggets (5 Pcs),,Cooking oil,20,ml
+item,Nuggets (5 Pcs),,Food box,1,pcs
+item,Hot Wings (5 Pcs),,Chicken wing,5,pcs
+item,Hot Wings (5 Pcs),,Breading flour,40,g
+item,Hot Wings (5 Pcs),,Cooking oil,35,ml
+item,Hot Wings (5 Pcs),,Chicken spice mix,5,g
+item,Hot Wings (5 Pcs),,Hot sauce,15,g
+item,Hot Wings (5 Pcs),,Food box,1,pcs
+item,B.B.Q Wings (5 Pcs),,Chicken wing,5,pcs
+item,B.B.Q Wings (5 Pcs),,Breading flour,40,g
+item,B.B.Q Wings (5 Pcs),,Cooking oil,35,ml
+item,B.B.Q Wings (5 Pcs),,Chicken spice mix,5,g
+item,B.B.Q Wings (5 Pcs),,B.B.Q sauce,25,g
+item,B.B.Q Wings (5 Pcs),,Food box,1,pcs
+item,Wings (3 Pcs),,Chicken wing,3,pcs
+item,Wings (3 Pcs),,Breading flour,24,g
+item,Wings (3 Pcs),,Cooking oil,21,ml
+item,Wings (3 Pcs),,Chicken spice mix,3,g
+item,Wings (3 Pcs),,Food box,1,pcs
+item,Hot Shot (5 Pcs),,Boneless chicken,75,g
+item,Hot Shot (5 Pcs),,Breading flour,25,g
+item,Hot Shot (5 Pcs),,Cooking oil,25,ml
+item,Hot Shot (5 Pcs),,Chicken spice mix,2.5,g
+item,Hot Shot (5 Pcs),,Food box,1,pcs
+item,Chapli Burger,,Chapli kabab (raw),1,pcs
+item,Chapli Burger,,Cooking oil,12,ml
+item,Chapli Burger,,Burger bun,1,pcs
+item,Chapli Burger,,Mayonnaise,20,g
+item,Chapli Burger,,Ketchup,8,g
+item,Chapli Burger,,Lettuce,12,g
+item,Chapli Burger,,Wrapping paper,1,pcs
+item,Pound Cake,,Pound cake,1,pcs
+item,Juice,,Juice pack,1,pcs
+item,Toy,,Toy,1,pcs
+item,Dip Sauce,,Mayonnaise,25,g
+item,Dip Sauce,,Dip cup,1,pcs
+item,Cheese Slice,,Cheese slice,1,pcs
+item,Drink (350ml),,Drink 350 ml,1,pcs
+item,Drink (Half Liter),,Drink half liter,1,pcs
+item,Drink (1 Liter),,Drink 1 liter,1,pcs
+item,Drink (1.5 Liter),,Drink 1.5 liter,1,pcs
+item,Drink (2 Liter),,Drink 2 liter,1,pcs
+item,Drink (2.25 Liter),,Drink 2.25 liter,1,pcs
+item,Small Water,,Water small,1,pcs
+item,Large Water,,Water large,1,pcs
+item,Pizza Sandwich,,Flour (maida),150,g
+item,Pizza Sandwich,,Yeast,1.5,g
+item,Pizza Sandwich,,Cooking oil,21.6,ml
+item,Pizza Sandwich,,Mozzarella cheese,80,g
+item,Pizza Sandwich,,Pizza sauce,40,g
+item,Pizza Sandwich,,Mayonnaise,25,g
+item,Pizza Sandwich,,Onion,20,g
+item,Pizza Sandwich,,Capsicum,20,g
+item,Pizza Sandwich,,Food box,1,pcs
+item,Pizza Sandwich,,Boneless chicken,108,g
+item,Pizza Sandwich,,Chicken spice mix,6,g
+item,Behari Pizza Sandwich,,Flour (maida),150,g
+item,Behari Pizza Sandwich,,Yeast,1.5,g
+item,Behari Pizza Sandwich,,Cooking oil,24,ml
+item,Behari Pizza Sandwich,,Mozzarella cheese,80,g
+item,Behari Pizza Sandwich,,Pizza sauce,40,g
+item,Behari Pizza Sandwich,,Mayonnaise,25,g
+item,Behari Pizza Sandwich,,Onion,20,g
+item,Behari Pizza Sandwich,,Capsicum,20,g
+item,Behari Pizza Sandwich,,Food box,1,pcs
+item,Behari Pizza Sandwich,,Boneless chicken,135,g
+item,Behari Pizza Sandwich,,Chicken spice mix,7.5,g
+item,Tikka / Fajita Sandwich,,Bread slice,3,pcs
+item,Tikka / Fajita Sandwich,,Mayonnaise,25,g
+item,Tikka / Fajita Sandwich,,Cabbage,25,g
+item,Tikka / Fajita Sandwich,,Tomato,15,g
+item,Tikka / Fajita Sandwich,,Food box,1,pcs
+item,Tikka / Fajita Sandwich,,Boneless chicken,72,g
+item,Tikka / Fajita Sandwich,,Chicken spice mix,4,g
+item,Tikka / Fajita Sandwich,,Cooking oil,6.4,ml
+item,Malai Boti Sandwich,,Bread slice,3,pcs
+item,Malai Boti Sandwich,,Mayonnaise,25,g
+item,Malai Boti Sandwich,,Cabbage,25,g
+item,Malai Boti Sandwich,,Tomato,15,g
+item,Malai Boti Sandwich,,Food box,1,pcs
+item,Malai Boti Sandwich,,Boneless chicken,90,g
+item,Malai Boti Sandwich,,Chicken spice mix,5,g
+item,Malai Boti Sandwich,,Cooking oil,8,ml
+item,Malai Boti Sandwich,,Cream,10,ml
+item,Crave Station Special Sandwich,,Bread slice,4,pcs
+item,Crave Station Special Sandwich,,Mayonnaise,25,g
+item,Crave Station Special Sandwich,,Cabbage,25,g
+item,Crave Station Special Sandwich,,Tomato,15,g
+item,Crave Station Special Sandwich,,Food box,1,pcs
+item,Crave Station Special Sandwich,,Boneless chicken,117,g
+item,Crave Station Special Sandwich,,Chicken spice mix,6.5,g
+item,Crave Station Special Sandwich,,Cooking oil,10.4,ml
+item,Crave Station Special Sandwich,,Cheese slice,1,pcs
+item,Crave Station Special Sandwich,,Mozzarella cheese,30,g
+extra,Extra Toppings: Extra Cheese,S,Mozzarella cheese,30,g
+extra,Extra Toppings: Extra Cheese,M,Mozzarella cheese,45,g
+extra,Extra Toppings: Extra Cheese,L,Mozzarella cheese,60,g
+extra,Extra Toppings: Extra Cheese,P,Mozzarella cheese,70,g
+extra,Extra Toppings: Extra Chicken,S,Boneless chicken,40,g
+extra,Extra Toppings: Extra Chicken,M,Boneless chicken,60,g
+extra,Extra Toppings: Extra Chicken,L,Boneless chicken,80,g
+extra,Extra Toppings: Extra Chicken,P,Boneless chicken,100,g
