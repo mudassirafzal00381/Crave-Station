@@ -7,7 +7,7 @@ import { unitPrice } from '../lib/bill';
 import { moveFocus } from '../lib/arrows';
 import { modifierGroupsFor, optionPrice } from '../lib/menuRules';
 import { Button } from '../ui/Button';
-import { Field, Input } from '../ui/Field';
+import { KitchenNote } from '../ui/KitchenNote';
 import { Modal } from '../ui/Modal';
 import { useMoney } from '../ui/money';
 import { hasMouse } from '../ui/useWide';
@@ -61,7 +61,7 @@ export function ItemWindow({ menu, item, line, onDone, onClose }: {
             </div>
           </fieldset>
         ))}
-        <Field label="Note for the kitchen (optional)"><Input value={note} maxLength={120} placeholder="no onions, well done …" onChange={e => setNote(e.target.value)} /></Field>
+        <KitchenNote value={note} onChange={setNote} />
       </div>
     </Modal>
   );

@@ -18,7 +18,7 @@ export function TicketCard({ t, now, lateMinutes }: { t: Ticket; now: number; la
     onError: toastError,
     onSettled: () => qc.invalidateQueries({ queryKey: keys.kitchen }),
   });
-  const again = useMutation({ mutationFn: () => reprint(t.id, null, false), onSuccess: () => toast('Sent to the kitchen printer (DUPLICATE)'), onError: toastError });
+  const again = useMutation({ mutationFn: () => reprint(t.id, null, false), onSuccess: () => toast('Sent to the kitchen printer (REPRINT)'), onError: toastError });
   const late = lateness(t, lateMinutes, now);
   const [text, badge] = STATUS[t.status];
   return (

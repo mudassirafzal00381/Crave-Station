@@ -77,12 +77,12 @@ test('dine-in → kitchen → bill with a big discount approved by the manager �
   await expect(page.getByTestId('cart-line')).toHaveCount(0);
   await expect.poll(async () => (await papers(page)).length).toBe(1);
   const receipt = (await papers(page))[0]!;
-  for (const text of ['Crave Station', 'Discount', '1,500', 'Paid by Cash', 'Change']) expect(receipt).toContain(text);
+  for (const text of ['Crave Station', 'Discount', '1,500', 'Payment status', 'PAID', 'Payment method', 'Paid amount', 'Change', 'INV-000001']) expect(receipt).toContain(text);
   expect(receipt).not.toContain('DUPLICATE');
 
   const [bill] = await mock.sql('select invoice_no, total::float, discount::float, status, cashier_name, table_id::int from bill_list');
   expect(bill).toMatchObject({ total: 1500, discount: 250, status: 'paid', cashier_name: CASHIER.name, table_id: 2 });
-  expect(bill!.invoice_no).toMatch(/^\d{8}-0001$/);
+  expect(bill!.invoice_no).toBe('INV-000001');
   expect((await mock.sql('select approved_by_name, reason_code from bill_adjustments'))[0]).toEqual({ approved_by_name: MANAGER.name, reason_code: 'regular_customer' });
   expect((await mock.sql('select status from tables where id = 2'))[0]!.status).toBe('available');
 });
@@ -109,7 +109,7 @@ test('cancel an item, split payment, then a refund in the bill history', async (
   await page.getByLabel('Amount 2').fill('250');
   await confirm(page);
   await paid(page);
-  await expect.poll(async () => (await papers(page)).join()).toContain('Paid by Easypaisa');
+  await expect.poll(async () => (await papers(page)).join()).toMatch(/Payment method.*Easypaisa/);
 
   await nav(page, 'Bills');
   await page.getByTestId('bill-row').getByRole('link').click();
@@ -173,6 +173,34 @@ test('bill made first and paid later; a void bill stays in the history', async (
   expect(await mock.sql(`select right(invoice_no, 4) n, status from bill_list order by day_seq`)).toEqual([{ n: '0001', status: 'void' }, { n: '0002', status: 'paid' }]);
   await nav(page, 'Bills');
   await expect(page.getByTestId('bill-row')).toHaveCount(2);
+});
+
+test('a part now and the rest later: PARTIAL on the receipt, then PAID', async ({ page }) => {
+  const mock = await MockSupabase.start(page);
+  await signIn(page, CASHIER);
+  await takeawayOrder(page);
+  await openPay(page);
+  await page.getByRole('button', { name: 'Pay a part' }).click();
+  await page.getByLabel('Paid now (Rs.)').fill('1000');
+  await expect(page.getByRole('button', { name: 'Confirm part ✓' })).toBeDisabled();
+  await page.getByLabel('Paid now (Rs.)').fill('400');
+  await expect(page.getByTestId('bill-balance')).toHaveText('Rs. 600');
+  await page.getByRole('button', { name: '500', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm part ✓' }).click();
+  await expect(page.getByTestId('last-done')).toContainText('partly paid');
+  await expect(page.getByTestId('last-done')).toContainText('Rs. 600 — not paid yet');
+  await expect(page.getByTestId('last-change')).toHaveText('Rs. 100');
+  await expect.poll(async () => (await papers(page)).join()).toMatch(/Payment status PARTIAL.*Balance to pay Rs. 600/);
+
+  await table(page, /Partly paid/);
+  await expect(page.getByTestId('bill-total')).toHaveText('Rs. 600');
+  await page.getByRole('button', { name: 'Bank transfer' }).click();
+  await confirm(page);
+  await paid(page);
+  await expect.poll(async () => (await papers(page)).at(-1)).toMatch(/Payment status PAID.*Payment method Cash \+ Bank transfer/);
+  expect(await mock.sql('select method, amount::float, tendered::float from payments order by created_at')).toEqual([
+    { method: 'cash', amount: 400, tendered: 500 }, { method: 'online', amount: 600, tendered: null }]);
+  expect((await mock.sql('select status from bill_list'))[0]).toEqual({ status: 'paid' });
 });
 
 test('connection lost while settling: the cashier goes on, and it stays one bill', async ({ page }) => {
@@ -274,5 +302,5 @@ test('more tables: the manager types the number; a table in use stays', async ({
   await payCash(page);
   await save(before);
   await expect(page.getByText('Business settings saved ✓')).toBeVisible();
-  expect(await mock.sql('select count(*)::int n, max(id)::int m from tables where deleted_at is null')).toEqual([{ n: before, m: before }]);
+  await expect.poll(() => mock.sql('select count(*)::int n, max(id)::int m from tables where deleted_at is null')).toEqual([{ n: before, m: before }]);
 });

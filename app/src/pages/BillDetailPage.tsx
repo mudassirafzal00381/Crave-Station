@@ -26,6 +26,7 @@ import { toast, toastError } from '../ui/toast';
 
 function VoidModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const qc = useQueryClient();
+  const money = useMoney();
   const [key] = useState(newKey);
   const [reopen, setReopen] = useState(false);
   return (
@@ -38,6 +39,7 @@ function VoidModal({ bill, onClose }: { bill: Bill; onClose: () => void }) {
       }} onClose={onClose}>
       <p>The bill stays in the history, marked <strong>VOID</strong>.</p>
       <Check label="Keep the order open, to make a corrected bill" checked={reopen} onChange={e => setReopen(e.target.checked)} />
+      {bill.paidTotal > 0 && <div className="banner">Give {money(bill.paidTotal)} back to the customer: this part was already paid.</div>}
       {!reopen && <p className="small muted">The order is cancelled with the bill.</p>}
     </ApprovalModal>
   );
@@ -104,7 +106,7 @@ export function BillDetailPage() {
       {!d ? <div className="card stack"><p>Bill not found.</p><Link className="btn" to="/bills">Bill history</Link></div> : (
         <div className="bill-layout">
           <section className="card stack" aria-label="Bill">
-            <div className="row between wrap"><h1 style={{ margin: 0 }}>Bill {billNumber(d.bill)}</h1><BillStatusBadge status={d.bill.status} /></div>
+            <div className="row between wrap"><h1 style={{ margin: 0 }}>Bill {billNumber(d.bill)}</h1><BillStatusBadge bill={d.bill} /></div>
             <div className="small muted">{orderLabel(d.bill)} · {at(d.bill.createdAt)} · {d.bill.cashier}{d.bill.invoiceNo && d.bill.deviceNo && ` · ${d.bill.deviceNo}`}</div>
             {!d.bill.invoiceNo && <div className="banner small">Only on this device so far. It gets its final number when it has been sent.</div>}
             {d.bill.customerPhone && <div className="small">📞 {d.bill.customerPhone} {d.bill.customerAddress}</div>}
@@ -124,6 +126,7 @@ export function BillDetailPage() {
             {d.bill.perHead > 0 && row('Per head', money(d.bill.perHead))}
             {d.bill.deliveryCharge > 0 && row('Delivery charges', money(d.bill.deliveryCharge))}
             <div className="total-row"><span>TOTAL</span><span data-testid="bill-total">{money(d.bill.total)}</span></div>
+            {d.bill.status === 'open' && d.bill.paidTotal > 0 && <>{row('Paid so far', money(d.bill.paidTotal))}{row('Left to pay', money(d.bill.total - d.bill.paidTotal))}</>}
             <div className="row wrap">
               {d.bill.status === 'open'
                 ? <><Button variant="success" size="lg" onClick={() => setModal('pay')}>Take payment</Button>

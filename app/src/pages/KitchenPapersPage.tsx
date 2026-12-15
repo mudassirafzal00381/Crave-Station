@@ -31,7 +31,7 @@ function Preview({ paper, onClose }: { paper: PaperTicket; onClose: () => void }
       let error = '';
       try { await printHtml(kitchenHtml(copy, brand), kitchenTarget(copy)); } catch (e) { error = (e as Error).message; throw e; } finally { await finishPaper(copy.id, error); }
     },
-    onSuccess: (_d, here) => { toast(here ? 'Printed here (DUPLICATE)' : 'Sent to the kitchen printer (DUPLICATE)'); onClose(); },
+    onSuccess: (_d, here) => { toast(here ? 'Printed here (REPRINT)' : 'Sent to the kitchen printer (REPRINT)'); onClose(); },
     onError: toastError,
     onSettled: () => qc.invalidateQueries({ queryKey: keys.kitchen }),
   });
@@ -70,7 +70,7 @@ export function KitchenPapersPage() {
                     {p.kind === 'cancel' && <span className="badge badge-red">CANCEL</span>}
                     <strong>{ticketTitle(p)}</strong>
                     {p.stationName && <span className="badge">{p.stationName}</span>}
-                    {p.duplicate && <span className="badge">DUPLICATE</span>}
+                    {p.duplicate && <span className="badge">REPRINT</span>}
                     <span className={`badge ${badge}`}>{text}</span>
                   </span>
                   <span className="small">{p.lines.map(l => `${l.qty}× ${l.name}`).join(', ')}</span><br />

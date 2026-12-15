@@ -79,6 +79,18 @@ begin
   v_bill := public.refund_bill(gen_random_uuid(), (v_bill ->> 'id')::uuid, 100, 'cash', 'wrong_items', 'live check', (v_ok ->> 'approval_id')::uuid, 'check');
   v_out := v_out || ('refund with manager PIN: ' || (v_bill ->> 'status'));
   if v_bill ->> 'status' <> 'partially_refunded' then v_fail := v_fail || 'refund failed'::text; end if;
+
+  -- 0032: the next invoice number, paid in two parts.
+  if exists (select 1 from pg_proc p where p.proname = 'next_invoice_no') then
+    v_order := public.create_order(gen_random_uuid(), jsonb_build_object('order_type', 'Takeaway',
+                 'lines', jsonb_build_array(jsonb_build_object('itemId', v_item, 'name', 'x', 'qty', 1, 'price', 350))), 'check');
+    v_again := public.create_bill(gen_random_uuid(), jsonb_build_object('order_ids', jsonb_build_array(v_order ->> 'id')), '[{"method":"cash","amount":100,"part":true}]', null, 'check');
+    if substr(v_again ->> 'invoice_no', 5)::int <> substr(v_bill ->> 'invoice_no', 5)::int + 1 then v_fail := v_fail || 'invoice number does not run on'::text; end if;
+    v_out := v_out || format('next invoice %s, part paid: %s', v_again ->> 'invoice_no', v_again ->> 'status');
+    if v_again ->> 'status' <> 'open' or (v_again ->> 'paid_total')::numeric <> 100 then v_fail := v_fail || 'part payment failed'::text; end if;
+    v_again := public.pay_bill(gen_random_uuid(), (v_again ->> 'id')::uuid, '[{"method":"online","amount":250}]', 'check');
+    if v_again ->> 'status' <> 'paid' then v_fail := v_fail || 'second part failed'::text; end if;
+  end if;
   execute 'reset role';
 
   -- Even the table owner is stopped.
@@ -96,7 +108,7 @@ begin
      or v_rec.reason <> 'wrong_items: live check' or v_rec.new_data ->> 'approved_by' <> v_manager::text then
     v_fail := v_fail || 'refund audit row incomplete'::text;
   end if;
-  select * into v_rec from public.audit_log where action = 'order_changed' and record_id = v_order ->> 'id' and new_data ? 'status' order by id desc limit 1;
+  select * into v_rec from public.audit_log where action = 'order_changed' and record_id = v_bill #>> '{order_ids,0}' and new_data ? 'status' order by id desc limit 1;
   if v_rec.old_data ->> 'status' is distinct from 'pending' or v_rec.new_data ->> 'status' is distinct from 'completed' then
     v_fail := v_fail || 'before/after values missing'::text;
   end if;

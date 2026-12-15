@@ -105,7 +105,8 @@ describe('bills and payments', () => {
       p_key: uuid(), p_bill: { order_ids: [o.id], expected_total: 700 },
       p_payments: [{ method: 'cash', amount: 300, tendered: 500 }, { method: 'easypaisa', amount: 250, reference: 'EP1' }, { method: 'jazzcash', amount: 150 }],
     });
-    expect(a.invoice_no).toMatch(/^\d{8}-\d{4}$/);
+    expect(a.invoice_no).toMatch(/^INV-\d{6}$/);
+    expect(Number(b.invoice_no.slice(4))).toBe(Number(a.invoice_no.slice(4)) + 1);
     expect(b.day_seq).toBe(a.day_seq + 1);
     expect(b).toMatchObject({ status: 'paid', cashier_id: cashier.id, cashier_name: 'CASHIER1' });
     expect([...b.methods].sort()).toEqual(['cash', 'easypaisa', 'jazzcash']);
@@ -145,6 +146,41 @@ describe('bills and payments', () => {
     expect((await all('select count(*)::int n from payments where bill_id = $1', [b.id]))[0]!.n).toBe(1);
     await expect(rpc(cashier, 'pay_bill', { p_key: uuid(), p_bill_id: b.id, p_payments: cash(700) })).rejects.toThrow(/already paid/);
     expect((await all('select status from tables where id = 3'))[0]!.status).toBe('available');
+  });
+
+  it('paid in parts: open with its table until the last part, never more than what is left', async () => {
+    const b = await openBill(cashier, { order_type: 'Dine-in', table_id: 4 });
+    const pay = (p_payments: unknown, p_key = uuid()) => rpc(cashier, 'pay_bill', { p_key, p_bill_id: b.id, p_payments });
+    await expect(pay(cash(300))).rejects.toThrow(/do not match/);   // a part has to be meant
+    const key = uuid(), first = [{ method: 'cash', amount: 300, tendered: 500, part: true }];
+    await pay(first, key);
+    const half = await pay(first, key);
+    expect({ ...half, paid_total: Number(half.paid_total) }).toMatchObject({ status: 'open', paid_total: 300, methods: ['cash'] });
+    expect((await all('select status from tables where id = 4'))[0]!.status).not.toBe('available');
+    await expect(pay([{ method: 'card', amount: 401, part: true }])).rejects.toThrow(/do not match the amount to pay \(400/);
+    const done = await pay([{ method: 'jazzcash', amount: 400 }]);
+    expect(done.status).toBe('paid');
+    expect((await all('select status from tables where id = 4'))[0]!.status).toBe('available');
+    expect((await all('select status from orders where bill_id = $1', [b.id]))[0]).toEqual({ status: 'completed' });
+  });
+
+  it('a new bill can start with a part; its void gives that part back', async () => {
+    const o = await order(cashier);
+    const b = await rpc(cashier, 'create_bill', { p_key: uuid(), p_bill: { order_ids: [o.id] }, p_payments: [{ method: 'cash', amount: 100, part: true }, { method: 'card', amount: 50, part: true }] });
+    expect(b.status).toBe('open');
+    const id = await approval(cashier, manager, 'void', b.id, 700);
+    const v = await rpc(cashier, 'void_bill', { p_key: uuid(), p_bill_id: b.id, p_reopen: false, ...reason, p_approval: id });
+    expect(v.status).toBe('void');
+    expect(await all('select method, sum(amount)::float as left, count(*)::int as n from payments where bill_id = $1 group by method order by method', [b.id]))
+      .toEqual([{ method: 'card', left: 0, n: 2 }, { method: 'cash', left: 0, n: 2 }]);
+  });
+
+  it('a refused bill leaves no gap in the invoice numbers', async () => {
+    const a = await paidBill();
+    const o = await order(cashier);
+    await expect(rpc(cashier, 'create_bill', { p_key: uuid(), p_bill: { order_ids: [o.id] }, p_payments: cash(1) })).rejects.toThrow(/do not match/);
+    expect(Number((await paidBill()).invoice_no.slice(4))).toBe(Number(a.invoice_no.slice(4)) + 1);
+    await expect(as(db, cashier, 'select private.next_invoice_no()')).rejects.toThrow(/permission denied/);
   });
 
   it('uses the tax and service rates of the settings, not of the request', async () => {
@@ -409,9 +445,12 @@ describe('report and day close', () => {
     await expect(rpc(manager, 'close_day', { p_date: day })).rejects.toThrow(/already closed/);
     await expect(db.exec('update day_closes set net_sales = 0')).rejects.toThrow(/permanent/);
     await openShift(db, cashier);
+    const [last] = await all('select max(invoice_no) as no from bills');
     const next = await paidBill();
     expect(next.business_date > day).toBe(true);
     expect(next.day_seq).toBe(1);
+    // A new day starts no new invoice numbers.
+    expect(Number(next.invoice_no.slice(4))).toBe(Number(last!.no.slice(4)) + 1);
     await expect(rpc(manager, 'close_day', { p_date: next.business_date })).rejects.toThrow(/not started/);
     expect(Number((await rpc(manager, 'day_summary', { p_date: day })).net_sales)).toBe(x!.net);
   });

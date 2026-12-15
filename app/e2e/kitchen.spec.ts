@@ -49,6 +49,32 @@ async function cancelFries(page: Page, no: number) {
   await expect(box).toHaveCount(0);
 }
 
+test('instructions for one item are on the screen and on the paper of the kitchen; a reprint says REPRINT', async ({ page, browser }) => {
+  const mock = await MockSupabase.start(page);
+  await signIn(page, CASHIER);
+  const kitchen = await second(browser, mock);
+  await pinLogin(kitchen, KITCHEN, KITCHEN.pin);
+  await nav(page, 'Order screen');
+  await group(page, 'Test Burgers');
+  await tap(page, /Fries/);
+  await page.getByRole('button', { name: 'Change Fries' }).click();
+  const box = page.getByRole('dialog');
+  await box.getByRole('button', { name: 'Spicy', exact: true }).click();
+  await box.getByRole('button', { name: 'Without onion' }).click();
+  await expect(box.getByLabel('Note for the kitchen (optional)')).toHaveValue('Spicy, Without onion');
+  await box.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('cart-line')).toContainText('Spicy, Without onion');
+  await send(page);
+  const ticket = kitchen.getByTestId('kitchen-ticket');
+  await expect(ticket).toContainText('Spicy, Without onion');
+  await ticket.getByRole('button', { name: 'Print again' }).click();
+  await kitchen.goto('/kitchen/tickets');
+  await kitchen.getByTestId('paper-ticket').filter({ hasText: 'REPRINT' }).getByRole('button', { name: 'Show' }).click();
+  const sheet = kitchen.frameLocator('[data-testid="ticket-frame"]').locator('body');
+  for (const t of ['REPRINT', 'KITCHEN ORDER TICKET', 'ORDER NUMBER', 'TAKEAWAY', 'Date and time', 'Fries', 'Spicy, Without onion']) await expect(sheet).toContainText(t);
+  await expect(sheet).not.toContainText('Rs');
+});
+
 test('two browsers: the order is in the kitchen within 2 seconds, and every status comes back', async ({ page, browser }) => {
   await countSounds(page);
   const mock = await MockSupabase.start(page);
@@ -122,7 +148,7 @@ test('a cancelled item: marked in the kitchen at once, with a CANCEL ticket to l
   await expect(sheet).not.toContainText('Pizza');
   await expect(sheet).not.toContainText('Rs');
   await kitchen.getByRole('button', { name: 'Print again in the kitchen' }).click();
-  await expect(kitchen.getByTestId('paper-ticket').filter({ hasText: 'DUPLICATE' })).toContainText('1× Fries');
+  await expect(kitchen.getByTestId('paper-ticket').filter({ hasText: 'REPRINT' })).toContainText('1× Fries');
   expect((await mock.sql("select action from audit_log where action in ('item_cancelled', 'cancel_ticket', 'kitchen_reprint') order by id")).map(r => r.action).sort())
     .toEqual(['cancel_ticket', 'item_cancelled', 'kitchen_reprint']);
 });
@@ -268,21 +294,21 @@ test('the desktop program prints each ticket by itself, once, and says when it c
   await expect.poll(async () => (await printed()).length).toBe(1);
   expect((await printed())[0]).toMatchObject({ printer: 'Kitchen-80' });
   expect((await printed())[0]!.text).toMatch(/KITCHEN ORDER TICKET[^]*#2[^]*TABLE 5[^]*Chicken Tikka Pizza/);
-  expect((await printed())[0]!.text).not.toContain('DUPLICATE');
+  expect((await printed())[0]!.text).not.toContain('REPRINT');
   await cancelFries(page, 5);
   await expect.poll(async () => (await printed()).length).toBe(2);
   expect((await printed())[1]!.text).toContain('*** CANCEL ***');
   await pc.getByRole('link', { name: 'Orders' }).click();
   await pc.getByTestId('kitchen-ticket').filter({ hasText: 'TABLE 5' }).getByRole('button', { name: 'Print again' }).click();
   await expect.poll(async () => (await printed()).length).toBe(3);
-  expect((await printed())[2]!.text).toMatch(/DUPLICATE[^]*1×Fries/);
+  expect((await printed())[2]!.text).toMatch(/REPRINT[^]*1×Fries/);
 
   // Printed at this PC on request: the queue does not print it a second time.
   await pc.getByRole('link', { name: 'Paper tickets' }).click();
   await pc.getByTestId('paper-ticket').filter({ hasText: 'CANCEL' }).getByRole('button', { name: 'Show' }).click();
   await pc.getByRole('button', { name: 'Print on this device' }).click();
   await expect.poll(async () => (await printed()).length).toBe(4);
-  expect((await printed())[3]!.text).toMatch(/DUPLICATE[^]*CANCEL/);
+  expect((await printed())[3]!.text).toMatch(/REPRINT[^]*CANCEL/);
   await expect.poll(() => mock.sql('select count(*)::int n from kitchen_prints where printed_at is null and claimed_at is not null')).toEqual([{ n: 0 }]);
 
   // Out of paper: the cashier is told, and the ticket is printed once there is paper again.
@@ -292,7 +318,7 @@ test('the desktop program prints each ticket by itself, once, and says when it c
   await pc.evaluate(() => { (window as unknown as { broken: boolean }).broken = false; });
   await mock.sql("update kitchen_prints set claimed_at = now() - interval '2 minutes' where printed_at is null and error <> ''");
   await expect.poll(async () => (await printed()).length, { timeout: 8000 }).toBe(5);
-  expect((await printed())[4]!.text).not.toContain('DUPLICATE');
+  expect((await printed())[4]!.text).not.toContain('REPRINT');
   await expect(page.getByTestId('print-problem')).toHaveCount(0);
 });
 

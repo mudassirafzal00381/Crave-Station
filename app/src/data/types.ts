@@ -99,9 +99,9 @@ export interface Order {
 }
 
 export type PaymentMethod = 'cash' | 'card' | 'online' | 'easypaisa' | 'jazzcash';
-export const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'card', 'online', 'easypaisa', 'jazzcash'];
+export const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'card', 'jazzcash', 'online', 'easypaisa'];
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
-  cash: 'Cash', card: 'Card', online: 'Online', easypaisa: 'Easypaisa', jazzcash: 'JazzCash',
+  cash: 'Cash', card: 'Card', jazzcash: 'JazzCash', online: 'Bank transfer', easypaisa: 'Easypaisa',
 };
 
 /** Worked out by the database from payments and adjustments, never stored. */

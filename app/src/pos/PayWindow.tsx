@@ -30,6 +30,7 @@ export interface Payable {
   /** A bill printed before. */
   bill?: Bill;
 }
+/** total: of the bill; when only a part was paid, what is left. */
 export interface Paid { bill: Bill; change: number; total: number }
 
 const billTotals = (b: Bill): BillTotals => ({
@@ -49,7 +50,8 @@ export function PayWindow({ what, onSent, onDone, onClose }: { what: Payable; on
 
   const { bill, orders, unsent } = what;
   const t = bill ? billTotals(bill) : totalsOf([...orders.flatMap(o => o.lines), ...(unsent?.order.lines ?? [])], extras, brand);
-  const plan = planPayment(pay, t.total);
+  const due = t.total - (bill?.paidTotal ?? 0);   // a part of it can be paid already
+  const plan = planPayment(pay, due);
   const tooMuch = !bill && Number(extras.discount) * 100 > t.sub;
   const needsManager = !bill && t.discount * 100 > brand.discountApprovalPercent * t.sub;
   const problem = tooMuch ? 'Discount is more than the subtotal.' : !bill && t.discount > 0 && !reasonReady(extras.reason) ? 'Choose the reason for the discount.' : null;
@@ -58,13 +60,13 @@ export function PayWindow({ what, onSent, onDone, onClose }: { what: Payable; on
   const make = useMutation({
     mutationFn: async ({ mode, approvalId }: { mode: 'pay' | 'print'; approvalId?: string }): Promise<Paid> => {
       const change = mode === 'pay' ? plan.change : 0;
-      if (bill) { await payBill(key, bill, plan.parts); return { bill: { ...bill, status: 'paid' }, change, total: t.total }; }
+      if (bill) return { bill: await payBill(key, bill, plan.parts), change, total: plan.balance || t.total };
       if (unsent && !sent.current) { sent.current = await submitOrder(unsent.order, unsent.key); onSent?.(sent.current); }
       const made = await createBill({
         key, orders: sent.current ? [...orders, sent.current] : orders, discount: t.discount, discountReason: extras.reason, deliveryCharge: t.delivery, perHead: t.perHead,
         taxPercent: brand.taxPercent, serviceChargePercent: brand.serviceChargePercent, payments: mode === 'pay' ? plan.parts : null, approvalId,
       });
-      return { bill: made, change, total: t.total };
+      return { bill: made, change, total: (mode === 'pay' && plan.balance) || t.total };
     },
     onSuccess: onDone,
     onError: e => {
@@ -82,11 +84,11 @@ export function PayWindow({ what, onSent, onDone, onClose }: { what: Payable; on
   return (
     <Modal title={`Pay — ${what.title}`} wide onClose={() => { if (!make.isPending) onClose(); }} footer={(
       <div className="pay-foot">
-        <div className="total-row"><span>Total</span><span data-testid="bill-total">{money(t.total)}</span></div>
+        <div className="total-row"><span>{due < t.total ? 'Left to pay' : 'Total'}</span><span data-testid="bill-total">{money(due)}</span></div>
         {problem && <div className="error">{problem}</div>}
         <div className="main-buttons">
           {!bill && <Button size="xl" disabled={make.isPending || !!problem || t.total === 0} onClick={() => start('print')}>Print bill, pay later</Button>}
-          <Button variant="success" size="xl" className="confirm" busy={make.isPending} disabled={!!plan.problem || !!problem} onClick={() => start('pay')}>Confirm ✓</Button>
+          <Button variant="success" size="xl" className="confirm" busy={make.isPending} disabled={!!plan.problem || !!problem} onClick={() => start('pay')}>{pay.part === null ? 'Confirm ✓' : 'Confirm part ✓'}</Button>
         </div>
       </div>
     )}>
@@ -96,12 +98,11 @@ export function PayWindow({ what, onSent, onDone, onClose }: { what: Payable; on
       }}>
         <section className="stack" aria-label="Payment">
           {t.total > 0 && <PaymentFields form={pay} plan={plan} onChange={setPay} />}
-          {!bill && (
-            <div className="row wrap">
-              <Button selected={more === 'discount'} onClick={() => setMore(more === 'discount' ? null : 'discount')}>% Discount</Button>
-              <Button selected={more === 'charges'} onClick={() => setMore(more === 'charges' ? null : 'charges')}>+ {dineIn ? 'Per head or delivery' : 'Delivery charge'}</Button>
-            </div>
-          )}
+          <div className="row wrap">
+            {!bill && <Button selected={more === 'discount'} onClick={() => setMore(more === 'discount' ? null : 'discount')}>% Discount</Button>}
+            {!bill && <Button selected={more === 'charges'} onClick={() => setMore(more === 'charges' ? null : 'charges')}>+ {dineIn ? 'Per head or delivery' : 'Delivery charge'}</Button>}
+            {t.total > 0 && <Button onClick={() => setPay({ ...pay, cash: '', part: pay.part === null ? '' : null })}>{pay.part === null ? 'Pay a part' : 'Pay all'}</Button>}
+          </div>
           {!bill && (more === 'discount' || extras.discount !== '') && (
             <div className="stack">
               <Field label={`Discount (${brand.currencySymbol})`}>

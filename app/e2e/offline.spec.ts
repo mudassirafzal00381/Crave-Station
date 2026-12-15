@@ -96,7 +96,7 @@ test('20 bills without internet, the page dies while they are sent: exactly 20 b
   // Every paper came out on this device, with its number.
   const out = await papers(page);
   expect(out).toHaveLength(40);
-  expect(out[0]).toContain('KITCHEN ORDER TICKET #A1');
+  expect(out[0]).toContain('KITCHEN ORDER TICKET ORDER NUMBER #A1 ');
   expect(out[39]).toMatch(/SALES RECEIPT .*Order no\. ?A20 .*Invoice # ?A-0020 /);
   await expect(page.getByTestId('pending')).toHaveText('Waiting 41');
   expect(await count(mock, 'bills')).toBe(0);
@@ -123,7 +123,7 @@ test('20 bills without internet, the page dies while they are sent: exactly 20 b
   await expect(page.getByTestId('failed')).toHaveCount(0);
   await expect(page.getByTestId('net')).toHaveText('Online');
   await expect(page.getByTestId('bill-row')).toHaveCount(20);
-  await expect(page.getByTestId('bill-row').first()).toContainText(/\d{8}-0020.*A-0020/);
+  await expect(page.getByTestId('bill-row').first()).toContainText(/INV-000020.*A-0020/);
 
   // The truth is in the database.
   const bills = await mock.sql<Record<string, unknown>>(`

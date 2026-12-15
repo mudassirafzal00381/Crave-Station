@@ -41,7 +41,8 @@ describe('the books after five weeks', () => {
       and b.total <> (select coalesce(sum(p.amount), 0) from payments p where p.bill_id = b.id and p.amount > 0)`)).toEqual([]);
   });
 
-  it('bill numbers have no gap and no double within a day', async () => {
+  it('bill numbers have no gap and no double, over all days', async () => {
+    expect(await all(`select count(*)::int as n, count(distinct invoice_no)::int as d, max(substr(invoice_no, 5)::int) as last from bills having count(*) <> max(substr(invoice_no, 5)::int)`)).toEqual([]);
     expect(await all('select business_date from bills group by business_date having count(*) <> max(day_seq) or count(distinct day_seq) <> count(*) or min(day_seq) <> 1')).toEqual([]);
   });
 

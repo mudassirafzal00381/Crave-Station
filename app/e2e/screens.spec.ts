@@ -191,7 +191,9 @@ test('every window of the order screen fits every size, with the buttons in view
   await page.keyboard.press('F4');
   await box.getByRole('button', { name: '% Discount' }).click();
   await box.getByLabel(/^Discount/).fill('10');
-  await step('pay window', ['Confirm ✓']);
+  await box.getByRole('button', { name: 'Pay a part' }).click();
+  await box.getByLabel(/^Paid now/).fill('100');
+  await step('pay window', ['Confirm part ✓']);
   await page.keyboard.press('Escape');
   await page.keyboard.press('F3');
   await step('tables', []);

@@ -93,7 +93,7 @@ The cashier has one screen, /pos, with drawers and windows on top of it; no new 
   `main`. So never edit 0001–0031. From 0019 on orders and payments need an open shift. The owner signs in with
   username and password; the authenticator code is optional since 0031 (owner's decision, 2026-12-14). The schema `golive_backup_20261214` is the copy of the live tables from
   just before the go-live (no access for app users): delete it only with the owner's yes. `push-alerts` is
-  not deployed (optional, needs keys). Next new migration number is 0032. Inserts into the legacy
+  not deployed (optional, needs keys). **0032 (invoice numbers that run on, part payment) is written and tested, not live yet**; apply it before the app that goes with it. **0033 (starting recipes, costs and opening stock, all ESTIMATES) is live since 2026-12-15**, before 0032: never edit it; correct numbers in the app (Menu → Recipe, Stock → Import, Stocktake). The same numbers: docs/stock-estimate/*.csv, made by scripts/stock-estimate.mjs. Next new migration number is 0034. Invoice numbers run on for ever since 0032 (INV-000007 …); payment method `online` is shown as "Bank transfer". Inserts into the legacy
   tables must send `updated_at = null` or the sync_guard trigger skips them.
   `hrksensdpaxtksswlwcg` is NOT used — never apply migrations there. Never write keys into the repo, docs or chat.
 - **Dogar Sajji (live, old client) — never touch without explicit permission
@@ -167,7 +167,7 @@ Phases 1–4 follow the owner's briefs; the order of 5–13 was confirmed by the
   app/e2e/rush.spec.ts runs on the production build: tap count, 20 orders, 300 items, keyboard, offline start; it prints its times.
   In e2e/steps.ts: `nav` goes through "☰ More", `papers()` is what would have been printed. mockSupabase.ts replaces `print()`, so no test reaches a printer.
 - `npm run test:coverage` (app/): TypeScript lines and database functions that ran. `npm run demo` (app/): practice shop in memory (app/db/demo.ts), also used by app/e2e/whole-day.spec.ts; `node scripts/demo.mjs --check` only tests the start.
-- The menu on sale is 0028 and 0029 (app/db/newMenu.db.test.ts, app/e2e/menu-on-sale.spec.ts). createDb() leaves it out by default, because the other tests use the menu of 0008.
+- The menu on sale is 0028 and 0029 (app/db/newMenu.db.test.ts, app/e2e/menu-on-sale.spec.ts), its recipes 0033 (app/db/menuRecipes.db.test.ts: every item, size, extra and deal moves the stock). createDb() leaves it out by default, because the other tests use the menu of 0008.
 - app/db/golive.db.test.ts rehearses 0028, 0029 and 0013–0027 on the live data of before the go-live (GOLIVE_OUT=<file> keeps the fingerprints to compare with tests/sql/fingerprint.sql on the live project); app/db/craveAuth.db.test.ts runs the real Edge Function code.
 - tests/uat-docs.test.js: every automatic tick in docs/UAT-CHECKLIST.md must name a test that exists; renaming a test means changing it there.
 - app/e2e/kitchen.spec.ts uses two browsers on one database; mockSupabase.ts imitates the Realtime channel. Never print to the real printers of this PC in a test.

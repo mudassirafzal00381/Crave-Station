@@ -62,10 +62,10 @@ export function AwayOrders({ open, onPick, onPayBill, onClose }: { open: OpenOrd
             })}
             {bills.map(b => (
               <button key={b.id} type="button" className="away-order" data-testid="unpaid-bill" onClick={() => onPayBill(b)}>
-                <span className="row between"><strong className="title">{open.title(b)}</strong><strong className="title price">{money(b.total)}</strong></span>
+                <span className="row between"><strong className="title">{open.title(b)}</strong><strong className="title price">{money(b.total - b.paidTotal)}</strong></span>
                 <Customer phone={b.customerPhone} address={b.customerAddress} />
                 <Items lines={b.lines} />
-                <span className="row wrap"><span className="muted">Bill {billNumber(b)}</span><span className="badge badge-blue">Bill printed, not paid</span></span>
+                <span className="row wrap"><span className="muted">Bill {billNumber(b)}</span><span className="badge badge-blue">{b.paidTotal > 0 ? 'Partly paid, this is left' : 'Bill printed, not paid'}</span></span>
               </button>
             ))}
           </section>

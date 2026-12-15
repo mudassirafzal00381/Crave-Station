@@ -27,7 +27,7 @@ const STYLE = `
   .cancel { background: #000; color: #fff; font-size: 26px; font-weight: 900; text-align: center; padding: 6px 0; margin-bottom: 4px; }
   .kot-item { font-size: 15px; font-weight: 900; margin: 5px 0 1px; display: flex; gap: 6px; }
   .kot-qty { min-width: 30px; font-size: 18px; white-space: nowrap; }
-  .kot-mod { font-size: 13px; font-weight: 800; padding-left: 36px; }
+  .kot-mod { font-size: 14px; font-weight: 900; padding-left: 36px; overflow-wrap: anywhere; }
   .note { border: 2px solid #000; padding: 4px 6px; margin-top: 6px; font-size: 12px; }
   img.logo { max-height: 70px; max-width: 60mm; display: block; margin: 0 auto 4px; }`;
 
@@ -50,6 +50,8 @@ const RECEIPT_STYLE = `
   .grand { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #000; color: #fff; border-radius: 10px; padding: 7px 11px; margin-bottom: 5px; font-weight: 900; }
   .grand span:first-child { font-size: 15px; letter-spacing: 2px; } .grand span:last-child { font-size: 23px; line-height: 1.1; white-space: nowrap; }
   .thanks { text-align: center; font-size: 13px; font-weight: 800; padding: 0 4mm; margin-bottom: 5px; }
+  .status { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid #000; border-radius: 8px; padding: 3px 11px; margin-bottom: 4px; font-size: 11px; font-weight: 800; } .status b { font-size: 17px; font-weight: 900; letter-spacing: 1px; }
+  .unit { font-size: 12px; font-weight: 700; padding-top: 1px; } .due { font-size: 15px; font-weight: 900; }
   .dev { text-align: center; font-size: 10px; border-top: 1px dotted #000; padding-top: 5px; margin-top: 5px; }`;
 const WAVE = `<svg class="wave" viewBox="0 0 240 7" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1${' l5 5 l5 -5'.repeat(24)}" fill="none" stroke="#000" stroke-width="1.6"/></svg>`;
 const PHONE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
@@ -65,11 +67,9 @@ export function orderTypeLabel(type: OrderType | string | undefined, table?: num
 export interface ReceiptBill {
   invoiceNo: string; /** The number of the device, when the bill also has one of the server. */ deviceNo?: string; dateText: string; orderType: OrderType; table?: number | null; orderNo?: string;
   cashier: string; customerPhone?: string; customerAddress?: string; lines: OrderLine[];
-  discount?: number; perHead?: number; deliveryCharge?: number; cashReceived?: number;
-  /** Payment parts (label + amount); a split payment has several. */
-  payments?: { label: string; amount: number }[];
-  /** Cash part of the payment, for the change; default the whole total. */
-  cashDue?: number;
+  discount?: number; perHead?: number; deliveryCharge?: number;
+  /** What was paid, one per method and time; given: the cash handed over, when it was more. */
+  payments?: { label: string; amount: number; given?: number | null }[];
   refunded?: number; taxPercent?: number; serviceChargePercent?: number;
   /** Amounts saved with a sale: a reprint shows these, not today's rates. */
   recorded?: { tax: number; service: number; total: number };
@@ -85,16 +85,20 @@ export function buildReceiptHtml(opts: {
   const scPct = clampPercent(bill.serviceChargePercent ?? brand.serviceChargePercent);
   const t = computeBill({
     lines: bill.lines, discount: bill.discount, perHead: bill.perHead, deliveryCharge: bill.deliveryCharge,
-    cashReceived: bill.cashReceived, taxPercent: taxPct, serviceChargePercent: scPct,
+    taxPercent: taxPct, serviceChargePercent: scPct,
   });
   const rec = bill.recorded;
   if (rec) {
     t.tax = rec.tax; t.service = rec.service; t.total = rec.total;
   }
-  t.change = t.cash ? t.cash - (bill.cashDue ?? t.total) : 0;
+  const payments = bill.payments ?? [];
+  const paid = payments.reduce((a, p) => a + p.amount, 0);
+  const given = payments.reduce((a, p) => a + (p.given || p.amount), 0);
+  const balance = opts.mark ? 0 : Math.max(0, t.total - paid);
   const taxLabel = rec ? 'Tax' : `Tax (${esc(taxPct)}%)`;
   const scLabel = rec ? 'Service charge' : `Service charge (${esc(scPct)}%)`;
   const invoice = opts.kind === 'invoice';
+  const status = opts.mark ?? (invoice ? (paid > 0 ? 'PARTIAL' : 'UNPAID') : bill.refunded ? 'PARTLY REFUNDED' : 'PAID');
   const m = (p: number) => esc(formatMoney(p, sym));
 
   const itemsHtml = t.lines.map(i => {
@@ -103,9 +107,9 @@ export function buildReceiptHtml(opts: {
     return `<div class="line">
       <span class="qty">${esc(i.qty)} ×</span>
       <div class="what"><div class="row name"><span>${esc(i.name)}</span> <span>${m(lineTotal(i))}</span></div>
+      <div class="unit">${m(i.price)} each</div>
       ${mods}
-      ${i.desc ? `<div class="mod"><span>↳ ${esc(i.desc)}</span></div>` : ''}
-      ${i.qty !== 1 ? `<div class="mod"><span>${m(i.price)} each</span></div>` : ''}</div>
+      ${i.desc ? `<div class="mod"><span>↳ ${esc(i.desc)}</span></div>` : ''}</div>
     </div>`;
   }).join('');
   const pieces = t.lines.reduce((n, l) => n + l.qty, 0);
@@ -124,7 +128,7 @@ export function buildReceiptHtml(opts: {
   </div>
   ${WAVE}
   <div class="ticket">
-    <div><small>${invoice ? 'CUSTOMER INVOICE (UNPAID)' : 'SALES RECEIPT'}</small> <b>${esc(orderTypeLabel(bill.orderType, bill.table))}</b></div>
+    <div><small>${invoice ? 'CUSTOMER INVOICE' : 'SALES RECEIPT'}</small> <b>${esc(orderTypeLabel(bill.orderType, bill.table))}</b></div>
     ${bill.orderNo ? `<div class="no"><small>Order no.</small> <b>${esc(bill.orderNo)}</b></div>` : ''}
   </div>
   ${row('Invoice #', esc(bill.invoiceNo), 'meta')}
@@ -133,7 +137,7 @@ export function buildReceiptHtml(opts: {
   ${row('Cashier', esc(bill.cashier), 'meta')}
   ${bill.customerPhone ? row('Customer', esc(bill.customerPhone), 'meta') : ''}
   ${bill.customerAddress ? `<div class="to"><b>Deliver to:</b> ${esc(bill.customerAddress)}</div>` : ''}
-  <div class="bar"><span>${pieces} ITEM${pieces === 1 ? '' : 'S'}</span> <span>AMOUNT</span></div>
+  <div class="bar"><span>${pieces} ITEM${pieces === 1 ? '' : 'S'}</span> <span>TOTAL PRICE</span></div>
   ${itemsHtml}
   <div class="sums">
   ${row('Subtotal', m(t.sub))}
@@ -144,8 +148,12 @@ export function buildReceiptHtml(opts: {
   ${t.delivery ? row('Delivery charges', m(t.delivery)) : ''}
   </div>
   <div class="grand"><span>TOTAL</span> <span>${m(t.total)}</span></div>
-  ${invoice ? '' : (bill.payments ?? []).map(p => row(`✓ Paid by ${esc(p.label)}`, m(p.amount), 'b')).join('')}
-  ${!invoice && t.cash ? row('Cash received', m(t.cash)) + row(t.change >= 0 ? 'Change' : 'Balance due', m(Math.abs(t.change)), 'b') : ''}
+  <div class="status"><span>Payment status</span> <b>${esc(status)}</b></div>
+  ${payments.length ? row('Payment method', esc([...new Set(payments.map(p => p.label))].join(' + ')), 'b') : ''}
+  ${payments.length > 1 ? payments.map(p => row(`Paid by ${esc(p.label)}`, m(p.given || p.amount))).join('') : ''}
+  ${payments.length ? row('Paid amount', m(given), 'b') : ''}
+  ${given > paid || (paid > 0 && !balance) ? row('Change', m(given - paid), 'b') : ''}
+  ${balance ? row('Balance to pay', m(balance), 'due') : ''}
   ${bill.refunded ? row('Refunded', `-${m(bill.refunded)}`, 'b') : ''}
   ${WAVE}
   ${brand.receiptFooter ? `<div class="thanks">${esc(brand.receiptFooter)}</div>` : ''}
@@ -158,7 +166,6 @@ export function buildReceiptHtml(opts: {
 export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: boolean; printedAt?: string }): string {
   const { brand, detail: { bill, payments } } = opts;
   const received = payments.filter(p => p.amount > 0);
-  const cash = received.find(p => p.method === 'cash');
   return buildReceiptHtml({
     brand, kind: bill.status === 'open' ? 'invoice' : 'receipt', duplicate: opts.duplicate, reprintedAt: opts.printedAt,
     mark: bill.status === 'void' ? 'VOID' : bill.status === 'refunded' ? 'REFUNDED' : undefined,
@@ -167,8 +174,7 @@ export function billHtml(opts: { brand: Brand; detail: BillDetail; duplicate?: b
       invoiceNo: bill.invoiceNo || bill.deviceNo, deviceNo: bill.invoiceNo ? bill.deviceNo : undefined, dateText: dateTimeText(bill.createdAt ? new Date(bill.createdAt) : new Date(), brand.timezone),
       orderType: bill.orderType, table: bill.tableId, orderNo: opts.detail.orderNo, cashier: bill.cashier, customerPhone: bill.customerPhone,
       customerAddress: bill.customerAddress, lines: bill.lines, discount: bill.discount, perHead: bill.perHead,
-      deliveryCharge: bill.deliveryCharge, payments: received.map(p => ({ label: PAYMENT_LABEL[p.method], amount: p.amount })),
-      cashReceived: cash?.tendered ?? undefined, cashDue: cash?.amount, refunded: bill.refundedTotal,
+      deliveryCharge: bill.deliveryCharge, payments: received.map(p => ({ label: PAYMENT_LABEL[p.method], amount: p.amount, given: p.tendered })), refunded: bill.refundedTotal,
       recorded: { tax: bill.tax, service: bill.serviceCharge, total: bill.total },
     },
   });
@@ -189,15 +195,16 @@ export function buildKitchenTicketHtml(opts: { brand: Brand; paper: KitchenPaper
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>${cancel ? 'CANCEL' : 'KOT'} #${esc(p.dayNo)}</title>
 <style>${STYLE}</style></head><body>
-  ${p.duplicate ? '<div class="dup">DUPLICATE</div>' : ''}
+  ${p.duplicate ? '<div class="dup">REPRINT</div>' : ''}
   ${cancel ? '<div class="cancel">*** CANCEL ***</div><div class="c b">DO NOT MAKE THESE ITEMS</div>' : `<div class="c b small" style="letter-spacing:2px">${esc(opts.brand.name)}</div>
   <div class="c b">KITCHEN ORDER TICKET</div>`}
   <div class="hr2"></div>
+  <div class="c b small">ORDER NUMBER</div>
   <div class="kot-no">#${esc(p.dayNo)}</div>
   <div class="kot-big">${esc(orderTypeLabel(p.orderType, p.tableId))}</div>
   ${p.stationName ? `<div class="c b" style="font-size:16px">${esc(p.stationName.toUpperCase())}</div>` : ''}
   ${p.isAddOn ? '<div class="c b" style="border:2px solid #000;margin:2px 0">ADD-ON ORDER</div>' : ''}
-  ${row('Ordered', opts.orderedAt)}
+  ${row('Date and time', opts.orderedAt)}
   ${row(cancel ? 'Cancelled by' : 'Taken by', cancel ? p.createdBy : p.waiter)}
   ${row('Reason', cancel ? p.reason : '')}
   ${row('Phone', p.customerPhone)}
@@ -209,6 +216,6 @@ export function buildKitchenTicketHtml(opts: { brand: Brand; paper: KitchenPaper
     ${l.details ? `<div class="kot-mod">↳ ${esc(l.details)}</div>` : ''}`).join('')}
   ${p.note && !cancel ? `<div class="note"><div class="b small">SPECIAL INSTRUCTIONS</div><div>${esc(p.note)}</div></div>` : ''}
   <div class="hr2"></div>
-  <div class="c tiny">Printed ${esc(opts.printedAt)}${p.duplicate ? ' · REPRINT' : ''}</div>
+  <div class="c tiny">Printed ${esc(opts.printedAt)}</div>
 </body></html>`;
 }

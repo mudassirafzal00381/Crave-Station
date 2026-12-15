@@ -107,7 +107,7 @@ export default function DashboardPage() {
               <Tile id="profit" label="Estimated profit" value={d.profit === null ? hidden : money(d.profit)} />
               <Tile id="expenses" label="Expenses" value={money(d.expenses)} />
               <Tile id="drawer" label="Cash in drawer now" value={d.drawerCash === null ? hidden : money(d.drawerCash)} note={d.shifts.length ? `${d.shifts.length} open shift${d.shifts.length === 1 ? '' : 's'}` : 'No open shift'} />
-              <Tile id="online" label="Online payments" value={money(d.online)} note={`JazzCash ${money(d.jazzcash)}, Easypaisa ${money(d.easypaisa)}`} />
+              <Tile id="online" label="Online payments" value={money(d.online)} note={`JazzCash ${money(d.jazzcash)}, Bank transfer ${money(d.online - d.jazzcash - d.easypaisa)}, Easypaisa ${money(d.easypaisa)}`} />
             </div>
 
             {d.profit !== null && d.foodCost !== null && (

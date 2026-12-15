@@ -30,6 +30,41 @@ Phase Report format: see CLAUDE.md.
 - [ ] Phase 12 — Backup, 2FA and security hardening — its whole list was built in the owner's Phase 11; owner to decide what this slot becomes (A12)
 - [ ] Phase 13 — Testing, training, go-live and ownership handover — covered by the owner's Phase 12 except the go-live itself (A13)
 
+## Recipes and opening stock for the whole menu (2026-12-15, live)
+
+The stock rules were live since the go-live, but without a single recipe, so no sale moved any stock.
+Migration **0033** (live) fills in 56 ingredients with costs, low-stock limits and an opening stock, and
+1,656 recipe lines: every item and size on sale, Extra Cheese, Extra Chicken and the parts of all 28 deals.
+
+- **Every number is an estimate** (asked for by the owner, to show the client how it works). Before the
+  stock and profit figures count, the shop must check the recipes, costs and quantities: Menu → Recipe,
+  Stock → Import (docs/stock-estimate/ingredients.csv and recipes.csv) and one full stocktake.
+- Packing is taken for every sale, also when the guest eats in.
+- Sales from before 0033 stay under "Sold without recipe"; nothing is deducted for them afterwards.
+- Checked: app/db/menuRecipes.db.test.ts (2 tests), the live rows equal the tested ones (fingerprint), and
+  one sale on the live project inside a rolled-back transaction: Large pizza with extra cheese and Deal 1
+  moved 20 ingredients, no gap. Advisors: nothing new.
+
+## The client's list for the receipt (2026-12-14)
+
+**Not live yet:** waits for the owner's yes (first migration 0032, then the push to `main`).
+
+- **Receipt (80 mm):** every item with unit price ("Rs 150 each") and total, discount on its own line, a box
+  **Payment status PAID / UNPAID / PARTIAL**, payment method, paid amount (the cash handed over), change or balance to
+  pay, order type, DUPLICATE on a copy, cashier from the signed-in account, device number. It is always made from
+  the recorded bill and its payments; the app and the database offer no way to edit them.
+- **Invoice number:** runs on for ever (INV-000007, …) and never starts again (migration 0032). Older bills keep
+  their number. Without internet the receipt has the number of the device (B-0007); the INV number follows when it is sent.
+- **Part payment (new):** PAY → **Pay a part**. The bill stays open with the balance; the table stays taken. Voiding a
+  part-paid bill gives the part back in new rows. A day can only be closed when no bill is open, also no part-paid one.
+- **Payment methods:** Cash, Card, JazzCash, Bank transfer (stored as `online`, called "Online" before), Easypaisa.
+- **Kitchen ticket (KOT), the client's 7 points:** own paper beside the receipt, no prices, Preparing and Ready on the
+  kitchen screen, and a cancelled item with sound, on the screen and as a CANCEL ticket were there already (Phase 8). New:
+  "ORDER NUMBER" and "Date and time" in words, instructions in bigger type, **REPRINT** (was DUPLICATE) on a second
+  print, and buttons for the usual wishes of one item (Spicy, Without onion …, `app/src/lib/kitchenNote.ts`).
+  Extra Cheese stays an extra with a price, so it is also on the bill.
+- **NOT VERIFIED:** the receipt and the kitchen ticket on the real printers (M4, M1).
+
 ## New receipt, takeaway and delivery first (2026-12-14)
 
 - **Receipt:** new look in `app/src/lib/receipt.ts` (logo, order type and number in a box, black TOTAL bar; only

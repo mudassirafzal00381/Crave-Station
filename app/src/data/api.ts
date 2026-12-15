@@ -18,7 +18,7 @@ import { isNoInternet, isOnline, NoInternetError } from '../lib/net';
 import { toPaisa, toRupees } from '../lib/money';
 import { check, checkMaybe, supabase, type Db } from '../lib/supabase';
 import { cached, read } from './cached';
-import { billNumber, billsWith, detailWith, ordersWith, overlay, ownBill, tablesWith } from './local';
+import { billNumber, withPayments, billsWith, detailWith, ordersWith, overlay, ownBill, tablesWith } from './local';
 import { dayRule, localEntries, submit, type Entry } from './outbox';
 import {
   adjustmentFromRow, billFromRow, cancellationFromRow, cashierReportFromRow, dayFromJson, dealComponentFromRow, dealFromRow,
@@ -375,8 +375,9 @@ export async function setApprovalPin(newPin: string, currentPin: string): Promis
 }
 
 // ── Bills ──────────────────────────────────────────────────────────────────
-const paymentsJson = (parts: PaymentPart[]) =>
-  parts.map(p => ({ method: p.method, amount: toRupees(p.amount), tendered: p.tendered ? toRupees(p.tendered) : null, reference: p.reference ?? '' }));
+/** part: the rest is paid later (0032); without it the database refuses less than the total. */
+const paymentsJson = (parts: PaymentPart[], part: boolean) =>
+  parts.map(p => ({ ...(part ? { part } : {}), method: p.method, amount: toRupees(p.amount), tendered: p.tendered ? toRupees(p.tendered) : null, reference: p.reference ?? '' }));
 const asBill = (j: unknown) => billFromRow(j as Tables<'bill_list'>);
 
 export interface NewBill {
@@ -398,13 +399,15 @@ export async function createBill(b: NewBill): Promise<Bill> {
     lines: b.orders.flatMap(o => o.lines), discount: b.discount, deliveryCharge: b.deliveryCharge, perHead: b.perHead, taxPercent: b.taxPercent,
     serviceChargePercent: b.serviceChargePercent,
   });
+  const paid = (b.payments ?? []).reduce((a, p) => a + p.amount, 0);
+  const part = b.payments !== null && paid < t.total;
   const { entry, answer } = await submit('bill', b.key, s => {
     const payments = localPayments(b.key, b.payments ?? [], s.madeByName, s.madeAt);
     const bill: Bill = {
       id: b.key, invoiceNo: '', deviceNo: s.billNo, businessDate: s.businessDate, orderType: first.orderType, tableId: first.tableId, orderIds: b.orders.map(o => o.id),
       lines: t.lines, subtotal: t.sub, discount: t.discount, serviceChargePercent: b.serviceChargePercent, serviceCharge: t.service, taxPercent: b.taxPercent, tax: t.tax,
       perHead: t.perHead, deliveryCharge: t.delivery, total: t.total, customerPhone: first.customerPhone, customerAddress: first.customerAddress, cashier: s.madeByName,
-      createdAt: s.madeAt, status: b.payments ? 'paid' : 'open', paidTotal: payments.reduce((a, p) => a + p.amount, 0), refundedTotal: 0, methods: payments.map(p => p.method),
+      createdAt: s.madeAt, status: b.payments && !part ? 'paid' : 'open', paidTotal: paid, refundedTotal: 0, methods: payments.map(p => p.method),
     };
     return {
       label: s.billNo, amount: t.total,
@@ -413,18 +416,23 @@ export async function createBill(b: NewBill): Promise<Bill> {
         device_no: s.billNo, order_ids: bill.orderIds, discount: toRupees(t.discount), discount_reason_code: b.discountReason.code,
         discount_reason_text: b.discountReason.text, delivery_charge: toRupees(t.delivery), per_head: toRupees(t.perHead),
         expected_total: toRupees(t.total), tax_percent: b.taxPercent, service_charge_percent: b.serviceChargePercent,
-        payments: b.payments ? paymentsJson(b.payments) : null,
+        payments: b.payments ? paymentsJson(b.payments, part) : null,
       },
     };
   }, b.approvalId);
   return answer ? asBill(answer) : entry.bill!.bill;
 }
 
-export async function payBill(key: string, bill: Bill, parts: PaymentPart[]): Promise<void> {
+/** Pays the bill, or a part of what is left of it. Gives the bill back as it is now. */
+export async function payBill(key: string, bill: Bill, parts: PaymentPart[]): Promise<Bill> {
+  const now = parts.reduce((a, p) => a + p.amount, 0);
+  const part = bill.paidTotal + now < bill.total;
   await submit('payment', key, s => ({
-    label: billNumber(bill), amount: bill.total, tableId: bill.tableId, payments: localPayments(key, parts, s.madeByName, s.madeAt),
-    data: { bill_id: bill.id, payments: paymentsJson(parts) },
+    // The table is free when all is paid.
+    label: billNumber(bill), amount: now, tableId: part ? null : bill.tableId, payments: localPayments(key, parts, s.madeByName, s.madeAt),
+    data: { bill_id: bill.id, payments: paymentsJson(parts, part) },
   }));
+  return withPayments(bill, parts);
 }
 
 export async function voidBill(a: { key: string; billId: string; reopen: boolean; reason: Reason; approvalId: string }): Promise<Bill> {

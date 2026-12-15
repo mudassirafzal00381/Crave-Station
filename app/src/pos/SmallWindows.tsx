@@ -5,7 +5,9 @@ import type { OrderLine } from '../data/types';
 import { useCart } from '../state/cart';
 import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
+import { KitchenNote } from '../ui/KitchenNote';
 import { Modal } from '../ui/Modal';
+import { hasMouse } from '../ui/useWide';
 
 const KEYS: [string, string][] = [
   ['F1', 'New order'], ['F2', 'Search the menu'], ['F3', 'Tables'], ['F4', 'Pay'], ['F6', 'Takeaway and delivery'],
@@ -26,7 +28,7 @@ export function NoteWindow({ line, onDone, onClose }: { line: OrderLine; onDone:
   return (
     <Modal title={line.name} onClose={onClose} footer={<Button variant="primary" size="xl" block onClick={() => onDone(note.trim())}>Save</Button>}>
       <form onSubmit={e => { e.preventDefault(); onDone(note.trim()); }}>
-        <Field label="Note for the kitchen (optional)"><Input value={note} maxLength={120} autoFocus placeholder="no onions, well done …" onChange={e => setNote(e.target.value)} /></Field>
+        <KitchenNote value={note} autoFocus={hasMouse()} onChange={setNote} />
       </form>
     </Modal>
   );

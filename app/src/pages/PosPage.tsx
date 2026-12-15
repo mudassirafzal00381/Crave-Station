@@ -221,7 +221,7 @@ export function PosPage() {
     const number = billNumber(b);
     // Items typed for a table while its printed bill is paid stay.
     if (!useCart.getState().lines.length) useCart.getState().reset();
-    setLast(b.status === 'open' ? { kind: 'printed', billId: b.id, number, total } : { kind: 'paid', billId: b.id, number, total, change });
+    setLast(b.status === 'open' ? { kind: 'printed', billId: b.id, number, total, part: b.paidTotal > 0, change } : { kind: 'paid', billId: b.id, number, total, change });
     ready();
     // The empty screen first: a print window of the browser would hold it back.
     setTimeout(() => print(b.id), 50);

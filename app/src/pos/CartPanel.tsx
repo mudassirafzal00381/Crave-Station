@@ -17,7 +17,7 @@ import { totalsOf } from './posLogic';
 
 /** What was done last, for the empty screen. */
 export type LastDone = { kind: 'sent'; title: string; total: number; billKey: string; orderId: string }
-  | { kind: 'paid'; billId: string; number: string; total: number; change: number } | { kind: 'printed'; billId: string; number: string; total: number };
+  | { kind: 'paid'; billId: string; number: string; total: number; change: number } | { kind: 'printed'; billId: string; number: string; total: number; part: boolean; change: number };
 
 export interface CartPanelProps {
   menu: MenuData | undefined; title: string; group: BillGroup | undefined; bill: Bill | undefined; last: LastDone | null;
@@ -113,7 +113,7 @@ export function CartPanel(p: CartPanelProps) {
           <div className="last-done stack" data-testid="last-done">
             {p.last.kind === 'sent' && <><strong>✓ Sent: {p.last.title}</strong><span>{money(p.last.total)} — not paid yet</span><Button variant="success" size="lg" block onClick={p.onPayLast}>Pay this order</Button></>}
             {p.last.kind === 'paid' && <><strong>✓ Paid: bill {p.last.number}</strong><span>{money(p.last.total)}</span>{p.last.change > 0 && <span className="change">Change <strong data-testid="last-change">{money(p.last.change)}</strong></span>}</>}
-            {p.last.kind === 'printed' && <><strong>✓ Bill {p.last.number} printed</strong><span>{money(p.last.total)} — not paid yet</span></>}
+            {p.last.kind === 'printed' && <><strong>✓ Bill {p.last.number} {p.last.part ? 'partly paid' : 'printed'}</strong><span>{money(p.last.total)} — not paid yet</span>{p.last.change > 0 && <span className="change">Change <strong data-testid="last-change">{money(p.last.change)}</strong></span>}</>}
             {p.last.kind !== 'sent' && <Button block onClick={() => p.onPrintAgain((p.last as { billId: string }).billId)}>Print again</Button>}
           </div>
         )}

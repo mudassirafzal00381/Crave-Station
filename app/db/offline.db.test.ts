@@ -91,7 +91,7 @@ describe('entries made without internet', () => {
     const s = await sell(ali, { qty: 2, at });
     expect(s.row).toMatchObject({ device_no: 'A-0001', total: 200, status: 'paid', cashier_name: 'ALI', order_ids: [s.id] });
     expect(s.row.id).toBe(s.bill.key);
-    expect(s.row.invoice_no).toMatch(/^\d{8}-0001$/);
+    expect(s.row.invoice_no).toMatch(/^INV-\d{6}$/);
     expect(new Date(s.row.created_at).toISOString()).toBe(at);
     expect(Math.abs(Date.parse(s.row.synced_at) - Date.now())).toBeLessThan(10_000);
     await push(ali, { kind: 'cash', made_at: ago(10), data: { kind: 'expense', amount: 150, category: 'Gas', reason: 'Cylinder' } });

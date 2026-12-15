@@ -68,10 +68,13 @@ Practise the automatic ones yourself with `npm run demo` (docs/TRAINING-PLAN.md)
 |---|---|---|---|
 | [x] | Cash with change | right change, receipt | `cashier-flow.spec.ts › dine-in → kitchen` |
 | [x] | Split payment | parts must give the total | `cashier-flow.spec.ts › cancel an item, split payment` |
+| [x] | A part now, the rest later | receipt PARTIAL with the balance, then PAID | `cashier-flow.spec.ts › a part now and the rest later` |
+| [x] | Invoice numbers | run on over all days, no gap, no double | `invariants.db.test.ts › bill numbers have no gap` |
 | [x] | Bill now, pay later | open until paid | `cashier-flow.spec.ts › bill made first and paid later` |
 | [x] | Till and database | never one paisa apart | `invariants.db.test.ts › 60 bills with odd prices` |
+| [x] | Instructions for one item | on the kitchen screen and paper; a second print says REPRINT | `kitchen.spec.ts › instructions for one item` |
 | [x] | Printed again | says DUPLICATE | `receipt.test.ts › reprint says DUPLICATE` |
-| [ ] | **M4** Receipt printer | logo, address, items and total readable; paper is cut | manual |
+| [ ] | **M4** Receipt printer | logo, address, items with unit price, total and payment status readable; paper is cut | manual |
 
 ## 6. Protection against cheating
 

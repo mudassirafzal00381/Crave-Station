@@ -1,6 +1,6 @@
 # Silent printing on the PC with the thermal printer
 
-The web app prints kitchen tickets (KOT, CANCEL, DUPLICATE) and receipts. A normal
+The web app prints kitchen tickets (KOT, CANCEL, REPRINT) and receipts. A normal
 browser asks before every print. Two ways to print without a question:
 
 ## A. Microsoft Edge with a special shortcut (nothing to install)

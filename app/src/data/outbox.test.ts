@@ -69,6 +69,23 @@ describe('without internet', () => {
     expect(await statuses()).toEqual([['order', 'waiting'], ['bill', 'waiting'], ['order', 'waiting'], ['bill', 'waiting'], ['payment', 'waiting']]);
   });
 
+  it('a bill paid in parts stays open until the last part', async () => {
+    net(false);
+    const s = await sell(false);
+    await saveSnapshot('orders', []); await saveSnapshot('unpaid', []); await saveSnapshot('bills', []);
+    const half = await payBill(key(), s.bill, [{ method: 'cash', amount: 100_000 }]);
+    expect(half).toMatchObject({ status: 'open', paidTotal: 100_000 });
+    expect((await fetchBills({ status: 'open' })).map(x => x.paidTotal)).toEqual([100_000]);
+    expect((await fetchActiveOrders()).map(o => o.billId)).toEqual([s.bk]);
+    expect(await payBill(key(), half, [{ method: 'card', amount: 27_600 }])).toMatchObject({ status: 'paid', paidTotal: 127_600, methods: ['cash', 'card'] });
+    expect(await fetchBills({ status: 'open' })).toEqual([]);
+    expect(await fetchActiveOrders()).toEqual([]);
+    expect(await fetchBillDetail(s.bk)).toMatchObject({ bill: { status: 'paid' }, payments: [{ amount: 100_000 }, { amount: 27_600 }] });
+    net(true);
+    await sync(); await sync();
+    expect(pushed().filter(e => e.kind === 'payment').map(e => e.data.payments)).toEqual([[expect.objectContaining({ amount: 1000, part: true })], [expect.not.objectContaining({ part: true })]]);
+  });
+
   it('sent once and in order when the internet is back; afterwards the number of the server shows', async () => {
     net(false);
     const s = await sell();

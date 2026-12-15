@@ -88,7 +88,7 @@ describe('the dashboard', () => {
     expect((await one(`select count(*)::int n from bill_adjustments where type = 'discount' and percent <= 10`)).n).toBeGreaterThan(0);
     const d = await dashboard(owner);
     expect(d.alerts.map((a: Row) => a.kind).sort()).toEqual(['large_discount', 'refund', 'refund', 'void']);
-    expect(d.alerts.find((a: Row) => a.kind === 'void').message).toMatch(/^ALI voided bill \d{8}-\d{4} \(1380\)\. Reason: customer left\. Approved by MANAGER1$/);
+    expect(d.alerts.find((a: Row) => a.kind === 'void').message).toMatch(/^ALI voided bill INV-\d{6} \(1380\)\. Reason: customer left\. Approved by MANAGER1$/);
     expect(d.alerts.find((a: Row) => a.kind === 'large_discount').message).toMatch(/gave a discount on bill .*: \d+ \(\d+(\.\d+)?%\)/);
   });
 
@@ -97,7 +97,7 @@ describe('the dashboard', () => {
     expect(d.activity).toHaveLength(40);
     const voided = (await dashboard(manager)).activity.concat(section(await report(owner, 'audit', today, today), 'Entries').rows).find((a: Row) => a.action === 'void');
     expect(voided).toMatchObject({ who: 'ALI', amount: 1380, details: 'customer left' });
-    expect(voided.record).toMatch(/^\d{8}-\d{4}$/);
+    expect(voided.record).toMatch(/^INV-\d{6}$/);
   });
 });
 

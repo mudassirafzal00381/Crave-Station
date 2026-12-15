@@ -10,9 +10,12 @@ export const billNumber = (b: Pick<Bill, 'invoiceNo' | 'deviceNo'>) => b.invoice
 /** The shift that was opened on this device and is not on the server yet. */
 export const LOCAL_SHIFT = 0;
 
-const paidNow = (b: Bill, payments: { method: Bill['methods'][number]; amount: number }[]): Bill => ({
-  ...b, status: 'paid', paidTotal: payments.reduce((a, p) => a + p.amount, 0), methods: [...new Set(payments.map(p => p.method))],
-});
+/** An open bill after one more payment: paid, or still open when that was a part. */
+export function withPayments(b: Bill, payments: { method: Bill['methods'][number]; amount: number }[]): Bill {
+  const paidTotal = b.paidTotal + payments.reduce((a, p) => a + p.amount, 0);
+  return { ...b, status: paidTotal >= b.total ? 'paid' : 'open', paidTotal, methods: [...new Set([...b.methods, ...payments.map(p => p.method)])] };
+}
+const isPart = (e: Entry) => (e.data.payments as { part?: boolean }[] | undefined)?.some(p => p.part) ?? false;
 
 export function ordersWith(orders: Order[], entries: Entry[]): Order[] {
   const list = new Map(orders.map(o => [o.id, o]));
@@ -25,7 +28,7 @@ export function ordersWith(orders: Order[], entries: Entry[]): Order[] {
   for (const e of entries) {
     if (e.order && !list.has(e.order.id)) list.set(e.order.id, e.order);
     if (e.bill) for (const id of e.bill.bill.orderIds) billed(id, e.bill.bill);
-    if (e.kind === 'payment') for (const o of [...list.values()]) if (o.billId === e.data.bill_id) list.delete(o.id);
+    if (e.kind === 'payment' && !isPart(e)) for (const o of [...list.values()]) if (o.billId === e.data.bill_id) list.delete(o.id);
   }
   return [...list.values()];
 }
@@ -36,7 +39,7 @@ export function billsWith(bills: Bill[], entries: Entry[], f: { date?: string; s
   for (const e of entries) {
     if (e.bill && !list.has(e.key)) list.set(e.key, e.bill.bill);
     const b = e.kind === 'payment' ? list.get(String(e.data.bill_id)) : undefined;
-    if (b?.status === 'open') list.set(b.id, paidNow(b, e.payments ?? []));
+    if (b?.status === 'open') list.set(b.id, withPayments(b, e.payments ?? []));
   }
   return [...list.values()].filter(b => (!f.date || b.businessDate === f.date) && (!f.status || b.status === f.status))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -73,10 +76,11 @@ export async function overlay<T>(r: Read<T>, put: (value: T, entries: Entry[]) =
   return put(r.value, await localEntries(r.at));
 }
 
-/** A bill with the payment that was taken here. */
+/** A bill with the payments that were taken here. */
 export function detailWith(d: BillDetail, entries: Entry[]): BillDetail {
-  const e = d.bill.status === 'open' ? entries.find(x => x.kind === 'payment' && x.data.bill_id === d.bill.id) : undefined;
-  return e ? { ...d, bill: paidNow(d.bill, e.payments ?? []), payments: e.payments ?? [] } : d;
+  if (d.bill.status !== 'open') return d;
+  const more = entries.filter(x => x.kind === 'payment' && x.data.bill_id === d.bill.id).flatMap(e => e.payments ?? []);
+  return more.length ? { ...d, bill: withPayments(d.bill, more), payments: [...d.payments, ...more] } : d;
 }
 /** The bill as it was made on this device. */
 export const ownBill = async (id: string): Promise<{ detail: BillDetail; sentAt: number } | null> => {

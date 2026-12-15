@@ -25,7 +25,7 @@ right. On a phone the order is the bar at the bottom: press it to open it.
 
 1. A new order is a **Takeaway**. For a table press **Tables** and choose one; for **Delivery** the till asks for phone and address when you press **Send to kitchen** or **Pay**; without both the order does not go.
 2. Press an item: it is in the order at once. For a pizza first press the extras, then the **size**: the size adds it. Or type the name in the search and press Enter.
-3. In the order: **+** and **−** for the quantity, **✎** for extras or a note, **Remove** (then **Undo** brings it back).
+3. In the order: **+** and **−** for the quantity, **✎** for extras or instructions for the kitchen (**Spicy**, **Without onion** … or typed), **Remove** (then **Undo** brings it back).
 4. Press **Send to kitchen**. The screen is empty and ready for the next customer.
 5. The customer wants more? Press the table under **Open orders** or in **Tables** (takeaway and delivery have their own window, **Takeaway & Delivery**), press the item, **Send to kitchen**.
 6. **↻ Repeat last order** and **Same again** put the same items in once more.
@@ -37,7 +37,7 @@ When food is ready there is a sound, and **Kitchen** shows "1 ready". Open it, h
 ### Make the bill
 1. Press **Pay**. (Order already sent: press the table or order first.) What is not sent yet goes to the kitchen with it.
 2. Press how it is paid. Cash: press **Exact**, **500**, **1,000**, **5,000** or type the amount. The screen shows the change.
-3. Two ways together: **Split payment**.
+3. Two ways together: **Split payment**. The customer pays only a part now: **Pay a part**, type how much is paid now. The bill stays open with the rest; take it later like a bill that is paid later.
 4. Press **Confirm ✓**. The receipt prints by itself and the screen is empty again. The change stays on the screen until the next order.
 5. The customer wants the bill first and pays later: **Print bill, pay later**. Later: **Tables** → press the table → **Take payment**, or **Takeaway & Delivery** → press the bill.
 
@@ -94,7 +94,7 @@ Keep selling. The top says **Offline** and shows how many entries wait. They are
 ### بل بنانا
 1. **Pay** دبائیں۔ (آرڈر پہلے بھیجا ہو تو پہلے وہ ٹیبل یا آرڈر دبائیں۔) جو چیز ابھی نہیں بھیجی وہ ساتھ ہی کچن چلی جاتی ہے۔
 2. ادائیگی کا طریقہ دبائیں۔ نقد میں **Exact**، **500**، **1,000** یا **5,000** دبائیں یا رقم لکھیں۔ بقایا سکرین پر آ جائے گا۔
-3. دو طریقوں سے ادائیگی ہو تو **Split payment** دبائیں۔
+3. دو طریقوں سے ادائیگی ہو تو **Split payment** دبائیں۔ گاہک ابھی کچھ رقم دے تو **Pay a part** دبا کر وہ رقم لکھیں۔ باقی رقم بعد میں لیں، بل تب تک کھلا رہے گا۔
 4. **Confirm ✓** دبائیں۔ رسید خود پرنٹ ہو گی اور سکرین خالی ہو جائے گی۔ بقایا رقم اگلے آرڈر تک نظر آتی رہے گی۔
 5. گاہک پہلے بل مانگے اور پیسے بعد میں دے تو **Print bill, pay later** دبائیں۔ بعد میں **Tables** میں وہ ٹیبل، یا **Takeaway & Delivery** میں وہ بل دبا کر **Take payment** دبائیں۔
 
@@ -135,7 +135,7 @@ F1 نیا آرڈر · F2 تلاش · F3 ٹیبلز · F4 ادائیگی · F6 ٹ
 4. The food is finished: **Mark ready ✓**. The cashier is told at once.
 5. The card turns yellow, then red, when the food takes too long.
 6. **CANCEL** on a card or on paper: stop, do not cook this item.
-7. **DUPLICATE** on paper: the same order was printed again. Look whether you have it already, do not cook it twice.
+7. **REPRINT** on paper: the same order was printed again. Look whether you have it already, do not cook it twice.
 8. The paper did not come? **Paper tickets** → **Print again**.
 9. Food fell down, burned or was eaten by staff, and the owner allows you to enter it: **Losses** → kind, item, quantity, reason.
 
@@ -153,7 +153,7 @@ You do not see prices or sales. If the screen says **Offline**, work with the pa
 4. کھانا تیار ہو جائے تو **Mark ready ✓** دبائیں۔ کیشیئر کو فوراً پتہ چل جاتا ہے۔
 5. دیر ہونے لگے تو کارڈ پیلا اور پھر سرخ ہو جاتا ہے۔
 6. کارڈ یا پرچی پر **CANCEL** لکھا ہو تو وہ چیز نہ بنائیں۔
-7. پرچی پر **DUPLICATE** کا مطلب ہے کہ وہی آرڈر دوبارہ پرنٹ ہوا ہے۔ پہلے دیکھ لیں، دو بار نہ بنائیں۔
+7. پرچی پر **REPRINT** کا مطلب ہے کہ وہی آرڈر دوبارہ پرنٹ ہوا ہے۔ پہلے دیکھ لیں، دو بار نہ بنائیں۔
 8. پرچی نہ نکلے تو **Paper tickets** میں **Print again** دبائیں۔
 9. کھانا گر جائے، جل جائے یا سٹاف کھائے، اور مالک نے اجازت دی ہو، تو **Losses** میں قسم، چیز، مقدار اور وجہ لکھیں۔
 

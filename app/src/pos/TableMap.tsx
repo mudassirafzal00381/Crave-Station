@@ -34,7 +34,7 @@ export function TableMap({ open, onPick, onClose }: { open: OpenOrders; onPick: 
                 <span>Table {t.id} <span className="state">{text}</span></span>
                 {badges(g?.orders.map(o => o.id) ?? [])}
                 {g && <span>{money(computeBill({ lines: g.lines }).sub)} · {age(g.orders[0]!.createdAt)}</span>}
-                {bill && <span>{g ? 'Bill printed: ' : ''}{money(bill.total)}</span>}
+                {bill && <span>{bill.paidTotal > 0 ? 'Left to pay: ' : g ? 'Bill printed: ' : ''}{money(bill.total - bill.paidTotal)}</span>}
                 {waiting > 0 && <span className="badge badge-amber">{waiting} not sent</span>}
               </button>
             );

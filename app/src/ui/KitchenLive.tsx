@@ -25,7 +25,7 @@ async function printWaiting(brand: Brand): Promise<number> {
       error = (e as Error).message || 'The printer did not print';
       toastError(e);
     }
-    // No answer reaches the database: the ticket comes out again, marked DUPLICATE.
+    // No answer reaches the database: the ticket comes out again, marked REPRINT.
     await finishPaper(p.id, error).catch(() => undefined);
   }
   return papers.length;

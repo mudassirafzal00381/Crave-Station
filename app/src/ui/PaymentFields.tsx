@@ -19,6 +19,14 @@ export function PaymentFields({ form, plan, onChange }: { form: PaymentForm; pla
   const exact = String(plan.cashDue / 100);
   return (
     <>
+      {form.part !== null && (
+        <div className="cash-row">
+          <Field label={`Paid now (${currencySymbol})`}>
+            <Input inputMode="decimal" autoFocus value={form.part} onChange={e => onChange({ ...form, part: e.target.value })} placeholder="0" />
+          </Field>
+          <span className="change">Left to pay <strong data-testid="bill-balance">{money(plan.balance)}</strong></span>
+        </div>
+      )}
       {!form.split ? (
         <div className="pay-methods" role="group" aria-label="Payment method">
           {PAYMENT_METHODS.map(m => (
@@ -58,7 +66,7 @@ export function PaymentFields({ form, plan, onChange }: { form: PaymentForm; pla
           </div>
           <div className="cash-row">
             <Field label={`Cash received (${currencySymbol})`}>
-              <Input inputMode="decimal" value={form.cash} autoFocus={!form.split && hasMouse()} onChange={e => onChange({ ...form, cash: e.target.value })} placeholder="exact" />
+              <Input inputMode="decimal" value={form.cash} autoFocus={!form.split && form.part === null && hasMouse()} onChange={e => onChange({ ...form, cash: e.target.value })} placeholder="exact" />
             </Field>
             <span className="change">Change <strong data-testid="bill-change">{money(plan.change)}</strong></span>
           </div>

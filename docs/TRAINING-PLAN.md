@@ -52,13 +52,13 @@ internet and says what must not be done (clear the browser) · closes a shift.
 | 0:00 | Sign in, sound | Turn the sound on |
 | 0:05 | Reading a card | Which order is oldest? What is the note on table 5? |
 | 0:15 | Start, ready | Trainer sends four orders; Start preparing → Mark ready in the right order |
-| 0:30 | CANCEL and DUPLICATE | Trainer cancels an item: what do you do? |
+| 0:30 | CANCEL and REPRINT | Trainer cancels an item: what do you do? |
 | 0:40 | Paper tickets | Find an old ticket, print preview |
 | 0:45 | Losses (if the owner allows it), no internet | Enter a burnt pizza; work from paper |
 | 0:50 | Test | |
 
 **Passed when the cook, without help:** starts the oldest order first · reads size, extra and
-note aloud · stops at CANCEL · does not cook a DUPLICATE twice · marks ready at once.
+note aloud · stops at CANCEL · does not cook a REPRINT twice · marks ready at once.
 
 ## Session 3: Owner and manager (2 hours)
 

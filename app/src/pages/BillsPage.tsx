@@ -49,7 +49,7 @@ export function BillsPage() {
                     <td>{methodsText(b.methods)}</td>
                     <td className="right">{b.discount ? money(b.discount) : ''}</td>
                     <td className="right">{money(b.total)}{b.refundedTotal > 0 && <div className="small muted">−{money(b.refundedTotal)} refunded</div>}</td>
-                    <td><BillStatusBadge status={b.status} /></td>
+                    <td><BillStatusBadge bill={b} />{b.status === 'open' && b.paidTotal > 0 && <div className="small">{money(b.total - b.paidTotal)} to pay</div>}</td>
                   </tr>
                 ))}
               </tbody>
